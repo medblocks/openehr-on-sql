@@ -1,0 +1,413 @@
+# How each Reference Model attribute is treated in a contract.
+#
+# Appendix A of specification.md is generated from this file and from the
+# BMM files of the Reference Model (RM 1.1.0, BASE 1.2.0) in sources/openehr-bmm/.
+# Run: node scripts/rm-appendix.ts
+#
+# One entry for each class, in the order of the appendix. An attribute that a class
+# does not list takes the decision of the nearest ancestor that lists it. Every
+# attribute of every class listed here, inherited ones included, must have a decision,
+# or the script fails.
+#
+# treatment: stored | flattened | flattened, no prefix | own table | foreign key |
+#            from the template | export setting | constant | assigned on commit | left out
+# columns:   the column names, with <x> for the prefix of the object (section 9.2)
+
+classes:
+
+  # --- BASE foundation types -------------------------------------------------
+
+  Terminology_code:
+    section: Foundation types
+    attributes:
+      terminology_id: { treatment: stored, columns: "<x>_terminology_id", reason: "The terminology that the code comes from." }
+      code_string: { treatment: stored, columns: "<x>_code_string", reason: "The code." }
+      terminology_version: { treatment: left out, reason: "The template names the terminology. A version per value is rarely known by a producer." }
+      uri: { treatment: left out, reason: "The URI is derived from the terminology and the code." }
+
+  Terminology_term:
+    section: Foundation types
+    attributes:
+      concept: { treatment: "flattened, no prefix", reason: "The code merges into the term without a prefix." }
+      text: { treatment: stored, columns: "<x>_text", reason: "The text of the term." }
+
+  Interval:
+    section: Foundation types
+    attributes:
+      lower: { treatment: flattened, columns: "<x>_lower_*", reason: "The columns of the bound type, with the prefix lower." }
+      upper: { treatment: flattened, columns: "<x>_upper_*", reason: "The columns of the bound type, with the prefix upper." }
+      lower_unbounded: { treatment: constant, reason: "True when the lower columns are null." }
+      upper_unbounded: { treatment: constant, reason: "True when the upper columns are null." }
+      lower_included: { treatment: constant, reason: "True. Every bound in a contract is inclusive." }
+      upper_included: { treatment: constant, reason: "True. Every bound in a contract is inclusive." }
+
+  # --- BASE identifiers ------------------------------------------------------
+
+  OBJECT_ID:
+    section: Identifiers
+    attributes:
+      value: { treatment: stored, columns: "<x>", reason: "An identifier is one string. The attribute value adds no name part." }
+
+  GENERIC_ID:
+    section: Identifiers
+    attributes:
+      scheme: { treatment: stored, columns: "<x>_scheme", reason: "The scheme of the identifier." }
+
+  UID:
+    section: Identifiers
+    attributes:
+      value: { treatment: stored, columns: "<x>", reason: "A UID is one string." }
+
+  OBJECT_REF:
+    section: Identifiers
+    attributes:
+      id: { treatment: flattened, columns: "<x>_id", reason: "The identifier of the object that is referred to." }
+      namespace: { treatment: stored, columns: "<x>_namespace", reason: "The system in which the identifier is unique." }
+      type: { treatment: stored, columns: "<x>_type", reason: "The RM type of the object that is referred to. When the reference points to a table of the contract, the reference is a foreign key instead (section 9.4)." }
+
+  PARTY_REF:
+    section: Identifiers
+    attributes: {}
+
+  LOCATABLE_REF:
+    section: Identifiers
+    attributes:
+      path: { treatment: stored, columns: "<x>_path", reason: "The path inside the object that is referred to." }
+
+  # --- RM data types ---------------------------------------------------------
+
+  DV_BOOLEAN:
+    section: Data types
+    attributes:
+      value: { treatment: stored, columns: "<x>", reason: "The value." }
+
+  DV_STATE:
+    section: Data types
+    attributes:
+      value: { treatment: flattened, columns: "<x>, <x>_code_string, <x>_terminology_id", reason: "A coded text. The attribute value adds no name part." }
+      is_terminal: { treatment: stored, columns: "<x>_is_terminal", reason: "Whether the state is terminal." }
+
+  DV_IDENTIFIER:
+    section: Data types
+    attributes:
+      id: { treatment: stored, columns: "<x>_id", reason: "The identifier." }
+      issuer: { treatment: stored, columns: "<x>_issuer", reason: "The authority that issued the identifier." }
+      assigner: { treatment: stored, columns: "<x>_assigner", reason: "The organisation that assigned the identifier." }
+      type: { treatment: stored, columns: "<x>_type", reason: "The type of identifier." }
+
+  DV_TEXT:
+    section: Data types
+    attributes:
+      value: { treatment: stored, columns: "<x>", reason: "The text." }
+      hyperlink: { treatment: left out, reason: "Display markup. Templates rarely constrain it." }
+      formatting: { treatment: left out, reason: "Display markup. Templates rarely constrain it." }
+      mappings: { treatment: left out, reason: "A list of mappings to other terminologies would need its own table. Terminology mapping belongs to the producer." }
+      language: { treatment: left out, reason: "The language of the composition applies." }
+      encoding: { treatment: left out, reason: "Every value is UTF-8." }
+
+  DV_CODED_TEXT:
+    section: Data types
+    attributes:
+      defining_code: { treatment: "flattened, no prefix", columns: "<x>_code_string, <x>_terminology_id", reason: "The code merges into the coded text without a prefix, so the group is <x>, <x>_code_string and <x>_terminology_id." }
+
+  CODE_PHRASE:
+    section: Data types
+    attributes:
+      terminology_id: { treatment: flattened, columns: "<x>_terminology_id", reason: "A TERMINOLOGY_ID is one string." }
+      code_string: { treatment: stored, columns: "<x>_code_string", reason: "The code." }
+      preferred_term: { treatment: left out, reason: "The text of the coded text carries the term." }
+
+  TERM_MAPPING:
+    section: Data types
+    all: { treatment: left out, reason: "DV_TEXT mappings are left out." }
+
+  DV_PARAGRAPH:
+    section: Data types
+    all: { treatment: left out, reason: "Not supported. A template that needs a paragraph can use DV_TEXT." }
+
+  DV_ORDERED:
+    section: Data types
+    attributes:
+      normal_status: { treatment: left out, reason: "Interpretation of a value. A consumer can derive it from reference ranges." }
+      normal_range: { treatment: left out, reason: "A range for each value would double the columns. Templates give ranges as constraints." }
+      other_reference_ranges: { treatment: left out, reason: "A list would need its own table." }
+
+  DV_INTERVAL:
+    section: Data types
+    attributes: {}
+
+  REFERENCE_RANGE:
+    section: Data types
+    all: { treatment: left out, reason: "Reference ranges are left out." }
+
+  DV_QUANTIFIED:
+    section: Data types
+    attributes:
+      magnitude_status: { treatment: left out, reason: "Values such as <5 are rare in structured data. A later version can add a column." }
+      accuracy: { treatment: left out, reason: "Accuracy is a property of the device or method, rarely of a value." }
+
+  DV_AMOUNT:
+    section: Data types
+    attributes:
+      accuracy_is_percent: { treatment: left out, reason: "Accuracy is left out." }
+      accuracy: { treatment: left out, reason: "Accuracy is left out." }
+
+  DV_ABSOLUTE_QUANTITY:
+    section: Data types
+    attributes:
+      accuracy: { treatment: left out, reason: "Accuracy is left out." }
+
+  DV_QUANTITY:
+    section: Data types
+    attributes:
+      magnitude: { treatment: stored, columns: "<x>_magnitude", reason: "The number." }
+      units: { treatment: stored, columns: "<x>_units", reason: "The units, in UCUM." }
+      precision: { treatment: from the template, reason: "The template's constraint. A producer does not repeat it on every row." }
+      units_system: { treatment: left out, reason: "Units are UCUM." }
+      units_display_name: { treatment: left out, reason: "Display text." }
+      normal_range: { treatment: left out, reason: "See DV_ORDERED." }
+      other_reference_ranges: { treatment: left out, reason: "See DV_ORDERED." }
+
+  DV_COUNT:
+    section: Data types
+    attributes:
+      magnitude: { treatment: stored, columns: "<x>_magnitude", reason: "The count." }
+      normal_range: { treatment: left out, reason: "See DV_ORDERED." }
+      other_reference_ranges: { treatment: left out, reason: "See DV_ORDERED." }
+
+  DV_PROPORTION:
+    section: Data types
+    attributes:
+      numerator: { treatment: stored, columns: "<x>_numerator", reason: "The numerator." }
+      denominator: { treatment: stored, columns: "<x>_denominator", reason: "The denominator." }
+      type: { treatment: from the template, columns: "<x>_type", reason: "The template's constraint when it allows one type. When it allows more than one, a column." }
+      precision: { treatment: from the template, reason: "The template's constraint." }
+      normal_range: { treatment: left out, reason: "See DV_ORDERED." }
+      other_reference_ranges: { treatment: left out, reason: "See DV_ORDERED." }
+
+  DV_ORDINAL:
+    section: Data types
+    attributes:
+      value: { treatment: stored, columns: "<x>", reason: "The ordinal number. The attribute value adds no name part." }
+      symbol: { treatment: flattened, columns: "<x>_symbol, <x>_symbol_code_string, <x>_symbol_terminology_id", reason: "The coded text of the ordinal." }
+
+  DV_SCALE:
+    section: Data types
+    attributes:
+      value: { treatment: stored, columns: "<x>", reason: "The scale value." }
+      symbol: { treatment: flattened, columns: "<x>_symbol, <x>_symbol_code_string, <x>_symbol_terminology_id", reason: "The coded text of the scale value." }
+
+  DV_TEMPORAL:
+    section: Data types
+    attributes:
+      accuracy: { treatment: left out, reason: "Accuracy is left out." }
+
+  DV_DATE:
+    section: Data types
+    attributes:
+      value: { treatment: stored, columns: "<x>", reason: "A complete date (section 10.3)." }
+
+  DV_TIME:
+    section: Data types
+    attributes:
+      value: { treatment: stored, columns: "<x>", reason: "A complete time with an offset (section 10.3)." }
+
+  DV_DATE_TIME:
+    section: Data types
+    attributes:
+      value: { treatment: stored, columns: "<x>", reason: "A complete date and time with an offset (section 10.3)." }
+
+  DV_DURATION:
+    section: Data types
+    attributes:
+      value: { treatment: stored, columns: "<x>", reason: "An ISO 8601 duration as text." }
+
+  DV_ENCAPSULATED:
+    section: Data types
+    attributes:
+      charset: { treatment: left out, reason: "Text is UTF-8." }
+      language: { treatment: left out, reason: "The language of the composition applies." }
+
+  DV_MULTIMEDIA:
+    section: Data types
+    attributes:
+      uri: { treatment: flattened, columns: "<x>_uri", reason: "Where the content is. A DV_URI is one string." }
+      media_type: { treatment: flattened, columns: "<x>_media_type_code_string", reason: "The media type. The terminology is always IANA_media-types, so it has no column." }
+      size: { treatment: stored, columns: "<x>_size", reason: "The size in bytes." }
+      alternate_text: { treatment: stored, columns: "<x>_alternate_text", reason: "The text to show in place of the content." }
+      data: { treatment: left out, reason: "Binary content in a row does not fit the usual tools. The content is referred to by its URI." }
+      compression_algorithm: { treatment: left out, reason: "A property of the stored content." }
+      integrity_check: { treatment: left out, reason: "A property of the stored content." }
+      integrity_check_algorithm: { treatment: left out, reason: "A property of the stored content." }
+      thumbnail: { treatment: left out, reason: "A second multimedia value would double the columns." }
+
+  DV_PARSABLE:
+    section: Data types
+    attributes:
+      value: { treatment: stored, columns: "<x>", reason: "The text to parse." }
+      formalism: { treatment: stored, columns: "<x>_formalism", reason: "The syntax of the text." }
+
+  DV_URI:
+    section: Data types
+    attributes:
+      value: { treatment: stored, columns: "<x>", reason: "The URI." }
+
+  DV_EHR_URI:
+    section: Data types
+    attributes: {}
+
+  DV_TIME_SPECIFICATION:
+    section: Data types
+    attributes:
+      value: { treatment: flattened, columns: "<x>, <x>_formalism", reason: "A DV_PARSABLE. The attribute value adds no name part." }
+
+  DV_PERIODIC_TIME_SPECIFICATION:
+    section: Data types
+    attributes: {}
+
+  DV_GENERAL_TIME_SPECIFICATION:
+    section: Data types
+    attributes: {}
+
+  # --- RM common -------------------------------------------------------------
+
+  LOCATABLE:
+    section: Common
+    attributes:
+      name: { treatment: from the template, reason: "The name of the template node." }
+      archetype_node_id: { treatment: from the template, reason: "The node id, or the archetype id at an archetype root." }
+      uid: { treatment: assigned on commit, reason: "The CDR gives identifiers to the objects it stores." }
+      links: { treatment: left out, reason: "A link points at another object by its URI in the CDR, which the contract does not hold." }
+      archetype_details: { treatment: from the template, reason: "The archetype id, the template id and the RM version." }
+      feeder_audit: { treatment: left out, reason: "The export does not record the feeder system yet (section 3.2)." }
+
+  LINK:
+    section: Common
+    all: { treatment: left out, reason: "Links are left out." }
+
+  FEEDER_AUDIT:
+    section: Common
+    all: { treatment: left out, reason: "Feeder audit is left out." }
+
+  PARTY_PROXY:
+    section: Common
+    attributes:
+      external_ref: { treatment: left out, reason: "A reference into a demographic service that the producer may not have." }
+
+  PARTY_SELF:
+    section: Common
+    attributes:
+      external_ref: { treatment: "flattened, no prefix", columns: "<x>_id, <x>_namespace", reason: "The reference that identifies the subject. It merges without a prefix, so EHR_STATUS.subject gives subject_id and subject_namespace." }
+
+  PARTY_IDENTIFIED:
+    section: Common
+    attributes:
+      name: { treatment: stored, columns: "<x>_name", reason: "The name of the party." }
+      identifiers: { treatment: left out, reason: "A list of identifiers would need its own table." }
+      external_ref: { treatment: left out, reason: "A reference into a demographic service that the producer may not have." }
+
+  PARTICIPATION:
+    section: Common
+    all: { treatment: left out, reason: "Participations are left out (EVENT_CONTEXT)." }
+
+  AUDIT_DETAILS:
+    section: Common
+    all: { treatment: assigned on commit, reason: "The CDR records how and when data is committed." }
+
+  ATTESTATION:
+    section: Common
+    all: { treatment: left out, reason: "Attestation is a signature in the CDR. A contract holds no signatures." }
+
+  VERSIONED_OBJECT:
+    section: Common
+    attributes:
+      uid: { treatment: assigned on commit, reason: "The CDR gives each versioned object its identifier." }
+      owner_id: { treatment: assigned on commit, reason: "The EHR that owns the object." }
+      time_created: { treatment: assigned on commit, reason: "The time the CDR created the object." }
+
+  ORIGINAL_VERSION:
+    section: Common
+    attributes:
+      contribution: { treatment: assigned on commit, reason: "The CDR records each commit in a contribution." }
+      signature: { treatment: assigned on commit, reason: "A signature in the CDR." }
+      commit_audit: { treatment: assigned on commit, reason: "The CDR records how and when data is committed." }
+      uid: { treatment: assigned on commit, reason: "The CDR gives each version its identifier." }
+      preceding_version_uid: { treatment: assigned on commit, reason: "The contract holds one current state of each object." }
+      other_input_version_uids: { treatment: assigned on commit, reason: "The contract holds one current state of each object." }
+      lifecycle_state: { treatment: assigned on commit, reason: "The REST API default, 532 complete." }
+      attestations: { treatment: left out, reason: "Attestation is left out." }
+      data: { treatment: flattened, reason: "The object of the version is the row itself." }
+
+  CONTRIBUTION:
+    section: Common
+    all: { treatment: assigned on commit, reason: "The CDR records each commit in a contribution." }
+
+  # --- RM ehr ----------------------------------------------------------------
+
+  EHR:
+    section: EHR
+    attributes:
+      ehr_id: { treatment: stored, columns: "ehr_id", reason: "The key of the ehr table. A HIER_OBJECT_ID, and SHOULD be a UUID, so that the CDR can use it as given (section 13.1)." }
+      system_id: { treatment: assigned on commit, reason: "The identifier of the CDR." }
+      time_created: { treatment: assigned on commit, reason: "The time the CDR created the EHR." }
+      ehr_status: { treatment: "flattened, no prefix", reason: "The EHR_STATUS merges into the ehr row without a prefix. The RM holds it as a reference to a versioned object; the contract holds its current state." }
+      ehr_access: { treatment: assigned on commit, reason: "Access control belongs to the system that holds the data (section 3.2)." }
+      compositions: { treatment: own table, columns: "composition.ehr_id", reason: "The rows of the composition table whose ehr_id is this row's ehr_id." }
+      contributions: { treatment: assigned on commit, reason: "The change sets of a versioned repository." }
+      directory: { treatment: left out, reason: "Folders organise compositions inside a CDR. No composition template constrains them." }
+      folders: { treatment: left out, reason: "Folders organise compositions inside a CDR. No composition template constrains them." }
+
+  VERSIONED_EHR_ACCESS:
+    section: EHR
+    attributes: {}
+
+  EHR_ACCESS:
+    section: EHR
+    all: { treatment: assigned on commit, reason: "Access control belongs to the system that holds the data. The CDR creates a default EHR_ACCESS." }
+
+  ACCESS_CONTROL_SETTINGS:
+    section: EHR
+    all: { treatment: assigned on commit, reason: "Access control belongs to the system that holds the data." }
+
+  VERSIONED_EHR_STATUS:
+    section: EHR
+    attributes: {}
+
+  EHR_STATUS:
+    section: EHR
+    attributes:
+      subject: { treatment: flattened, columns: "subject_id, subject_namespace", reason: "The subject of care, as a PARTY_SELF whose external_ref merges without a prefix. Its id is written as a GENERIC_ID whose scheme is the namespace, and its type is fixed as PERSON. Required in a contract (section 13.6)." }
+      is_queryable: { treatment: constant, reason: "True, the default of the REST API. A flag of the record in the CDR." }
+      is_modifiable: { treatment: constant, reason: "True, the default of the REST API. A flag of the record in the CDR." }
+      other_details: { treatment: left out, reason: "Archetyped by an EHR_STATUS archetype, which is not part of the composition template." }
+      name: { treatment: constant, reason: "EHR status" }
+      archetype_node_id: { treatment: constant, reason: "openEHR-EHR-EHR_STATUS.generic.v1" }
+      archetype_details: { treatment: left out, reason: "The EHR_STATUS archetype is not part of the template." }
+
+  VERSIONED_COMPOSITION:
+    section: EHR
+    attributes:
+      owner_id: { treatment: foreign key, columns: "composition.ehr_id", reason: "The EHR of the composition, as a foreign key to ehr.ehr_id." }
+
+  # --- RM composition --------------------------------------------------------
+
+  COMPOSITION:
+    section: Composition
+    attributes:
+      language: { treatment: export setting, reason: "Default en (ISO_639-1). One producer writes in one language." }
+      territory: { treatment: export setting, reason: "Default US (ISO_3166-1). One producer works in one territory." }
+      category: { treatment: from the template, reason: "The template's constraint; else openehr 433 event." }
+      context: { treatment: "flattened, no prefix", reason: "The EVENT_CONTEXT merges into the composition row without a prefix." }
+      composer: { treatment: flattened, columns: "composer_name", reason: "A PARTY_IDENTIFIED. Required, and different for each composition." }
+      content: { treatment: own table, columns: "<entry table>.composition_id", reason: "One table for each entry archetype of the template." }
+
+  EVENT_CONTEXT:
+    section: Composition
+    attributes:
+      start_time: { treatment: stored, columns: "start_time", reason: "The start of the clinical session." }
+      end_time: { treatment: stored, columns: "end_time", reason: "The end of the clinical session." }
+      setting: { treatment: from the template, reason: "The template's constraint; else a setting, default openehr 238 other care." }
+      other_context: { treatment: flattened, columns: "other_context_*", reason: "The elements that the template defines." }
+      location: { treatment: left out, reason: "Free text that templates rarely constrain." }
+      health_care_facility: { treatment: left out, reason: "A PARTY_IDENTIFIED with a list of identifiers." }
+      participations: { treatment: left out, reason: "A list of parties would need its own table." }
