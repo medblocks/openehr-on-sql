@@ -389,137 +389,276 @@ An export SHOULD run only on data that passes the test. Section 16 says how the 
 
 ## 9. Mapping the Reference Model to tables
 
-Sections 9 to 12 say how every type of the Reference Model becomes columns of a table: the rule for objects (section 9), the foundation types (section 10), the identifiers (section 11) and the data types (section 12). Sections 13 and 14 apply them to EHR and COMPOSITION. Appendix A lists every class and every attribute with its treatment. It is generated from the computable definitions that openEHR publishes, the BMM files of RM 1.1.0 and BASE 1.2.0.
+Sections 9 to 12 say how the Reference Model becomes tables and columns. This section gives the rules for objects: when an object becomes columns of its parent's row, when it becomes a table of its own, and how tables and columns are named. Sections 10 to 12 give the columns of each type: the foundation types, the identifiers and the data types. Sections 13 and 14 apply all of this to EHR and COMPOSITION.
 
-Types are given at the level of the ODCS `logicalType` and its `logicalTypeOptions`. Physical types, for one engine, are not covered yet.
+Appendix A lists every class and attribute of the Reference Model with its treatment. It is generated from the computable definitions that openEHR publishes, the BMM files of RM 1.1.0 and BASE 1.2.0.
+
+Types are given as the ODCS `logicalType` and its `logicalTypeOptions`. Physical types for each engine are not covered yet.
+
+#### The example used in this section
+
+The examples in this section all come from one small template, "Weight check". It has one observation, Body weight, simplified from the CKM archetype `openEHR-EHR-OBSERVATION.body_weight.v2`. The node ids and codes in the examples are illustrative.
+
+```
+COMPOSITION  "Weight check"
+└─ content
+   └─ OBSERVATION  "Body weight"
+      ├─ events             "Any event", "Birth"          two point events
+      ├─ data               "Weight"                      DV_QUANTITY, 1..1, units kg or g
+      │                     "Comment"                     DV_TEXT, 0..1
+      ├─ state              "State of dress"              DV_CODED_TEXT, 0..1, three local codes
+      │                     "Confounding factors"         DV_TEXT, 0..*
+      └─ protocol           slot "Device"                 0..1, filled by CLUSTER "Device"
+                               └─ "Device name"           DV_TEXT, 0..1
+                                  "Manufacturer"          DV_TEXT, 0..1
+```
+
+The template compiles to five tables. Each table is shown below its parent, with the foreign key that points to the parent:
+
+```
+ehr
+└─ composition                          ehr_id → ehr
+   └─ body_weight                       composition_id → composition
+      ├─ body_weight_confounding_factors    body_weight_id → body_weight
+      └─ body_weight_device                 body_weight_id → body_weight
+```
+
+`ehr` and `composition` are the same in every contract (sections 13 and 14). The other three come from the template. The rest of this section explains why the template gives these three tables and these columns.
 
 ### 9.1 Rows
 
-One row of a table holds one object: one EHR, one COMPOSITION, one entry (for an observation, one event of it, section 9.9), one cluster (section 9.8), or one instance of an object that repeats. The attributes of that object, and of every object it holds that does not repeat, are the columns of the row.
+One row of a table holds one object, together with every object inside it that does not repeat.
+
+The object of a row is one of these:
+
+- an EHR, in the `ehr` table;
+- a COMPOSITION, in the `composition` table;
+- an entry, such as an OBSERVATION. For an observation, a row holds one event of it (section 9.9);
+- a cluster that fills a slot (section 9.8);
+- one item of an attribute that repeats (section 9.3).
+
+In the example, one row of `body_weight` is one weighing: one event of the observation, with its weight, comment and state of dress.
 
 ### 9.2 An object that does not repeat merges into its parent
 
-An attribute with an upper cardinality of 1 (`0..1` or `1..1`) whose type is an object merges into the row of its parent. The attributes of the object become columns of the parent's table, and the rule applies again to the objects they hold.
+When an attribute holds at most one object (its cardinality is `0..1` or `1..1`), that object has no table of its own. Its attributes become columns of the parent's row. The rule applies again to the objects inside it, until every value is a column.
 
-The name of a column is the path of attribute names from the row to the value, joined with `_`. Two kinds of attribute add no name part:
+The name of a column is the path from the row to the value, with the names joined by `_`. For an element of the template, the name in the path is the element's name (section 9.7). For an attribute of the Reference Model, it is the attribute's name.
 
-1. An attribute named `value`. A data value, an identifier or a URI holds its main value in `value`, so `DV_DATE_TIME.value` is the column itself.
-2. An attribute whose treatment is **flattened, no prefix**. It merges its object into the parent without adding its name. Appendix A marks each one; examples are `COMPOSITION.context`, `EHR.ehr_status` and `DV_CODED_TEXT.defining_code`.
+Two kinds of attribute add nothing to the name:
 
-The tables below write `<x>` for the prefix of an object: the name of the element whose value it is, or the path of the attribute that holds it.
+1. An attribute named `value`. Data values, identifiers and URIs keep their main value in `value`, so the column of a DV_TEXT is named after the element alone.
+2. An attribute whose treatment is **flattened, no prefix**. Its object merges into the parent, but its name is not added. Appendix A marks each one. Examples are `COMPOSITION.context`, `EHR.ehr_status` and `DV_CODED_TEXT.defining_code`.
+
+In the example, the element "Weight" holds a DV_QUANTITY. A quantity has a `magnitude` and `units`, so the element gives two columns:
+
+| path from the row | column |
+|---|---|
+| element "Weight" → `value` (adds nothing) → `magnitude` | `weight_magnitude` |
+| element "Weight" → `value` (adds nothing) → `units` | `weight_units` |
+
+"State of dress" holds a DV_CODED_TEXT. Its text is in `value`, and its code is in `defining_code`, which adds nothing to the name:
+
+| path from the row | column |
+|---|---|
+| element "State of dress" → `value` | `state_of_dress` |
+| element "State of dress" → `value` → `defining_code` (adds nothing) → `code_string` | `state_of_dress_code_string` |
+| element "State of dress" → `value` → `defining_code` (adds nothing) → `terminology_id` | `state_of_dress_terminology_id` |
+
+The same rule names the columns of the fixed tables:
 
 | path in the Reference Model | column |
 |---|---|
-| `COMPOSITION.context` (no prefix) `.start_time.value` | `start_time` |
-| `COMPOSITION.composer.name` | `composer_name` |
-| `EHR.ehr_status` (no prefix) `.subject.external_ref` (no prefix) `.id.value` | `subject_id` |
-| `ELEMENT` "Weight" `.value` (a DV_QUANTITY) `.magnitude` | `weight_magnitude` |
-| `ELEMENT` "Position" `.value` (a DV_CODED_TEXT) `.defining_code` (no prefix) `.code_string` | `position_code_string` |
+| `COMPOSITION.context` (adds nothing) → `start_time` → `value` | `start_time` |
+| `COMPOSITION.composer` → `name` | `composer_name` |
+| `EHR.ehr_status` (adds nothing) → `subject` → `external_ref` (adds nothing) → `id` → `value` | `subject_id` |
 
-The names come from the Reference Model, so a reader who knows the Reference Model can predict them, and a reader who does not can still read them.
+The names come from the Reference Model and the template. A reader who knows the Reference Model can predict them, and a reader who does not can still read them.
 
 ### 9.3 An object that repeats is its own table
 
-An attribute with an upper cardinality of more than 1 is a table of its own, below the table of its parent. Its name is `<parent table>_<name>`, where the name is the template node name or, for an attribute that no template names, the attribute name. Its fixed columns are:
+When an attribute can hold more than one object, those objects go in a table of their own, below the table of the parent. Each object is one row.
+
+The table is named `<parent table>_<name>`. The name is the node's name in the template, or the attribute's name when the template does not name it. The table always has these columns:
 
 | column | logical type | required | holds |
 |---|---|---|---|
 | `id` | string | yes | the key of the row |
 | `<parent table>_id` | string | yes | a foreign key to the parent row |
-| `position` | integer | yes | the 0-based order among the rows of one parent; `(<parent table>_id, position)` is unique |
+| `position` | integer | yes | the order of the row among the rows of the same parent, from 0 |
 
-A `List` or an `Array` keeps its order in `position`. A `Set` has no order; its table has no `position`. A `Hash` has a `key` column, unique within one parent, in place of `position`.
+`(<parent table>_id, position)` is unique. The type of the container decides the third column. A `List` or an `Array` keeps its order in `position`. A `Set` has no order, so its table has no `position`. A `Hash` has a `key` column in place of `position`, unique within one parent.
 
-The rule applies again inside the table: an object that does not repeat merges into the row, and one that repeats is a table below it. A cluster in a slot is a table below the row even when it does not repeat (section 9.8).
+In the example, "Confounding factors" is an element that repeats. Its table is `body_weight_confounding_factors`:
+
+| column | logical type | holds |
+|---|---|---|
+| `id` | string | the key of the row |
+| `body_weight_id` | string | the `body_weight` row it belongs to |
+| `position` | integer | 0 for the first factor, 1 for the second, and so on |
+| `confounding_factors` | string | the text of one factor (DV_TEXT) |
+
+A weighing with two confounding factors has one row in `body_weight` and two rows in `body_weight_confounding_factors`:
+
+| id | body_weight_id | position | confounding_factors |
+|---|---|---|---|
+| f1 | w1 | 0 | Wet nappy |
+| f2 | w1 | 1 | Recent feed |
+
+The rules apply again inside the new table. An object in a row that does not repeat merges into the row, and one that repeats is a table below it.
+
+Entries repeat too. `COMPOSITION.content` is a list, so each entry archetype of the template is a table below `composition`, with `composition_id` and `position`. That is why `body_weight` has the column `composition_id`.
 
 ### 9.4 A reference to another object
 
-An attribute whose type is `OBJECT_REF` (or one of its subtypes) refers to an object held somewhere else.
+Some attributes do not hold an object. They refer to one that is held somewhere else, with an `OBJECT_REF` or one of its subtypes. There are two cases.
 
-- When the object is a row of the same contract, the reference is a foreign key column named `<target table>_id`. `VERSIONED_COMPOSITION.owner_id` is the column `ehr_id` of the composition table, a foreign key to `ehr.ehr_id`.
-- Otherwise the reference merges like any other object, as `<x>_id`, `<x>_namespace` and `<x>_type` (section 11).
+When the object is a row of the same contract, the reference is a foreign key column named `<target table>_id`. A composition refers to its EHR through `VERSIONED_COMPOSITION.owner_id`, so the `composition` table has a column `ehr_id`, a foreign key to `ehr.ehr_id`.
+
+Otherwise the reference merges like any other object, into the columns `<x>_id`, `<x>_namespace` and `<x>_type` (section 11).
 
 ### 9.5 Keys
 
-Every table has a key named `id`, a string. The exception is an object that the Reference Model gives an identifier which a producer can set: the EHR. Its table has the key `ehr_id`, the RM attribute.
+Every table has a key named `id`, a string. The `ehr` table is the one exception. The Reference Model gives an EHR an identifier, `ehr_id`, that a producer can set, so the `ehr` table uses `ehr_id` as its key.
 
-The contract does not say how keys are made. A producer already has its own keys.
+The contract does not say how keys are made. A producer already has keys of its own, and can use them.
 
 ### 9.6 Treatments
 
-Appendix A gives each attribute one of these treatments:
+Appendix A gives every attribute of the Reference Model one treatment. The treatment says what happens to the attribute: whether it is in the tables, and if not, where the export gets its value.
 
-The first five decide the shape of the tables. The others say where a value that is not in the tables comes from.
+The first five treatments are in the tables. They decide the shape of the tables:
 
-| treatment | in the tables | meaning |
+| treatment | meaning | example |
 |---|---|---|
-| stored | yes | The attribute is one column of the row, such as `start_time`. |
-| flattened | yes | An object that does not repeat. Its attributes become columns of the row, with the attribute name as their prefix: `composer` gives `composer_name` (section 9.2). |
-| flattened, no prefix | yes | The same, without the prefix: `context` gives `start_time` (section 9.2). |
-| own table | yes | An object that repeats. It is a table below the row, with `<parent table>_id` (section 9.3). |
-| foreign key | yes | A column that points at a row of another table of the contract, such as `composition.ehr_id` (section 9.4). |
-| from the template | no | The exporter takes it from the template, such as `archetype_node_id` or `category`. |
-| export setting | no | The exporter takes it from a setting of the export, the same for every row, such as `language`. |
-| constant | no | This specification gives the value, such as `is_queryable`, which is always `true`. |
-| assigned on commit | no | The CDR that receives the data creates it when the exporter commits the data: identifiers, versions, audit details and access settings. |
-| left out | no | The contract does not hold it, and the export does not write it. A later version can add it. |
+| stored | The attribute is one column of the row. | `EVENT_CONTEXT.start_time` is the column `start_time`. |
+| flattened | An object that does not repeat. Its attributes become columns of the row, with the attribute's name as a prefix (section 9.2). | `COMPOSITION.composer` gives `composer_name`. |
+| flattened, no prefix | The same, without the prefix (section 9.2). | `COMPOSITION.context` gives `start_time`, not `context_start_time`. |
+| own table | An object that repeats. It is a table below the row (section 9.3). | `COMPOSITION.content` gives one table per entry, such as `body_weight`. |
+| foreign key | A column that points at a row of another table of the contract (section 9.4). | `composition.ehr_id` |
+
+The other five are not in the tables. The export fills them in when it builds the composition:
+
+| treatment | where the value comes from | example |
+|---|---|---|
+| from the template | the template | `archetype_node_id`, `category` |
+| export setting | a setting of the export, the same for every row | `language` |
+| constant | this specification | `EHR_STATUS.is_queryable` is always `true`. |
+| assigned on commit | the CDR, when the export commits the data | identifiers, versions, audit details |
+| left out | nowhere: the export does not write it. A later version can add it. | `COMPOSITION.links` |
 
 ### 9.7 Names from the template
 
-An element, a cluster or an entry takes its name from the template's term text in the template's primary language. The text becomes snake case: accents are removed, letters become lowercase, and each run of other characters becomes one `_`. Symbols that carry meaning are spelled out first:
+Elements, clusters and entries are named after their text in the template, in the template's primary language. The text becomes snake case:
 
-| in the text | in the name |
+1. Symbols that carry meaning are spelled out, as separate words (see the table below).
+2. Accents are removed, and letters become lowercase.
+3. Each run of other characters becomes one `_`. A `_` at the start or the end is dropped.
+
+| symbol in the text | word in the name |
 |---|---|
 | `≥` `≤` `>` `<` `≠` | `gte` `lte` `gt` `lt` `ne` |
 | `%` | `pct` |
 | `±` | `plus_minus` |
 | a subscript or superscript digit, such as `₂` | the digit, such as `2` |
 
-A name that starts with a digit gets a `_` prefix. A name that is an SQL reserved word gets a `_` suffix. A name longer than 63 bytes is cut, and gets a short hash of the full name as a suffix. Two names that end up the same are resolved by section 9.10.
+Then:
+
+- A name that starts with a digit gets a `_` in front.
+- A name that is an SQL reserved word gets a `_` at the end.
+- A name longer than 63 bytes is cut, and gets a short hash of the full name at the end.
+- Two names that come out the same are resolved by section 9.10.
+
+| text in the template | name |
+|---|---|
+| State of dress | `state_of_dress` |
+| SpO₂ | `spo2` |
+| Stenosis ≥ 50% | `stenosis_gte_50_pct` |
+| Fréquence cardiaque | `frequence_cardiaque` |
+| 1 minute | `_1_minute` |
+| Order | `order_` |
 
 ### 9.8 Clusters
 
-A cluster archetype that the template puts in a slot is always a table of its own, whatever the cardinality of the slot. Its name is `<parent table>_<cluster name>`, and it has the fixed columns of section 9.3: `id` and `<parent table>_id`, with `position` when the slot repeats. When the slot does not repeat, `<parent table>_id` is unique.
+A cluster archetype that fills a slot of the template is always a table of its own, even when the slot holds only one cluster. The table is named `<parent table>_<cluster name>`. It has the columns `id` and `<parent table>_id` of section 9.3, and `position` when the slot repeats. When the slot does not repeat, `<parent table>_id` is unique, so a parent row has at most one cluster row.
 
-The rows of a cluster table belong to their parent row. Two parents never share a cluster row, and the contract has no shared table of devices, locations or people. A template that uses the same cluster archetype in two places gives two tables, one under each parent.
+In the example, the slot "Device" is filled by the cluster "Device". Its table is `body_weight_device`:
 
-A cluster that the archetype defines inline, without a slot, follows sections 9.2 and 9.3: it merges into its parent when it does not repeat, and is a table when it repeats.
+| column | logical type | holds |
+|---|---|---|
+| `id` | string | the key of the row |
+| `body_weight_id` | string | the `body_weight` row it belongs to; unique |
+| `device_name` | string | the element "Device name" |
+| `manufacturer` | string | the element "Manufacturer" |
 
-A cluster archetype groups the data of one concept, such as a device or an anatomical location. A table of its own keeps those columns together, and gives them the same shape in every template that uses the archetype.
+A cluster row belongs to one parent row. Two parents never share a cluster row, and the contract has no shared table of devices, locations or people. If a template uses the same cluster archetype in two places, it gets two tables, one below each parent.
+
+A cluster archetype holds the data of one concept, such as a device or an anatomical location. With a table of its own, its columns stay together, and they have the same shape in every template that uses the archetype.
+
+A cluster that the archetype defines inline, without a slot, follows sections 9.2 and 9.3 like any other object. It merges into its parent when it does not repeat, and is a table when it repeats.
 
 ### 9.9 Events of an observation
 
-An OBSERVATION holds its data in a HISTORY of events. In the tables, one row of an observation's table holds one event. The export writes each row as one OBSERVATION with one EVENT.
+An OBSERVATION holds its data in a HISTORY of events. In the tables, each row of an observation's table is one event. The export writes each row as one OBSERVATION with one EVENT.
 
-`OBSERVATION.data`, `HISTORY.events` and `EVENT.data` are flattened, no prefix, so the elements of the event's data are columns of the row. `EVENT.state` and `OBSERVATION.protocol` are flattened, no prefix, the same way. The attributes of the event itself are columns of the row:
+The structures between the observation and its elements add nothing to the names. `OBSERVATION.data`, `HISTORY.events`, `EVENT.data`, `EVENT.state` and `OBSERVATION.protocol` are all flattened, no prefix. So the elements of the event's data, its state and the observation's protocol are all columns of the row, named after the elements.
+
+The event's own attributes are columns too:
 
 | column | logical type | required | holds |
 |---|---|---|---|
-| `event_type` | string | yes | the name of the event in the template, such as `Any event` or `Birth`. Only when the template has more than one event. |
+| `event_type` | string | yes | the name of the event in the template, such as `Any event` or `Birth`. The column is there only when the template has more than one event. |
 | `time` | timestamp | yes | `EVENT.time` |
-| `width` | string | yes, for an interval event | `INTERVAL_EVENT.width`, an ISO 8601 duration (section 10.3) |
-| `math_function`, `math_function_code_string`, `math_function_terminology_id` | string | yes, for an interval event | `INTERVAL_EVENT.math_function` (section 12.2) |
+| `width` | string | for an interval event | `INTERVAL_EVENT.width`, an ISO 8601 duration (section 10.3) |
+| `math_function`, `math_function_code_string`, `math_function_terminology_id` | string | for an interval event | `INTERVAL_EVENT.math_function` (section 12.2) |
 
-`event_type` has a `quality` rule that lists the event names of the template as its valid values. When the events differ in type, the template's names tell the export which events are interval events. `width` and `math_function` are then required for the rows of those events, and empty for the others. An event that reuses another event's data (`use_node`) uses the same columns, and only `event_type` tells the rows apart.
+`event_type` has a `quality` rule that lists the template's event names as its valid values. If some events of the template are interval events and others are not, `width` and `math_function` are required on the rows of the interval events and empty on the others. An event that reuses the data of another event (`use_node`) uses the same columns, and only `event_type` tells the rows apart.
 
 `HISTORY.origin` is the `time` of the row. `HISTORY.period`, `HISTORY.duration`, `HISTORY.summary` and `INTERVAL_EVENT.sample_count` are left out.
 
-A template that records several events of one observation, such as an Apgar score at 1, 5 and 10 minutes, gives several rows. Each row is a separate OBSERVATION in the composition.
+In the example, Body weight has two point events, so `body_weight` has `event_type` but no `width` or `math_function`. Its columns are:
+
+| column | logical type | from |
+|---|---|---|
+| `id` | string | the key of the row |
+| `composition_id` | string | the composition (section 9.3) |
+| `position` | integer | the order among the composition's body weights |
+| `event_type` | string | `Any event` or `Birth` |
+| `time` | timestamp | `EVENT.time` |
+| `weight_magnitude` | number | "Weight", the magnitude |
+| `weight_units` | string | "Weight", the units: `kg` or `g` |
+| `comment` | string | "Comment" |
+| `state_of_dress` | string | "State of dress", the text |
+| `state_of_dress_code_string` | string | "State of dress", the code |
+| `state_of_dress_terminology_id` | string | "State of dress", the terminology: `local` |
+
+A composition that records a weight at birth and another a week later has two rows:
+
+| id | composition_id | position | event_type | time | weight_magnitude | weight_units | state_of_dress | state_of_dress_code_string | state_of_dress_terminology_id |
+|---|---|---|---|---|---|---|---|---|---|
+| w1 | c1 | 0 | Birth | 2026-03-01T08:15:00+01:00 | 3.4 | kg | Naked | at0011 | local |
+| w2 | c1 | 1 | Any event | 2026-03-08T10:00:00+01:00 | 3.6 | kg | | | |
+
+The export writes them as two OBSERVATIONs in the composition, each with one event. In the same way, a template that records an Apgar score at 1, 5 and 10 minutes gives three rows and three OBSERVATIONs.
 
 ### 9.10 Names that collide
 
-Every column of a table has a name of its own. When two columns of one table would get the same name, one of them keeps it, and the other gets a node id added after its template name:
+Every column of a table must have a name of its own. Sometimes two columns would get the same name. Then one of them keeps the name, and the other gets a node id added after its template name.
 
-1. A fixed column always keeps its name. The fixed columns are the ones that this specification defines: `id`, `<parent table>_id`, `position` and `key` (section 9.3), the columns of an event (section 9.9), and the columns of the `ehr` and `composition` tables (sections 13.8 and 14.4).
-2. Between two columns that come from the template, the node that comes first in the template keeps the name.
+Which one keeps the name:
 
-The node id goes after the template name of the node, so every column of that node moves together. In blood pressure, the element "Position" is a DV_CODED_TEXT. Its columns would be `position`, `position_code_string` and `position_terminology_id`, and `position` is a fixed column when the table has one. They become:
+1. A fixed column always keeps it. The fixed columns are the ones this specification defines: `id`, `<parent table>_id`, `position` and `key` (section 9.3), the columns of an event (section 9.9), and the columns of the `ehr` and `composition` tables (sections 13.8 and 14.4).
+2. Between two columns that come from the template, the node that comes first in the template keeps it.
+
+The node id goes right after the node's name, so all the columns of that node move together.
+
+For example, the Blood pressure archetype has an element "Position", a DV_CODED_TEXT. Say its node id is `at0013`. Its columns would be `position`, `position_code_string` and `position_terminology_id`. But an entry table always has the fixed column `position` (section 9.3), so the element's columns become:
 
 | node | columns |
 |---|---|
 | `ELEMENT` "Position" `[at0013]` | `position_at0013`, `position_at0013_code_string`, `position_at0013_terminology_id` |
 
-The rule compares whole column names, after names are cut to 63 bytes. A clash between a column of one element and a column of another counts the same way. An element "Weight" (a DV_QUANTITY) has a column `weight_units`; an element "Weight units" that comes later in the template gets `weight_units_at0010`.
+The rule compares whole column names, after they are cut to 63 bytes, so a clash can come from two different elements. Suppose Body weight also had an element "Weight units", a DV_TEXT, after "Weight". Its column would be `weight_units`, the same as the units column of "Weight". "Weight" comes first and keeps the name, so the new element's column becomes `weight_units_at0030`, if its node id is `at0030`.
 
 ## 10. Foundation types
 
