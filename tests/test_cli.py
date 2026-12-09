@@ -16,6 +16,14 @@ def test_compile(tmp_path):
     assert "name: body_weight" in out.read_text()
 
 
+def test_compile_refuses_a_template_that_is_not_a_contract_template(tmp_path):
+    out = tmp_path / "c.yaml"
+    r = runner.invoke(app, ["compile", str(TEMPLATES / "molecular_pathology.opt"), "-o", str(out)])
+    assert r.exit_code == 1
+    assert "error: Molecular Pathology Report: the template cannot be compiled into a contract" in r.output
+    assert "does not have the form" in r.output and not out.exists()
+
+
 def test_test_and_export(tmp_path):
     data = load("growth_chart", tmp_path)
     contract, servers = data.contract_path, str(data.connection.servers)

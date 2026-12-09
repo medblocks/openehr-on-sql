@@ -12,7 +12,7 @@ from lxml import etree
 from openehr_on_sql.compile import TemplateError, compile_template
 from openehr_on_sql.odcs import dump
 from openehr_on_sql.opt import read_template
-from support import NAMES, TEMPLATES, contract_for
+from support import NAMES, REFUSED, TEMPLATES, compile_xml, contract_for, template_xml
 
 CONTRACTS = Path(__file__).parent / "contracts"
 
@@ -26,6 +26,23 @@ def test_contract_matches_the_committed_one(name):
         CONTRACTS.mkdir(exist_ok=True)
         path.write_text(text)
     assert text == path.read_text()
+
+
+@pytest.mark.parametrize("name", sorted(REFUSED))
+def test_a_template_that_is_not_a_contract_template_is_refused(name):
+    """Section 8.1: the compiler refuses the template, and names each thing it refuses, once."""
+    with pytest.raises(TemplateError) as refused:
+        compile_template(read_template(TEMPLATES / f"{name}.opt"))
+    problems = [line for line in str(refused.value).splitlines() if line.startswith("- ")]
+    assert len(problems) == len(REFUSED[name])
+    for expected in REFUSED[name]:
+        assert sum(expected in p for p in problems) == 1, expected
+
+
+def test_an_element_that_allows_any_data_type_is_refused():
+    """Section 12.1: the template must say which data type an element holds."""
+    with pytest.raises(TemplateError, match=r"items\[at0078\]: the element allows any data type; the template must say which"):
+        compile_template(read_template(TEMPLATES / "ereferral.opt"))
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -201,16 +218,14 @@ def test_a_version_is_part_of_the_canonical_url():
     "terminology://fhir.hl7.org/ValueSet/$expand?url=http%3A%2F%2Fhl7.org%2Ffhir%2FValueSet%2Fcondition-severity",
     "terminology://snomed.info/ecl/<<272741003",           # another form
 ])
-def test_a_reference_set_uri_of_another_form_is_not_checked(uri):
+def test_a_reference_set_uri_of_another_form_is_refused(uri):
+    """Section 12.4: only a FHIR value set, in the one form, binds a coded text."""
     def other(doc):
         for el in doc.iter(f"{{{NS}}}referenceSetUri"):
             if el.text == SEVERITY:
                 el.text = uri
-    c = _compile(_edit("kds_diagnose", other))
-    assert "http://hl7.org/fhir/ValueSet/condition-severity" not in c.value_sets
-    assert len(c.value_sets) == 5
-    assert not any(r.id == "schweregrad_value_set" for r in c.table("diagnose").rules)
-    assert any("does not have the form" in w and "section 12.4" in w for w in c.warnings)
+    with pytest.raises(TemplateError, match=r"(?s)/value: the referenceSetUri .* does not have the form .*section 12\.4"):
+        _compile(_edit("kds_diagnose", other))
 
 
 def test_an_instruction_holds_one_activity_in_its_row():
@@ -401,18 +416,12 @@ NS = "http://schemas.openehr.org/v1"
 
 
 def _edit(name, change):
-    doc = etree.fromstring((TEMPLATES / f"{name}.opt").read_bytes())
+    doc = etree.fromstring(template_xml(name))
     change(doc)
     return etree.tostring(doc)
 
 
-def _compile(xml: bytes):
-    import tempfile
-
-    with tempfile.NamedTemporaryFile(suffix=".opt") as f:
-        f.write(xml)
-        f.flush()
-        return compile_template(read_template(f.name))
+_compile = compile_xml
 
 
 def _rename_term(doc, code, text):
@@ -490,13 +499,13 @@ def test_a_state_is_its_coded_text(terminal):
     assert _value(g, {"position": None}) is None
 
 
-def test_a_paragraph_is_left_out_as_deprecated():
-    """Section 12.1: DV_PARAGRAPH is deprecated in the Reference Model, so the element has no columns for it."""
+def test_a_paragraph_is_refused_as_deprecated():
+    """Section 12.1: DV_PARAGRAPH is deprecated in the Reference Model."""
     def paragraph(doc):
         node = next(n for n in doc.iter(f"{{{NS}}}rm_type_name") if n.text == "DV_TEXT")
         node.text = "DV_PARAGRAPH"
-    c = _compile(_edit("admin_test", paragraph))
-    assert any("DV_PARAGRAPH is deprecated" in w for w in c.warnings)
+    with pytest.raises(TemplateError, match="DV_PARAGRAPH is deprecated"):
+        _compile(_edit("admin_test", paragraph))
 
 
 def _bare_interval(doc):
@@ -514,16 +523,15 @@ def test_a_bare_interval_takes_the_type_of_the_other_value():
     assert not any("collection" in w.lower() and "DV_INTERVAL" in w for w in c.warnings)
 
 
-def test_a_bare_interval_alone_has_no_columns():
+def test_a_bare_interval_alone_is_refused():
     """Section 10.4: with no other type, nothing in the template says what the bounds hold."""
     def alone(doc):
         attr = _bare_interval(doc)
         for child in attr.findall(f"{{{NS}}}children"):
             if child.findtext(f"{{{NS}}}rm_type_name") != "DV_INTERVAL":
                 attr.remove(child)
-    c = _compile(_edit("breast_tumour_size", alone))
-    assert any("does not say the type of the bounds" in w for w in c.warnings)
-    assert not any(col.name.startswith("collection_date_time") for t in c.tables for col in t.columns)
+    with pytest.raises(TemplateError, match="does not say the type of the bounds of DV_INTERVAL"):
+        _compile(_edit("breast_tumour_size", alone))
 
 
 @pytest.mark.parametrize("pattern, good, bad", [

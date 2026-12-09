@@ -353,7 +353,7 @@ Out of scope:
 - Querying with AQL, and translating AQL to SQL.
 - Demographics beyond the subject identifier.
 - How the table of value set members is stored, indexed and refreshed in the place that holds the data (section 8.4).
-- Value sets that are not FHIR value sets, such as an ECL expression; checking that a code falls under a concept (subsumption); and concept maps. A later version may cover them.
+- Value sets that are not FHIR value sets; checking that a code falls under a concept (subsumption); and concept maps. A later version may cover them. A value set that ECL defines is in scope as a FHIR implicit value set (section 12.4).
 
 ## 8. Interface
 
@@ -381,6 +381,18 @@ Every table and column has a `description`, and every description has a source. 
 | a column that this specification defines, such as a key | what the column is, and the section of this specification that defines it, such as "The key of the row (openEHR on SQL, section 9.5)." |
 
 The first paragraph of the documentation is quoted, without Markdown marks. An attribute that the Reference Model does not document, such as `DV_COUNT.magnitude`, is quoted with the documentation of its class. A node of the template that has no description is described by its name, and the compiler warns. This follows section 3.3: the meaning that the modeller wrote is kept, and a reader of the contract can trace every description back to openEHR.
+
+**A template that a contract cannot hold is refused.** The compiler MUST refuse a template that has any of these, and give no contract:
+
+- an element that allows any data type (section 12.1);
+- a data type that section 12.1 does not list, or DV_PARAGRAPH;
+- an interval whose template does not say the type of its bounds (section 10.4);
+- a `referenceSetUri` that is not a FHIR value set in the form of section 12.4;
+- an entry, or a node in content or in a structure, of a type that sections 9 to 11 do not cover;
+- an internal reference, or an event's reference, to a node that the template does not have;
+- a choice that sections 9 to 11 require the contract template to close, such as an action with no completed careflow step.
+
+The compiler names each node it refuses, with its path in the template and the section that the node breaks, so the modeller can fix the template. A contract that left such a node out would no longer hold all that the modeller specified, and a producer could not tell. This follows section 3.3 and section 5: the contract template closes the choices, and what it cannot close is a fault of the template, to be fixed in the template.
 
 ### 8.2 Test
 
@@ -843,7 +855,7 @@ An [`Interval<T>`](https://specifications.openehr.org/releases/BASE/Release-1.2.
 The type of the bounds comes from the template: from `DV_INTERVAL<T>`, or from the constraints on `lower` and `upper`. Some exports of a template write a bare `DV_INTERVAL`, without its parameter and without bounds, even where the archetype says `DV_INTERVAL<DV_DATE_TIME>`.
 
 - **A value or an interval of it.** When the element allows the bare interval and exactly one other type, and that type is ordered (DV_QUANTITY, DV_COUNT, DV_PROPORTION, DV_ORDINAL, DV_SCALE, DV_DATE, DV_DATE_TIME, DV_TIME or DV_DURATION), the bounds have that type, and the constraints of that type apply to each bound. An archetype that offers a value or a range offers a range of the same value: a dose of 5 mg or of 5 to 10 mg, a specimen collected at one time or over a period. This follows section 3.3: the template keeps the modeller's intent, and the other type is the only sign of it that the template carries.
-- **Otherwise** the interval has no columns, and the compiler warns, because nothing in the template says what its columns would hold. The contract template can fix it by constraining one of the bounds.
+- **Otherwise** the compiler refuses the template (section 8.1), because nothing in the template says what the interval's columns would hold. The contract template can fix it by constraining one of the bounds.
 
 ### 10.5 Containers
 
@@ -893,7 +905,9 @@ The data types are defined in the [Data Types Information Model](https://specifi
 | DV_STATE | as DV_CODED_TEXT: `<x>`, `<x>_code`, `<x>_terminology`; or `<x>` alone for local codes | string | as DV_CODED_TEXT (section 12.5) |
 | DV_INTERVAL&lt;T&gt; | the columns of T, as `<x>_lower_…` and `<x>_upper_…` | as T | section 10.4 |
 | DV_GENERAL_TIME_SPECIFICATION, DV_PERIODIC_TIME_SPECIFICATION | `<x>`, `<x>_formalism` | string | set together |
-| DV_PARAGRAPH | | | left out: deprecated in the Reference Model, which says to use DV_TEXT formatted as Markdown |
+| DV_PARAGRAPH | | | refused: deprecated in the Reference Model, which says to use DV_TEXT formatted as Markdown |
+
+An element must allow at least one of these types. An element that allows any data type, and a type that the table does not list, are refused (section 8.1): the template has not said what the element holds, so no column can hold it. This follows section 3.3: the data type is part of the modeller's intent, and the contract does not guess it.
 
 "Set together" means that the columns of the group are all null or all set. These are the attributes that the Reference Model makes mandatory in the type. A required element makes them all required.
 
@@ -982,7 +996,7 @@ In the operational template (ADL 1.4) it looks like this:
 
 This is the form in which openEHR templates already bind FHIR value sets, and which CDRs already read to validate codes against a FHIR terminology server. The openEHR specifications do not define it. This specification adopts it as it is, so that a template that already binds a FHIR value set needs no change for a contract (section 3.3).
 
-A `referenceSetUri` that does not have this form gives no rule, and the compiler warns. That includes a further parameter, a different case, and other forms such as an ECL expression. A contract then does not check the codes of that element against any value set.
+A `referenceSetUri` that does not have this form is refused (section 8.1). That includes a further parameter, a different case, and other forms of URI, such as one that names a terminology by a local name. A value set that ECL defines is bound through its FHIR canonical URL, as an implicit value set of SNOMED CT, such as `http://snomed.info/sct?fhir_vs=ecl/<<272741003`. This follows section 3.3: a binding is the modeller's intent, and a contract that did not check it would drop that intent without a sign.
 
 **The columns.** The group keeps its three columns, `<x>`, `<x>_code` and `<x>_terminology` (section 12.1). `<x>_terminology` holds the URI of the code system of the code, as the value set gives it, such as `http://snomed.info/sct`. It does not hold an openEHR name for the terminology, such as `SNOMED-CT`. The value set names its codes by that URI, so the two compare as they are, and the specification keeps no list that pairs openEHR names with URIs. `<x>_code` has the ODCS property `authoritativeDefinitions`, with `type: valueSet` and the canonical URL, so a tool can find which value set the column needs:
 
@@ -1328,7 +1342,7 @@ The rules of a contract come from three places: the Reference Model, the templat
 | a range | the template: the range of an integer, a real, a count or a date | `logicalTypeOptions.minimum` and `maximum` |
 | a rule that reads more than one column | the RM: columns set together, a denominator that is not zero, the bounds of an interval, at most one group of a choice; the template: a range for each unit of a quantity, an element that is required inside an optional cluster, the width of the interval events that leave it open | a `quality` rule with `type: sql`, a query that counts the rows that break it, and `mustBe: 0` |
 
-A value set that the template lists as codes becomes a rule over the code, its terminology and, for a local code, its text, checked as one value (section 12.1). Local codes held by their text are one column, so their rule is a list of allowed values. A binding to a FHIR value set is checked against the codes of the value set in the table `value_set_member` (section 12.4). A binding of any other form, such as an ECL expression, is not checked (section 7).
+A value set that the template lists as codes becomes a rule over the code, its terminology and, for a local code, its text, checked as one value (section 12.1). Local codes held by their text are one column, so their rule is a list of allowed values. A binding to a FHIR value set is checked against the codes of the value set in the table `value_set_member` (section 12.4). A binding of any other form is refused (section 8.1).
 
 A rule that reads more than one column is written in a portable subset of SQL: comparison, `between`, `in`, `is null`, `and`, `or`, `not`, `case`, `count`, `count(distinct …)` and `floor`, a subquery in `from` with `group by` and `having` for a rule over the rows of one parent, and `exists`, `union all`, `distinct` and `left join` for the rules of section 12.4. It names its table as `{object}`, which it may give an alias. Only the rules of section 12.4 name another table, `value_set_member`. For example, the columns of a quantity are set together:
 
@@ -1621,7 +1635,7 @@ Inherits from `DATA_VALUE`.
 
 | attribute | from | occurrences | type | treatment | columns | reason |
 |---|---|---|---|---|---|---|
-| `items` |  | 1..* | `List<DV_TEXT>` | left out |  | Deprecated in the Reference Model, which says to use a DV_TEXT formatted as Markdown instead. |
+| `items` |  | 1..* | `List<DV_TEXT>` | left out |  | Deprecated in the Reference Model, which says to use a DV_TEXT formatted as Markdown instead. A template that uses it is refused (section 8.1). |
 
 #### DV_ORDERED (abstract)
 

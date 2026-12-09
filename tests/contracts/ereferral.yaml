@@ -2131,24 +2131,6 @@ schema:
       timezone: true
     description: "Date/Time result issued: The date and/or time that the result was issued for the recorded \n‘test status’."
     required: false
-- name: laboratory_test_result
-  logicalType: object
-  description: The result of the test.
-  properties:
-  - name: id
-    logicalType: string
-    description: The key of the row (openEHR on SQL, section 9.5).
-    required: true
-    primaryKey: true
-    primaryKeyPosition: 1
-    unique: true
-  - name: laboratory_test_id
-    logicalType: string
-    description: The laboratory_test row that this row belongs to (openEHR on SQL, section 9.3).
-    required: true
-    relationships:
-    - type: foreignKey
-      to: laboratory_test.id
 - name: laboratory_test_multimedia_representation
   logicalType: object
   description: Representations of the whole test in mutlimedia e.g image, audio, video.

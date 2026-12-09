@@ -123,7 +123,7 @@ classes:
 
   DV_PARAGRAPH:
     section: Data types
-    all: { treatment: left out, reason: "Deprecated in the Reference Model, which says to use a DV_TEXT formatted as Markdown instead." }
+    all: { treatment: left out, reason: "Deprecated in the Reference Model, which says to use a DV_TEXT formatted as Markdown instead. A template that uses it is refused (section 8.1)." }
 
   DV_ORDERED:
     section: Data types

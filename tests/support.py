@@ -37,8 +37,60 @@ PROPERTY_UNITS = {"119": "mg/mL", "124": "kg", "122": "m", "128": "s", "382": "m
 MEMBER = {"system": "http://snomed.info/sct", "code": "24484000", "display": "Severe"}
 
 
+# The test templates that are not contract templates, and what the compiler refuses in each (section 8.1).
+REFUSED = {
+    "international_patient_summary": [
+        "items[openEHR-EHR-CLUSTER.laboratory_test_analyte.v1]/items[at0001]: the element allows any data type"],
+    "treat_registry": [
+        "items[openEHR-EHR-OBSERVATION.lab_test.v1]/data[at0001]/events[at0002]/data[at0003]/items[at0078]: "
+        "the element allows any data type",
+        "items[openEHR-EHR-EVALUATION.medication_safety_event.v1]/data[at0001]/items[at0002]/value: "
+        "the referenceSetUri 'terminology:SafetyEventType' does not have the form"],
+    "molecular_pathology": [
+        "items[openEHR-EHR-CLUSTER.reference_sequence.v1]/items[at0020]/value: "
+        "the referenceSetUri 'terminology://www.hgvs.org/mutnomen/refseq.html#standard' does not have the form"],
+    "ereferral": [
+        "items[openEHR-EHR-OBSERVATION.lab_test.v1]/data[at0001]/events[at0002]/data[at0003]/items[at0078]: "
+        "the element allows any data type"],
+}
+
+_NS = "{http://schemas.openehr.org/v1}"
+
+
+def template_xml(name: str) -> bytes:
+    """The template. A template in REFUSED loses what the compiler refuses in it: the optional elements that allow
+    any data type, and the bindings to reference sets that are not FHIR value sets. The rest of it still tests the rest of the
+    specification, and its compositions still conform to the template the CDR holds."""
+    from lxml import etree
+
+    xml = (TEMPLATES / f"{name}.opt").read_bytes()
+    if name not in REFUSED:
+        return xml
+    doc = etree.fromstring(xml)
+    for node in list(doc.iter(f"{_NS}children")):
+        if node.findtext(f"{_NS}rm_type_name") == "ELEMENT" and not any(
+                a.findtext(f"{_NS}rm_attribute_name") == "value" and a.find(f"{_NS}children") is not None
+                for a in node.findall(f"{_NS}attributes")):
+            assert node.findtext(f"{_NS}occurrences/{_NS}lower") == "0", "only an optional element can be left out"
+            node.getparent().remove(node)
+    for uri in list(doc.iter(f"{_NS}referenceSetUri")):
+        if not uri.text.startswith("terminology://fhir.hl7.org/"):
+            reference = uri.getparent()  # a C_CODE_REFERENCE must have its referenceSetUri: the code is left open
+            reference.getparent().remove(reference)
+    return etree.tostring(doc)
+
+
+def compile_xml(xml: bytes) -> Contract:
+    import tempfile
+
+    with tempfile.NamedTemporaryFile(suffix=".opt") as f:
+        f.write(xml)
+        f.flush()
+        return compile_template(read_template(f.name))
+
+
 def contract_for(name: str) -> Contract:
-    return compile_template(read_template(TEMPLATES / f"{name}.opt"))
+    return compile_xml(template_xml(name))
 
 
 def create_tables(con: duckdb.DuckDBPyConnection, contract: Contract) -> None:

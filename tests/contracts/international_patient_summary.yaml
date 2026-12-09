@@ -2201,25 +2201,6 @@ schema:
     logicalType: string
     description: 'Analyte name: The name of the analyte result.'
     required: false
-- name: laboratory_test_result_laboratory_analyte_result_analyte_result
-  logicalType: object
-  description: The value of the analyte result.
-  properties:
-  - name: id
-    logicalType: string
-    description: The key of the row (openEHR on SQL, section 9.5).
-    required: true
-    primaryKey: true
-    primaryKeyPosition: 1
-    unique: true
-  - name: laboratory_test_result_laboratory_analyte_result_id
-    logicalType: string
-    description: The laboratory_test_result_laboratory_analyte_result row that this row belongs to (openEHR on SQL, section
-      9.3).
-    required: true
-    relationships:
-    - type: foreignKey
-      to: laboratory_test_result_laboratory_analyte_result.id
 - name: laboratory_test_result_multimedia_source
   logicalType: object
   description: A multimedia resource that is generated or acquired during the provision of healthcare.

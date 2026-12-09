@@ -153,9 +153,9 @@ def _given_name_repeats():
     from lxml import etree
     from openehr_on_sql.compile import compile_template
     from openehr_on_sql.opt import read_template
-    from support import TEMPLATES
+    from support import template_xml
     ns = "{http://schemas.openehr.org/v1}"
-    doc = etree.fromstring((TEMPLATES / "ereferral.opt").read_bytes())
+    doc = etree.fromstring(template_xml("ereferral"))
     for root in doc.iter(f"{ns}children"):
         codes = {d.get("code") for d in root.findall(f"{ns}term_definitions")
                  if d.findtext(f"{ns}items[@id='text']") == "Given name"}

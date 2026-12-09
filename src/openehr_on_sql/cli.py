@@ -13,7 +13,7 @@ import yaml
 
 from . import __version__
 from .check import Connection, run_test
-from .compile import VALUE_SET_TABLE, compile_template
+from .compile import VALUE_SET_TABLE, TemplateError, compile_template
 from .odcs import dump
 from .opt import read_template
 
@@ -43,7 +43,11 @@ def compile_(
     output: Annotated[Optional[Path], typer.Option("-o", "--output", help="Where to write the contract. Default: standard output.")] = None,
 ) -> None:
     """Compile an operational template into an ODCS data contract (section 8.1)."""
-    contract = compile_template(read_template(template))
+    try:
+        contract = compile_template(read_template(template))
+    except TemplateError as e:
+        typer.echo(f"error: {e}", err=True)
+        raise typer.Exit(1)
     text = dump(contract)
     for w in contract.warnings:
         typer.echo(f"warning: {w}", err=True)

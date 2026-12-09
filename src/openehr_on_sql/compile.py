@@ -10,7 +10,6 @@ from .terms import rubric
 from .opt import CObject, Interval, Template
 from .rmdocs import class_doc, quote
 
-ENTRY_TYPES = {"OBSERVATION", "EVALUATION", "ADMIN_ENTRY", "INSTRUCTION", "ACTION"}
 SUPPORTED_ENTRIES = {"OBSERVATION", "EVALUATION", "ADMIN_ENTRY", "INSTRUCTION", "ACTION"}
 
 # Section 12.3: the suffix of each type in an element that allows more than one type.
@@ -113,7 +112,8 @@ def loaded_rule(urls: list[str], codes: dict[str, int] | None = None) -> Rule:
 
 
 class TemplateError(ValueError):
-    """The template has a choice that a contract template must close (section 5)."""
+    """The template cannot be compiled into a contract: it leaves a choice open that a contract template must close
+    (section 5), or it holds what the specification does not (section 8.1)."""
 
 
 def _has_value(g: Group) -> str:
@@ -380,6 +380,7 @@ class Compiler:
         self.table_names = Namer()
         self.shared: dict[tuple[str, str], object] = {}  # (table, path relative to the event) -> binding or table
         self.warnings: list[str] = []
+        self.errors: list[str] = []  # section 8.1: what the template leaves open or the specification cannot hold
 
     # Tables -----------------------------------------------------------------
 
@@ -479,6 +480,10 @@ class Compiler:
             if t.position_column:
                 t.rules.append(Rule(f"{t.name}_position_unique", f"Each {t.parent.name} row has one row at each position.",
                                     duplicate_of=[t.parent_column, t.position_column]))
+        if self.errors:
+            problems = list(dict.fromkeys(self.errors))
+            raise TemplateError(f"{self.template.template_id}: the template cannot be compiled into a contract "
+                                f"(section 8.1):\n" + "\n".join(f"- {p}" for p in problems))
         contract = Contract(self.template, self.tables, self.warnings)
         if contract.value_sets:
             self.tables.append(value_set_table(contract.value_sets))
@@ -492,12 +497,10 @@ class Compiler:
                 self._content(child, comp, f"{path}/items", items.ordered)
         elif item.rm_type in SUPPORTED_ENTRIES:
             self._entry(item, comp, path, ordered)
-        elif item.rm_type in ENTRY_TYPES:
-            self.warnings.append(f"{path}: {item.rm_type} is not supported yet; the entry has no table.")
         elif item.kind == "ARCHETYPE_SLOT":
             pass
         else:
-            self.warnings.append(f"{path}: {item.rm_type} in content is not supported.")
+            self.errors.append(f"{path}: {item.rm_type} in content is not supported (section 9.1).")
 
     # Entries ----------------------------------------------------------------
 
@@ -608,7 +611,7 @@ class Compiler:
         events = []
         for ev in history.children("events"):
             if ev.kind == "ARCHETYPE_INTERNAL_REF" and self.template.resolve(ev) is None:
-                self.warnings.append(f"{path}: an event refers to {ev.target_path}, which is not found.")
+                self.errors.append(f"{path}: an event refers to {ev.target_path}, which the template does not have (section 9.9).")
                 continue
             events.append(ev)
         t.events = events
@@ -744,7 +747,7 @@ class Compiler:
         if node.kind == "ARCHETYPE_INTERNAL_REF":
             target = self.template.resolve(node)
             if target is None:
-                self.warnings.append(f"{base}: a reference to {node.target_path} is not found.")
+                self.errors.append(f"{base}: a reference to {node.target_path}, which the template does not have (section 9.2).")
                 return
             node = target
         path = f"{base}[{node.archetype_node_id}]"
@@ -796,7 +799,7 @@ class Compiler:
                     self.shared[(t.name, key)] = b
                 self._name_set_with(node, t, column, t.columns[start + 1:])
         else:
-            self.warnings.append(f"{path}: {node.rm_type} inside a structure is not supported.")
+            self.errors.append(f"{path}: {node.rm_type} inside a structure is not supported (section 9.8).")
 
     def _coded_name(self, node: CObject, t: Table, parts: list[str], required: bool) -> Column | None:
         """Section 9.7: a name that the template lets be one of several codes is a column of the node."""
@@ -831,7 +834,7 @@ class Compiler:
             if base not in [x.rm_type.split("<")[0] for x in types]:
                 types.append(v)
         if not types:
-            self.warnings.append(f"{path}: the element allows any data type; the template must choose one. It has no columns.")
+            self.errors.append(f"{path}: the element allows any data type; the template must say which (section 12.1).")
             return None
         kinds = [v.rm_type.split("<")[0] for v in types]
         loose = set(kinds) == {"DV_TEXT", "DV_CODED_TEXT"}
@@ -843,10 +846,10 @@ class Compiler:
                      or v.rm_type == "DV_STATE"]
         for v in types:
             if v not in supported and v.rm_type == "DV_PARAGRAPH":
-                self.warnings.append(f"{path}: DV_PARAGRAPH is deprecated in the Reference Model; use DV_TEXT formatted "
-                                     "as Markdown. The element has no columns for it.")
+                self.errors.append(f"{path}: DV_PARAGRAPH is deprecated in the Reference Model; use DV_TEXT formatted "
+                                     "as Markdown (section 12.1).")
             elif v not in supported:
-                self.warnings.append(f"{path}: {v.rm_type} is not supported; the element has no columns for it.")
+                self.errors.append(f"{path}: {v.rm_type} is not supported (section 12.1).")
         choice = len(supported) > 1
         bound = _bound_of_bare_interval(supported)
         for v in supported:
@@ -916,11 +919,11 @@ class Compiler:
             inner = bounds[0].rm_type if bounds else (v.rm_type[len("DV_INTERVAL<"):-1] if "<" in v.rm_type else None)
             spec_inner = _spec(inner, bounds[0] if bounds else None) if inner else []
             if inner is None:
-                self.warnings.append(f"{path}: the template does not say the type of the bounds of DV_INTERVAL; the "
-                                     "element has no columns for it (section 10.4).")
+                self.errors.append(f"{path}: the template does not say the type of the bounds of DV_INTERVAL "
+                                     "(section 10.4).")
                 return None
             if not spec_inner:
-                self.warnings.append(f"{path}: {v.rm_type} is not supported; the element has no columns for it.")
+                self.errors.append(f"{path}: {v.rm_type} is not supported (section 12.1).")
                 return None
             spec = [(f"{b}_{r}", [b] + s, lt, o, False) for b in ("lower", "upper") for (r, s, lt, o, _m) in spec_inner]
         else:
@@ -934,8 +937,8 @@ class Compiler:
         if kind == "DV_CODED_TEXT" and codes is None:
             g.value_set = value_set_of(v)
             for uri in _reference_sets(v) if g.value_set is None else []:
-                self.warnings.append(f"{path}: the referenceSetUri {uri!r} does not have the form {FHIR_EXPAND}<canonical url> "
-                                     "(section 12.4); its codes are not checked.")
+                self.errors.append(f"{path}: the referenceSetUri {uri!r} does not have the form {FHIR_EXPAND}<canonical url> "
+                                     "(section 12.4). Only FHIR value sets are supported.")
         desc = self._describe(el, path.removesuffix("/value"))
         together = []
         for n, (role, _suffix, ltype, opts, mandatory) in enumerate(spec):
