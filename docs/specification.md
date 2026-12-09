@@ -6,9 +6,9 @@ Status: working draft 0.1.
 
 ### 1.1 Purpose
 
-openEHR on SQL expresses openEHR clinical models as **data contracts**: sets of tables with typed columns, keys, value sets and rules that any SQL engine can hold and any data team can implement. A **contract template** constrains one or more archetypes into a contract. Data that conforms to the contract can be exported, without loss of anything the contract holds, as valid canonical COMPOSITIONs into any openEHR CDR.
+openEHR on SQL expresses openEHR operational templates as **data contracts**: sets of tables with typed columns, keys, value sets and rules that any SQL engine can hold and any data team can implement. Data that conforms to the data contract can be exported, without loss of anything the contract holds, as valid canonical COMPOSITIONs into any openEHR CDR.
 
-openEHR's clinical models are hard to use where most clinical data now lives: in existing clinical systems and in data lakes (section 2). This specification has three parts (section 4):
+This specification has three parts (section 4):
 
 1. **Computable definitions.** A contract template compiles, deterministically, into a contract that both machines and people can read, written in the open standard for data contracts (the Open Data Contract Standard, ODCS)
 2. **Validation.** Rules, tools and recommendations that check data held in any supported target against its contract, so a producer (section 3.2) can show that its data conforms. This serves the same goal as ODCS.
@@ -875,7 +875,7 @@ The identifiers are defined in [BASE, Base Types](https://specifications.openehr
 
 `ARCHETYPE_ID` and `TEMPLATE_ID` describe the model, not the data, so they come from the template and have no column.
 
-An `OBJECT_REF.namespace` MUST match `[a-zA-Z][a-zA-Z0-9_.:\/&?=+-]*`.
+An `OBJECT_REF.namespace` MUST match `[a-zA-Z][a-zA-Z0-9_:\/&?+-]*`. This is narrower than the pattern of BASE, `[a-zA-Z][a-zA-Z0-9_.:\/&?=+-]*`: it leaves out `.` and `=`, because CDRs in use refuse a namespace that holds them. Every conforming row set must export as a valid COMPOSITION (section 3.3), so the contract allows only what a CDR accepts, and every namespace it allows still matches the pattern of BASE.
 
 ## 12. Data types
 
@@ -1176,7 +1176,7 @@ Rules:
 
 - `ehr_id` is the key. It SHOULD be a UUID.
 - `(subject_namespace, subject_id)` MUST be unique: one subject has one EHR. The REST API finds an EHR by this pair.
-- `subject_namespace` MUST match `[a-zA-Z][a-zA-Z0-9_.:\/&?=+-]*`, the namespace pattern of OBJECT_REF.
+- `subject_namespace` MUST match `[a-zA-Z][a-zA-Z0-9_:\/&?+-]*`, the namespace pattern of OBJECT_REF (section 11).
 
 In ODCS, inside the contract that every template compiles to:
 
@@ -1208,7 +1208,7 @@ schema:
     - name: subject_namespace
       logicalType: string
       logicalTypeOptions:
-        pattern: ^[a-zA-Z][a-zA-Z0-9_.:\/&?=+-]*$
+        pattern: ^[a-zA-Z][a-zA-Z0-9_:\/&?+-]*$
       description: The subject of this EHR. The external_ref attribute can be used to contain a direct reference to the subject
         in a demographic or identity service. Alternatively, the association between patients and their records may be done
         elsewhere for security reasons. Namespace to which this identifier belongs in the local system context (and possibly

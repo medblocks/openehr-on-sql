@@ -34,6 +34,8 @@ BREAKS = [
     ("news2", "pulse_heart_beat", {"width": "PT1H"}, None),  # the first row is the generic event
     ("blood_pressure", "blood_pressure", {"systolic": 2000.0}, None),
     ("blood_pressure", "blood_pressure", {"position": "Sitting down"}, "position"),
+    # A namespace has no "." or "=", which BASE allows but CDRs refuse (section 11).
+    ("blood_pressure", "ehr", {"subject_namespace": "hospital.example"}, "subject_namespace"),
     ("medication_order", "medication_order_dosage", {"dose_units": None}, None),  # magnitude without units
     ("kds_diagnose", "diagnose", {"schweregrad_code": "255604002"}, None),  # not in the value set
     # The code system of a FHIR value set is its URI, not an openEHR terminology name (section 12.4).
