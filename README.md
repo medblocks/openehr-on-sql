@@ -12,7 +12,7 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and git.
 ```sh
 git clone https://github.com/medblocks/openehr-on-sql
 cd openehr-on-sql
-uv tool install .   # puts ehrsql on your PATH
+uv tool install . --with-executables-from datacontract-cli   # puts ehrsql and datacontract on your PATH
 cd examples/quickstart
 ```
 
@@ -70,27 +70,38 @@ Everything the clinical modeller decided is kept: the elements, their types and 
 
 ## 3. The tables
 
-The contract has three tables: `ehr` (one row per patient), `composition` (one row per visit) and `blood_pressure` (one row per reading). [`data.sql`](examples/quickstart/data.sql) creates them in DuckDB:
+The contract has three tables: `ehr` (one row per patient), `composition` (one row per visit) and `blood_pressure` (one row per reading). Because the contract is ODCS, the [Data Contract CLI](https://cli.datacontract.com/) can write the `CREATE TABLE` statements for them:
+
+```sh
+datacontract export sql --dialect postgres blood_pressure.yaml --output tables.sql
+```
 
 ```sql
 CREATE TABLE blood_pressure (
-  id             VARCHAR NOT NULL PRIMARY KEY,
-  composition_id VARCHAR NOT NULL REFERENCES composition (id),
-  time           TIMESTAMPTZ NOT NULL,
-  systolic       DOUBLE,
-  diastolic      DOUBLE,
-  position       VARCHAR,
-  -- and the template's other elements
+  id text not null primary key,
+  composition_id text not null,
+  time timestamptz not null,
+  systolic numeric,
+  diastolic numeric,
+  position text,
+  ...
 );
+```
 
+Create the tables, then add one visit from [`data.sql`](examples/quickstart/data.sql):
+
+```sh
+uvx --from 'duckdb-cli~=1.5.0' duckdb quickstart.duckdb < tables.sql
+uvx --from 'duckdb-cli~=1.5.0' duckdb quickstart.duckdb < data.sql
+```
+
+```sql
 INSERT INTO blood_pressure (id, composition_id, time, systolic, diastolic, position, cuff_size, method, comment) VALUES
   ('bp-1', 'visit-1', '2026-03-01 09:05:00+01:00', 142, 91, 'Sitting', 'Adult', 'Auscultation', NULL),
   ('bp-2', 'visit-1', '2026-03-01 09:10:00+01:00', 138, 88, 'Sitting', 'Adult', 'Auscultation', 'After 5 minutes of rest');
 ```
 
-```sh
-uvx --from 'duckdb-cli~=1.5.0' duckdb quickstart.duckdb < data.sql
-```
+In your own database you can create the tables any way you like, by hand, using an app, with AI, with migration scripts, as long as their names, columns and types match the data contract. The test in the next step checks that they do.
 
 ## 4. Test
 
