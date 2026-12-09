@@ -1,0 +1,1270 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: openehr-on-sql:openEHR-Confirmed Covid-19 infection report.v0
+name: openEHR-Confirmed Covid-19 infection report.v0
+version: 0.1.0
+status: draft
+description:
+  purpose: The tables or views of the openEHR template openEHR-Confirmed Covid-19 infection report.v0, compiled by openehr-on-sql
+    0.1.0.
+schema:
+- name: ehr
+  logicalType: object
+  description: The EHR object is the root object and access point of an EHR for a subject of care.
+  properties:
+  - name: ehr_id
+    logicalType: string
+    description: The unique identifier of this EHR.
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: subject_id
+    logicalType: string
+    description: The subject of this EHR. The external_ref attribute can be used to contain a direct reference to the subject
+      in a demographic or identity service. Alternatively, the association between patients and their records may be done
+      elsewhere for security reasons. Globally unique id of an object, regardless of where it is stored.
+    required: true
+  - name: subject_namespace
+    logicalType: string
+    logicalTypeOptions:
+      pattern: ^[a-zA-Z][a-zA-Z0-9_.:\/&?=+-]*$
+    description: The subject of this EHR. The external_ref attribute can be used to contain a direct reference to the subject
+      in a demographic or identity service. Alternatively, the association between patients and their records may be done
+      elsewhere for security reasons. Namespace to which this identifier belongs in the local system context (and possibly
+      in any other openEHR compliant environment) e.g. terminology , demographic . These names are not yet standardised.
+    required: true
+  quality:
+  - id: ehr_one_per_subject
+    description: One subject of care has one EHR.
+    metric: duplicateValues
+    arguments:
+      properties:
+      - subject_namespace
+      - subject_id
+    mustBe: 0
+- name: composition
+  logicalType: object
+  description: Document to communicate information to others, commonly in response to a request from another party.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5). The CDR gives the composition its own uid.
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: ehr_id
+    logicalType: string
+    description: Reference to object to which this version container belongs, e.g. the id of the containing EHR or other relevant
+      owning entity.
+    required: true
+    relationships:
+    - type: foreignKey
+      to: ehr.ehr_id
+  - name: start_time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Start time of the clinical session or other kind of event during which a provider performs a service of any
+      kind for the patient.
+    required: true
+  - name: end_time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Optional end time of the clinical session.
+    required: false
+  - name: composer_name
+    logicalType: string
+    description: The person primarily responsible for the content of the Composition (but not necessarily its committal into
+      the EHR system). This is the identifier which should appear on the screen. It may or may not be the person who entered
+      the data. When it is the patient, the special self instance of PARTY_PROXY will be used. Optional human-readable name
+      (in String form).
+    required: true
+  - name: other_context_country_case_id
+    logicalType: string
+    description: 'Country case ID: Identification information about the report.'
+    required: false
+  - name: other_context_status
+    logicalType: string
+    description: 'Status: The status of the entire report. Note: This is not the status of any of the report components.'
+    required: false
+    quality:
+    - id: other_context_status_valid_values
+      description: other_context_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - STATUS-NO
+        - PARTIAL
+        - 'YES'
+      mustBe: 0
+- name: composition_patient_information
+  logicalType: object
+  description: Anonymised details of a person.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: birth_sex
+    logicalType: string
+    description: 'Birth Sex: The sex of the person at birth.'
+    required: false
+    quality:
+    - id: birth_sex_valid_values
+      description: birth_sex is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Male
+        - Female
+        - Not known
+      mustBe: 0
+  - name: age
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+    description: 'Age: The age of the person. This may be calculated.'
+    required: false
+- name: composition_where_case_diagnosed
+  logicalType: object
+  description: Address details aligned with FHIR resource.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: use
+    logicalType: string
+    description: 'Use: The purpose of the address.'
+    required: false
+    quality:
+    - id: use_valid_values
+      description: use is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Temp
+      mustBe: 0
+  - name: admin_level_1_province
+    logicalType: string
+    description: 'Admin Level 1 (Province): The name of the administrative area (county).'
+    required: false
+  - name: country
+    logicalType: string
+    description: 'Country: Country - a nation as commonly understood or generally accepted.'
+    required: false
+- name: first_test
+  logicalType: object
+  description: The result, including findings and the laboratory's interpretation, of an investigation performed on specimens
+    collected from an individual or related to that individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: test_name
+    logicalType: string
+    description: 'Test name: Name of the laboratory investigation performed on the specimen(s).'
+    required: true
+  - name: test_name_code
+    logicalType: string
+    description: Test name. The key used by the terminology service to identify a concept or coordination of concepts. This
+      string is most likely parsable inside the terminology service, but nothing can be assumed about its syntax outside that
+      context.
+    required: true
+  - name: test_name_terminology
+    logicalType: string
+    description: Test name. Identifier of the distinct terminology from which the code_string (or its elements) was extracted.
+    required: true
+  - name: test_reason
+    logicalType: string
+    description: 'Test reason: Description of clinical information available at the time of interpretation of results.'
+    required: false
+  - name: test_reason_code
+    logicalType: string
+    description: Test reason. The key used by the terminology service to identify a concept or coordination of concepts. This
+      string is most likely parsable inside the terminology service, but nothing can be assumed about its syntax outside that
+      context.
+    required: false
+  - name: test_reason_terminology
+    logicalType: string
+    description: Test reason. Identifier of the distinct terminology from which the code_string (or its elements) was extracted.
+    required: false
+  - name: test_reason_other
+    logicalType: string
+    description: 'Test reason other: Additional narrative about the test result not captured in other fields.'
+    required: false
+  quality:
+  - id: test_name_code
+    description: 'Test name: the code is one that the template allows, with its terminology, and for a local code its text.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE test_name_code IS NOT NULL AND NOT ((test_name_terminology = 'SNOMED-CT' AND
+      test_name_code = '1240741000000103'))
+    mustBe: 0
+  - id: test_reason_set_together
+    description: 'Test reason: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((test_reason IS NULL AND test_reason_code IS NULL AND test_reason_terminology
+      IS NULL) OR (test_reason IS NOT NULL AND test_reason_code IS NOT NULL AND test_reason_terminology IS NOT NULL))
+    mustBe: 0
+  - id: test_reason_code
+    description: 'Test reason: the code is one that the template allows, with its terminology, and for a local code its text.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE test_reason_code IS NOT NULL AND NOT ((test_reason_terminology = 'WHO-COVID-TEST_REASON'
+      AND test_reason_code = 'CASE_CONTACT') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON' AND test_reason_code =
+      'SEEKING_HC') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON' AND test_reason_code = 'POE_DETECTION') OR (test_reason_terminology
+      = 'WHO-COVID-TEST_REASON' AND test_reason_code = 'REPATRIATION') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON'
+      AND test_reason_code = 'SURVEILLANCE') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON' AND test_reason_code =
+      'UNKNOWN'))
+    mustBe: 0
+- name: first_test_test_diagnosis
+  logicalType: object
+  description: Single word, phrase or brief description that represents the clinical meaning and significance of the laboratory
+    test result.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: first_test_id
+    logicalType: string
+    description: The first_test row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: first_test.id
+  - name: test_diagnosis
+    logicalType: string
+    description: 'Test diagnosis: Single word, phrase or brief description that represents the clinical meaning and significance
+      of the laboratory test result.'
+    required: true
+  - name: test_diagnosis_code
+    logicalType: string
+    description: Test diagnosis. The key used by the terminology service to identify a concept or coordination of concepts.
+      This string is most likely parsable inside the terminology service, but nothing can be assumed about its syntax outside
+      that context.
+    required: true
+  - name: test_diagnosis_terminology
+    logicalType: string
+    description: Test diagnosis. Identifier of the distinct terminology from which the code_string (or its elements) was extracted.
+    required: true
+  quality:
+  - id: test_diagnosis_code
+    description: 'Test diagnosis: the code is one that the template allows, with its terminology, and for a local code its
+      text.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE test_diagnosis_code IS NOT NULL AND NOT ((test_diagnosis_terminology = 'WHO-COVID-TEST_RESULT'
+      AND test_diagnosis_code = 'POSITIVE') OR (test_diagnosis_terminology = 'WHO-COVID-TEST_RESULT' AND test_diagnosis_code
+      = 'NEGATIVE') OR (test_diagnosis_terminology = 'WHO-COVID-TEST_RESULT' AND test_diagnosis_code = 'INCONCLUSIVE'))
+    mustBe: 0
+- name: symptoms
+  logicalType: object
+  description: The subjective clinical history of the subject of care as recorded directly by the subject, or reported to
+    a clinician by the subject or a carer.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: story
+    logicalType: string
+    description: 'Story: Narrative description of the story or clinical history for the subject of care.'
+    required: false
+- name: symptoms_influenza_like_symptoms
+  logicalType: object
+  description: Reported observation of a physical or mental disturbance in an individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: symptoms_id
+    logicalType: string
+    description: The symptoms row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: symptoms.id
+  - name: symptom_sign_name
+    logicalType: string
+    description: 'Symptom/Sign name: The name of the reported symptom or sign.'
+    required: true
+  - name: symptom_sign_name_code
+    logicalType: string
+    description: Symptom/Sign name. The key used by the terminology service to identify a concept or coordination of concepts.
+      This string is most likely parsable inside the terminology service, but nothing can be assumed about its syntax outside
+      that context.
+    required: true
+  - name: symptom_sign_name_terminology
+    logicalType: string
+    description: Symptom/Sign name. Identifier of the distinct terminology from which the code_string (or its elements) was
+      extracted.
+    required: true
+  - name: first_onset_of_symptoms
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'First onset of symptoms: The onset for this episode of the symptom or sign.'
+    required: false
+  - name: has_symptoms_at_specimen_time
+    logicalType: string
+    description: 'Has symptoms at specimen time: Is the symptom present or not?'
+    required: false
+    quality:
+    - id: has_symptoms_at_specimen_time_valid_values
+      description: has_symptoms_at_specimen_time is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Present
+        - Absent
+        - Unknown
+      mustBe: 0
+  quality:
+  - id: symptom_sign_name_code
+    description: 'Symptom/Sign name: the code is one that the template allows, with its terminology, and for a local code
+      its text.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE symptom_sign_name_code IS NOT NULL AND NOT ((symptom_sign_name_terminology
+      = 'SNOMED-CT' AND symptom_sign_name_code = '315642008'))
+    mustBe: 0
+- name: condition_summary
+  logicalType: object
+  description: Comorbidity summary_covid
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: any_underlying_conditions
+    logicalType: string
+    description: 'Any underlying conditions?: Any underlying conditions?'
+    required: false
+    quality:
+    - id: any_underlying_conditions_valid_values
+      description: any_underlying_conditions is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+        - Unknown
+      mustBe: 0
+  - name: trimester_if_pregnant
+    logicalType: string
+    description: 'Trimester if pregnant: Trimester if pregnant'
+    required: false
+    quality:
+    - id: trimester_if_pregnant_valid_values
+      description: trimester_if_pregnant is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - First
+        - Second
+        - Third
+      mustBe: 0
+  - name: pregnancy_condition_name
+    logicalType: string
+    description: 'Condition name: Condition name'
+    required: false
+    quality:
+    - id: pregnancy_condition_name_valid_values
+      description: pregnancy_condition_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Pregnancy
+      mustBe: 0
+  - name: pregnancy_status
+    logicalType: string
+    description: 'Status: Status'
+    required: false
+    quality:
+    - id: pregnancy_status_valid_values
+      description: pregnancy_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+      mustBe: 0
+- name: condition_summary_chronic_neurological_disease
+  logicalType: object
+  description: Chronic neurological disease
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: condition_summary_id
+    logicalType: string
+    description: The condition_summary row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: condition_summary.id
+  - name: condition_name
+    logicalType: string
+    description: 'Condition name: Condition name'
+    required: false
+    quality:
+    - id: condition_name_valid_values
+      description: condition_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Chronic neurological or neuromuscular disease
+      mustBe: 0
+  - name: status
+    logicalType: string
+    description: 'Status: Status'
+    required: false
+    quality:
+    - id: status_valid_values
+      description: status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+      mustBe: 0
+- name: covid_procedure_summary
+  logicalType: object
+  description: A summary of historical procedures and therapies
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: icu_care_procedure_name
+    logicalType: string
+    description: 'Procedure name: Procedure name'
+    required: false
+    quality:
+    - id: icu_care_procedure_name_valid_values
+      description: icu_care_procedure_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - ICU care
+      mustBe: 0
+  - name: icu_care_status
+    logicalType: string
+    description: 'Status: Status'
+    required: false
+    quality:
+    - id: icu_care_status_valid_values
+      description: icu_care_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+        - Unknown
+      mustBe: 0
+  - name: isolation_isolation_date
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Isolation date: Isolation date'
+    required: false
+  - name: report_phase
+    logicalType: string
+    description: 'Report phase: Report phase'
+    required: false
+    quality:
+    - id: report_phase_valid_values
+      description: report_phase is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Confirmed diagnosis
+        - Outcome
+      mustBe: 0
+- name: admission_to_hospital
+  logicalType: object
+  description: Covid_19_Admission
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: hospital_admission_status
+    logicalType: string
+    description: 'Hospital admission status: Hospital admission status'
+    required: false
+    quality:
+    - id: hospital_admission_status_valid_values
+      description: hospital_admission_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'YES'
+        - 'NO'
+        - UNKNOWN
+      mustBe: 0
+  - name: date_first_admitted
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date first admitted: Date first admitted'
+    required: false
+- name: travel_trip_history
+  logicalType: object
+  description: Details of a travel trip with respect to exposure to potential risk.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: recent_travel
+    logicalType: string
+    description: 'Recent travel: Has the patient travelled recently? The definition of ''recently'' may vary depending on
+      circumstances of the wider patient story and known currnet infection risk.'
+    required: false
+    quality:
+    - id: recent_travel_valid_values
+      description: recent_travel is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+        - Unknown
+      mustBe: 0
+  - name: incubation_period
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+    description: 'Incubation period: Incubation period'
+    required: false
+  - name: date_of_return
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date of return: Date of return'
+    required: false
+  - name: known_contacts_confirmed_contact
+    logicalType: string
+    description: 'Confirmed contact: Confirmed contact'
+    required: false
+    quality:
+    - id: known_contacts_confirmed_contact_valid_values
+      description: known_contacts_confirmed_contact is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+        - Unknown
+      mustBe: 0
+  - name: known_contacts_contact_setting
+    logicalType: string
+    description: 'Contact setting: Contact setting'
+    required: false
+  - name: known_contacts_contact_details_case_identifier_text
+    logicalType: string
+    description: 'Case identifier: Case identifier'
+    required: false
+  - name: known_contacts_contact_details_case_identifier_identifier_id
+    logicalType: string
+    description: 'Case identifier: Case identifier'
+    required: false
+  - name: known_contacts_contact_details_case_identifier_identifie_537566
+    logicalType: string
+    description: Case identifier. Optional authority which issues the kind of id used in the id field of this object.
+    required: false
+  - name: known_contacts_contact_details_case_identifier_identifie_79d2dc
+    logicalType: string
+    description: Case identifier. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: known_contacts_contact_details_case_identifier_identifier_type
+    logicalType: string
+    description: Case identifier. Optional identifier type, such as prescription , or Social Security Number . One day a controlled
+      vocabulary might be possible for this.
+    required: false
+  - name: known_contacts_contact_details_date_of_first_exposure
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date of first exposure: Date of first exposure'
+    required: false
+  - name: known_contacts_contact_details_date_of_last_exposure
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date of last exposure: Date of last exposure'
+    required: false
+  - name: visited_healthcare_facilities
+    logicalType: string
+    description: 'Visited healthcare facilities: Visited healthcare facilities'
+    required: false
+    quality:
+    - id: visited_healthcare_facilities_valid_values
+      description: visited_healthcare_facilities is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+        - Unknown
+      mustBe: 0
+  quality:
+  - id: known_contacts_contact_details_case_identifier_identifier_id_id
+    description: 'Case identifier: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE known_contacts_contact_details_case_identifier_identifier_id IS NULL AND (known_contacts_contact_details_case_identifier_identifie_537566
+      IS NOT NULL OR known_contacts_contact_details_case_identifier_identifie_79d2dc IS NOT NULL OR known_contacts_contact_details_case_identifier_identifier_type
+      IS NOT NULL)
+    mustBe: 0
+  - id: known_contacts_contact_details_case_identifier_one_type
+    description: 'Case identifier: at most one of its types has a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN known_contacts_contact_details_case_identifier_text IS NOT NULL
+      THEN 1 ELSE 0 END + CASE WHEN known_contacts_contact_details_case_identifier_identifier_id IS NOT NULL THEN 1 ELSE 0
+      END) > 1
+    mustBe: 0
+- name: travel_trip_history_likely_location_for_exposure
+  logicalType: object
+  description: Likely location for exposure
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: travel_trip_history_id
+    logicalType: string
+    description: The travel_trip_history row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: travel_trip_history.id
+  - name: likely_location_for_exposure
+    logicalType: string
+    description: 'Likely location for exposure: Likely location for exposure'
+    required: true
+- name: travel_trip_history_country_visited
+  logicalType: object
+  description: Details of potential exposure to a potentially harmful agent, relating to a specific location, typically an
+    outbreak of infectious disease.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: travel_trip_history_id
+    logicalType: string
+    description: The travel_trip_history row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: travel_trip_history.id
+  - name: country_name
+    logicalType: string
+    description: 'Country name: Country name'
+    required: false
+  - name: country_name_code
+    logicalType: string
+    description: Country name. The key used by the terminology service to identify a concept or coordination of concepts.
+      This string is most likely parsable inside the terminology service, but nothing can be assumed about its syntax outside
+      that context.
+    required: false
+  - name: country_name_terminology
+    logicalType: string
+    description: Country name. Identifier of the distinct terminology from which the code_string (or its elements) was extracted.
+    required: false
+  - name: date_left_location
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date left location: Date left location'
+    required: false
+  quality:
+  - id: country_name_coded
+    description: 'Country name: a code has its terminology and its text.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE ((country_name_code IS NULL) <> (country_name_terminology IS NULL)) OR (country_name_code
+      IS NOT NULL AND country_name IS NULL)
+    mustBe: 0
+- name: healthcare_worker
+  logicalType: object
+  description: Summary or persistent information about an individual's current and past jobs and/or roles.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+- name: healthcare_worker_is_healthcare_worker
+  logicalType: object
+  description: Statement about the individual's current employment.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: healthcare_worker_id
+    logicalType: string
+    description: The healthcare_worker row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: healthcare_worker.id
+  - name: is_healthcare_worker
+    logicalType: string
+    description: 'Is healthcare worker?: Statement about the individual''s current employment.'
+    required: true
+    quality:
+    - id: is_healthcare_worker_valid_values
+      description: is_healthcare_worker is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'YES'
+        - 'NO'
+        - UNKNOWN
+      mustBe: 0
+- name: healthcare_worker_occupation_record
+  logicalType: object
+  description: A single job or role carried out by an individual during a specified period of time.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: healthcare_worker_id
+    logicalType: string
+    description: The healthcare_worker row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: healthcare_worker.id
+  - name: job_title_role
+    logicalType: string
+    description: 'Job title/role: The main job title or the role of the individual.'
+    required: true
+- name: healthcare_worker_occupation_record_facility
+  logicalType: object
+  description: Organisation details aligned with FHIR resource.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: healthcare_worker_occupation_record_id
+    logicalType: string
+    description: The healthcare_worker_occupation_record row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: healthcare_worker_occupation_record.id
+  - name: facility_name
+    logicalType: string
+    description: 'Facility name: Name associated with the organisation.'
+    required: false
+- name: healthcare_worker_occupation_record_facility_address
+  logicalType: object
+  description: Address details aligned with FHIR resource.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: healthcare_worker_occupation_record_facility_id
+    logicalType: string
+    description: The healthcare_worker_occupation_record_facility row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: healthcare_worker_occupation_record_facility.id
+  - name: city
+    logicalType: string
+    description: 'City: The name of the city, town, village or other community or delivery center.'
+    required: false
+  - name: country
+    logicalType: string
+    description: 'Country: Country - a nation as commonly understood or generally accepted.'
+    required: false
+- name: symptoms_at0000
+  logicalType: object
+  description: The subjective clinical history of the subject of care as recorded directly by the subject, or reported to
+    a clinician by the subject or a carer.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+- name: symptoms_at0000_symptoms_after_test
+  logicalType: object
+  description: Reported observation of a physical or mental disturbance in an individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: symptoms_at0000_id
+    logicalType: string
+    description: The symptoms_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: symptoms_at0000.id
+  - name: symptom_sign_name
+    logicalType: string
+    description: 'Symptom/Sign name: The name of the reported symptom or sign.'
+    required: true
+  - name: symptom_sign_name_code
+    logicalType: string
+    description: Symptom/Sign name. The key used by the terminology service to identify a concept or coordination of concepts.
+      This string is most likely parsable inside the terminology service, but nothing can be assumed about its syntax outside
+      that context.
+    required: true
+  - name: symptom_sign_name_terminology
+    logicalType: string
+    description: Symptom/Sign name. Identifier of the distinct terminology from which the code_string (or its elements) was
+      extracted.
+    required: true
+  - name: first_onset_of_symptoms
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'First onset of symptoms: The onset for this episode of the symptom or sign.'
+    required: false
+  - name: developed_symptoms_after_specimen_time
+    logicalType: string
+    description: 'Developed symptoms after specimen time: Is the symptom present or not?'
+    required: false
+    quality:
+    - id: developed_symptoms_after_specimen_time_valid_values
+      description: developed_symptoms_after_specimen_time is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Present
+        - Absent
+        - Unknown
+      mustBe: 0
+  quality:
+  - id: symptom_sign_name_code
+    description: 'Symptom/Sign name: the code is one that the template allows, with its terminology, and for a local code
+      its text.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE symptom_sign_name_code IS NOT NULL AND NOT ((symptom_sign_name_terminology
+      = 'SNOMED-CT' AND symptom_sign_name_code = '315642008'))
+    mustBe: 0
+- name: admission_to_hospital_at0000
+  logicalType: object
+  description: Covid_19_Admission
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: hospital_admission_status
+    logicalType: string
+    description: 'Hospital admission status: Hospital admission status'
+    required: false
+    quality:
+    - id: hospital_admission_status_valid_values
+      description: hospital_admission_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'YES'
+        - 'NO'
+        - UNKNOWN
+      mustBe: 0
+  - name: date_first_admitted
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date first admitted: Date first admitted'
+    required: false
+- name: outcome_procedure_summary
+  logicalType: object
+  description: A summary of historical procedures and therapies
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: icu_care_procedure_name
+    logicalType: string
+    description: 'Procedure name: Procedure name'
+    required: false
+    quality:
+    - id: icu_care_procedure_name_valid_values
+      description: icu_care_procedure_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - ICU care
+      mustBe: 0
+  - name: icu_care_status
+    logicalType: string
+    description: 'Status: Status'
+    required: false
+    quality:
+    - id: icu_care_status_valid_values
+      description: icu_care_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+        - Unknown
+      mustBe: 0
+- name: last_test
+  logicalType: object
+  description: The result, including findings and the laboratory's interpretation, of an investigation performed on specimens
+    collected from an individual or related to that individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: test_name
+    logicalType: string
+    description: 'Test name: Name of the laboratory investigation performed on the specimen(s).'
+    required: true
+  - name: test_name_code
+    logicalType: string
+    description: Test name. The key used by the terminology service to identify a concept or coordination of concepts. This
+      string is most likely parsable inside the terminology service, but nothing can be assumed about its syntax outside that
+      context.
+    required: true
+  - name: test_name_terminology
+    logicalType: string
+    description: Test name. Identifier of the distinct terminology from which the code_string (or its elements) was extracted.
+    required: true
+  - name: test_reason
+    logicalType: string
+    description: 'Test reason: Description of clinical information available at the time of interpretation of results.'
+    required: false
+  - name: test_reason_code
+    logicalType: string
+    description: Test reason. The key used by the terminology service to identify a concept or coordination of concepts. This
+      string is most likely parsable inside the terminology service, but nothing can be assumed about its syntax outside that
+      context.
+    required: false
+  - name: test_reason_terminology
+    logicalType: string
+    description: Test reason. Identifier of the distinct terminology from which the code_string (or its elements) was extracted.
+    required: false
+  - name: test_reason_other
+    logicalType: string
+    description: 'Test reason other: Additional narrative about the test result not captured in other fields.'
+    required: false
+  quality:
+  - id: test_name_code
+    description: 'Test name: the code is one that the template allows, with its terminology, and for a local code its text.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE test_name_code IS NOT NULL AND NOT ((test_name_terminology = 'SNOMED-CT' AND
+      test_name_code = '1240741000000103'))
+    mustBe: 0
+  - id: test_reason_set_together
+    description: 'Test reason: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((test_reason IS NULL AND test_reason_code IS NULL AND test_reason_terminology
+      IS NULL) OR (test_reason IS NOT NULL AND test_reason_code IS NOT NULL AND test_reason_terminology IS NOT NULL))
+    mustBe: 0
+  - id: test_reason_code
+    description: 'Test reason: the code is one that the template allows, with its terminology, and for a local code its text.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE test_reason_code IS NOT NULL AND NOT ((test_reason_terminology = 'WHO-COVID-TEST_REASON'
+      AND test_reason_code = 'CASE_CONTACT') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON' AND test_reason_code =
+      'SEEKING_HC') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON' AND test_reason_code = 'POE_DETECTION') OR (test_reason_terminology
+      = 'WHO-COVID-TEST_REASON' AND test_reason_code = 'REPATRIATION') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON'
+      AND test_reason_code = 'SURVEILLANCE') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON' AND test_reason_code =
+      'REASON_UNKNOWN'))
+    mustBe: 0
+- name: last_test_test_diagnosis
+  logicalType: object
+  description: Single word, phrase or brief description that represents the clinical meaning and significance of the laboratory
+    test result.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: last_test_id
+    logicalType: string
+    description: The last_test row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: last_test.id
+  - name: test_diagnosis
+    logicalType: string
+    description: 'Test diagnosis: Single word, phrase or brief description that represents the clinical meaning and significance
+      of the laboratory test result.'
+    required: true
+  - name: test_diagnosis_code
+    logicalType: string
+    description: Test diagnosis. The key used by the terminology service to identify a concept or coordination of concepts.
+      This string is most likely parsable inside the terminology service, but nothing can be assumed about its syntax outside
+      that context.
+    required: true
+  - name: test_diagnosis_terminology
+    logicalType: string
+    description: Test diagnosis. Identifier of the distinct terminology from which the code_string (or its elements) was extracted.
+    required: true
+  quality:
+  - id: test_diagnosis_code
+    description: 'Test diagnosis: the code is one that the template allows, with its terminology, and for a local code its
+      text.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE test_diagnosis_code IS NOT NULL AND NOT ((test_diagnosis_terminology = 'WHO-COVID-TEST_RESULT'
+      AND test_diagnosis_code = 'POSITIVE') OR (test_diagnosis_terminology = 'WHO-COVID-TEST_RESULT' AND test_diagnosis_code
+      = 'NEGATIVE') OR (test_diagnosis_terminology = 'WHO-COVID-TEST_RESULT' AND test_diagnosis_code = 'INCONCLUSIVE') OR
+      (test_diagnosis_terminology = 'WHO-COVID-TEST_RESULT' AND test_diagnosis_code = 'RESULT_UNKNOWN'))
+    mustBe: 0
+- name: covid_outcomes
+  logicalType: object
+  description: COVID_ outcomes
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: health_outcome
+    logicalType: string
+    description: 'Health outcome: Health outcome'
+    required: false
+  - name: date_of_release_or_death
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date of release or death: Date of release or death'
+    required: false
+  - name: total_number_of_contacts_count_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Total number of contacts: Total number of contacts'
+    required: false
+  - name: total_number_of_contacts_coded_text
+    logicalType: string
+    description: 'Total number of contacts: Total number of contacts'
+    required: false
+    quality:
+    - id: total_number_of_contacts_coded_text_valid_values
+      description: total_number_of_contacts_coded_text is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Unknown
+      mustBe: 0
+  quality:
+  - id: total_number_of_contacts_one_type
+    description: 'Total number of contacts: at most one of its types has a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN total_number_of_contacts_count_magnitude IS NOT NULL THEN 1 ELSE
+      0 END + CASE WHEN total_number_of_contacts_coded_text IS NOT NULL THEN 1 ELSE 0 END) > 1
+    mustBe: 0

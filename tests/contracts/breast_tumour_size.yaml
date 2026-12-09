@@ -1,0 +1,292 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: openehr-on-sql:Pathological breast tumour size
+name: Pathological breast tumour size
+version: 0.1.0
+status: draft
+description:
+  purpose: The tables or views of the openEHR template Pathological breast tumour size, compiled by openehr-on-sql 0.1.0.
+schema:
+- name: ehr
+  logicalType: object
+  description: The EHR object is the root object and access point of an EHR for a subject of care.
+  properties:
+  - name: ehr_id
+    logicalType: string
+    description: The unique identifier of this EHR.
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: subject_id
+    logicalType: string
+    description: The subject of this EHR. The external_ref attribute can be used to contain a direct reference to the subject
+      in a demographic or identity service. Alternatively, the association between patients and their records may be done
+      elsewhere for security reasons. Globally unique id of an object, regardless of where it is stored.
+    required: true
+  - name: subject_namespace
+    logicalType: string
+    logicalTypeOptions:
+      pattern: ^[a-zA-Z][a-zA-Z0-9_.:\/&?=+-]*$
+    description: The subject of this EHR. The external_ref attribute can be used to contain a direct reference to the subject
+      in a demographic or identity service. Alternatively, the association between patients and their records may be done
+      elsewhere for security reasons. Namespace to which this identifier belongs in the local system context (and possibly
+      in any other openEHR compliant environment) e.g. terminology , demographic . These names are not yet standardised.
+    required: true
+  quality:
+  - id: ehr_one_per_subject
+    description: One subject of care has one EHR.
+    metric: duplicateValues
+    arguments:
+      properties:
+      - subject_namespace
+      - subject_id
+    mustBe: 0
+- name: composition
+  logicalType: object
+  description: Document to communicate information to others, commonly in response to a request from another party.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5). The CDR gives the composition its own uid.
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: ehr_id
+    logicalType: string
+    description: Reference to object to which this version container belongs, e.g. the id of the containing EHR or other relevant
+      owning entity.
+    required: true
+    relationships:
+    - type: foreignKey
+      to: ehr.ehr_id
+  - name: start_time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Start time of the clinical session or other kind of event during which a provider performs a service of any
+      kind for the patient.
+    required: true
+  - name: end_time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Optional end time of the clinical session.
+    required: false
+  - name: composer_name
+    logicalType: string
+    description: The person primarily responsible for the content of the Composition (but not necessarily its committal into
+      the EHR system). This is the identifier which should appear on the screen. It may or may not be the person who entered
+      the data. When it is the patient, the special self instance of PARTY_PROXY will be used. Optional human-readable name
+      (in String form).
+    required: true
+- name: laboratory_test_result
+  logicalType: object
+  description: The result, including findings and the laboratory's interpretation, of an investigation performed on specimens
+    collected from an individual or related to that individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: test_name
+    logicalType: string
+    description: 'Test name: Name of the laboratory investigation performed on the specimen(s).'
+    required: true
+    quality:
+    - id: test_name_valid_values
+      description: test_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Breast tumour pathology examination
+      mustBe: 0
+- name: laboratory_test_result_specimen
+  logicalType: object
+  description: A physical sample collected from, or related to, an individual for the purpose of investigation, examination
+    or analysis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: laboratory_test_result_id
+    logicalType: string
+    description: The laboratory_test_result row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: laboratory_test_result.id
+  - name: laboratory_specimen_identifier_id
+    logicalType: string
+    description: 'Laboratory specimen identifier: A unique identifier of the specimen, normally assigned by the laboratory.'
+    required: false
+  - name: laboratory_specimen_identifier_issuer
+    logicalType: string
+    description: Laboratory specimen identifier. Optional authority which issues the kind of id used in the id field of this
+      object.
+    required: false
+  - name: laboratory_specimen_identifier_assigner
+    logicalType: string
+    description: Laboratory specimen identifier. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: laboratory_specimen_identifier_type
+    logicalType: string
+    description: Laboratory specimen identifier. Optional identifier type, such as prescription , or Social Security Number
+      . One day a controlled vocabulary might be possible for this.
+    required: false
+  - name: collection_date_time_date_time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Collection date/time: The date and time that collection has been ordered to take place or has taken place.'
+    required: false
+  quality:
+  - id: laboratory_specimen_identifier_id_id
+    description: 'Laboratory specimen identifier: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE laboratory_specimen_identifier_id IS NULL AND (laboratory_specimen_identifier_issuer
+      IS NOT NULL OR laboratory_specimen_identifier_assigner IS NOT NULL OR laboratory_specimen_identifier_type IS NOT NULL)
+    mustBe: 0
+  - id: collection_date_time_one_type
+    description: 'Collection date/time: at most one of its types has a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN collection_date_time_date_time IS NOT NULL THEN 1 ELSE 0 END) >
+      1
+    mustBe: 0
+- name: laboratory_test_result_macroscopic_examination
+  logicalType: object
+  description: Findings and interpretation of an anatomical pathology examination performed on tissues and body fluids.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: laboratory_test_result_id
+    logicalType: string
+    description: The laboratory_test_result row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: laboratory_test_result.id
+  - name: examination_type
+    logicalType: string
+    description: 'Examination type: Identification of the type of anatomical pathology examination performed.'
+    required: false
+    quality:
+    - id: examination_type_valid_values
+      description: examination_type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Macroscopic examination
+      mustBe: 0
+- name: laboratory_test_result_macroscopic_examination_tumour_findings
+  logicalType: object
+  description: Details of an individual anatomical pathology finding, often related to a specific anatomical location or specimen.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: laboratory_test_result_macroscopic_examination_id
+    logicalType: string
+    description: The laboratory_test_result_macroscopic_examination row that this row belongs to (openEHR on SQL, section
+      9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: laboratory_test_result_macroscopic_examination.id
+  - name: tumour_shape
+    logicalType: string
+    description: 'Tumour shape: A narrative description of the anatomical pathology finding.'
+    required: false
+- name: laboratory_test_result_macroscopic_examination_tumour_fi_e181ff
+  logicalType: object
+  description: Measurments of a named object.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: laboratory_test_result_macroscopic_examination_tumour_fi_074b58
+    logicalType: string
+    description: The laboratory_test_result_macroscopic_examination_tumour_findings row that this row belongs to (openEHR
+      on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: laboratory_test_result_macroscopic_examination_tumour_findings.id
+  - name: length
+    logicalType: number
+    description: 'Length, in mm: The measured value of longest axis of the object.'
+    required: false
+  - name: width
+    logicalType: number
+    description: 'Width, in mm: Measured distance from side-to-side of an object, usually perpendicular to the longest axis.'
+    required: false
+  quality:
+  - id: length_range
+    description: 'Length: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (length < 0)
+    mustBe: 0
+  - id: width_range
+    description: 'Width: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (width < 0)
+    mustBe: 0
+- name: laboratory_test_result_tnm_clinical_classification_en
+  logicalType: object
+  description: '*A framework for the clinical classification and stage grouping of malignancies using the TNM system.(en)'
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: laboratory_test_result_id
+    logicalType: string
+    description: The laboratory_test_result row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: laboratory_test_result.id
+  - name: primary_tumour_pt
+    logicalType: string
+    description: 'Primary tumour (pT): Assessment of the extent of the primary tumour.'
+    required: false

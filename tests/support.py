@@ -1,0 +1,214 @@
+"""Helpers for the tests: tables in DuckDB, and rows that conform to a contract."""
+
+from __future__ import annotations
+
+import datetime as dt
+from pathlib import Path
+
+import duckdb
+
+from openehr_on_sql.compile import compile_template
+from openehr_on_sql.model import Binding, Contract, Group, Table
+from openehr_on_sql.opt import read_template
+
+TEMPLATES = Path(__file__).parent / "templates"
+NAMES = ["blood_pressure", "growth_chart", "news2", "kds_diagnose", "medication_order",
+         "international_patient_summary", "treat_registry", "covid19_infection_report", "ccta_report",
+         "molecular_pathology", "breast_tumour_size", "ereferral"]
+
+DUCKDB_TYPES = {
+    "string": "VARCHAR",
+    "number": "DOUBLE",
+    "boolean": "BOOLEAN",
+    "date": "DATE",
+    "timestamp": "TIMESTAMPTZ",
+    "time": "TIMETZ",
+}
+
+TZ = dt.timezone(dt.timedelta(hours=1))
+
+# The one code that the sample data takes from each FHIR value set (section 12.4).
+MEMBER = {"system": "http://snomed.info/sct", "code": "24484000", "display": "Severe"}
+
+
+def contract_for(name: str) -> Contract:
+    return compile_template(read_template(TEMPLATES / f"{name}.opt"))
+
+
+def create_tables(con: duckdb.DuckDBPyConnection, contract: Contract) -> None:
+    for t in contract.tables:
+        cols = []
+        for c in t.columns:
+            if c.logical_type == "integer":
+                typ = "BIGINT" if c.options.get("format") == "i64" else "INTEGER"
+            else:
+                typ = DUCKDB_TYPES[c.logical_type]
+            cols.append(f'"{c.name}" {typ}')
+        con.execute(f'CREATE OR REPLACE TABLE "{t.name}" ({", ".join(cols)})')
+
+
+def insert(con: duckdb.DuckDBPyConnection, contract: Contract, rows: dict[str, list[dict]]) -> None:
+    for t in contract.tables:
+        names = [c.name for c in t.columns]
+        for row in rows.get(t.name, []):
+            con.execute(
+                f'INSERT INTO "{t.name}" ({", ".join(chr(34) + n + chr(34) for n in names)}) VALUES ({", ".join("?" for _ in names)})',
+                [row.get(n) for n in names],
+            )
+
+
+# Sample rows ------------------------------------------------------------------
+
+
+def _text_of(element, code: str, terminology: str) -> str:
+    if terminology == "local":
+        root = element if element.is_root else element.root
+        return root.terms.get(code, {}).get("text") or code
+    return f"Term {code}"
+
+
+def _in_range(interval, default: float = 1) -> float:
+    if interval is None:
+        return default
+    lo, hi = interval.lower, interval.upper
+    if lo is not None and hi is not None:
+        return (float(lo) + float(hi)) / 2 if not (interval.lower_included and lo == hi) else float(lo)
+    if lo is not None:
+        return float(lo) + (0 if interval.lower_included else 1)
+    if hi is not None:
+        return min(default, float(hi) - (0 if interval.upper_included else 1))
+    return default
+
+
+def group_values(t: Table, element, g: Group) -> dict:
+    c, v = g.columns, g.constraint
+    col = t.column
+    kind = g.rm_type
+    if kind in ("DV_CODED_TEXT",):
+        if g.codes is not None:
+            return {c["value"]: next(iter(g.codes))}
+        if g.value_set:
+            return {c["value"]: MEMBER["display"], c["code_string"]: MEMBER["code"], c["terminology_id"]: MEMBER["system"]}
+        phrase = next((d for d in v.children("defining_code") if d.kind == "C_CODE_PHRASE"), None)
+        term = phrase.terminology if phrase and phrase.terminology else "SNOMED-CT"
+        code = phrase.codes[0] if phrase and phrase.codes else "12345"
+        return {c["value"]: _text_of(element, code, term), c["code_string"]: code, c["terminology_id"]: term}
+    if kind in ("DV_ORDINAL", "DV_SCALE"):
+        o = v.ordinals[0]
+        out = {c["value"]: o.value, c["symbol"]: _text_of(v, o.code, o.terminology)}
+        if "symbol_code_string" in c:
+            out.update({c["symbol_code_string"]: o.code, c["symbol_terminology_id"]: o.terminology})
+        return out
+    if kind == "DV_TEXT":
+        return {c["value"]: (col(c["value"]).valid_values or ["Some text"])[0]}
+    if kind == "DV_QUANTITY":
+        q = v.quantity[0] if v.quantity else None
+        out = {c["magnitude"]: round(_in_range(q.magnitude if q else None), 1)}
+        if "units" in c:
+            out[c["units"]] = q.units if q else "1"
+        return out
+    if kind == "DV_COUNT":
+        rng = next((m.primitive.get("range") for m in v.children("magnitude") if m.primitive), None)
+        return {c["magnitude"]: int(_in_range(rng))}
+    if kind == "DV_PROPORTION":
+        types = col(c["type"]).valid_values if "type" in c else None
+        from openehr_on_sql.compile import _proportion_types
+        ptype = (types or _proportion_types(v) or [2])[0]
+        out = {c["numerator"]: 1.0 if ptype == 1 else 50.0, c["denominator"]: 1.0 if ptype == 1 else 100.0}
+        if "type" in c:
+            out[c["type"]] = ptype
+        return out
+    if kind == "DV_DATE":
+        return {c["value"]: dt.date(2026, 3, 1)}
+    if kind == "DV_DATE_TIME":
+        return {c["value"]: dt.datetime(2026, 3, 1, 9, 30, tzinfo=TZ)}
+    if kind == "DV_TIME":
+        return {c["value"]: dt.time(9, 30, tzinfo=TZ)}
+    if kind == "DV_DURATION":
+        return {c["value"]: "PT1H"}
+    if kind == "DV_BOOLEAN":
+        return {c["value"]: True}
+    if kind == "DV_IDENTIFIER":
+        return {c["id"]: "ID-1", c["issuer"]: "Issuer", c["assigner"]: "Assigner", c["type"]: "Type"}
+    if kind == "DV_EHR_URI":
+        return {c["value"]: "ehr://7d44b88c-4199-4bad-97dc-d78268e01398/"}
+    if kind == "DV_URI":
+        return {c["value"]: "https://example.org/x"}
+    if kind == "DV_PARSABLE":
+        return {c["value"]: "text", c["formalism"]: "text/plain"}
+    if kind == "DV_MULTIMEDIA":
+        return {c["uri"]: "https://example.org/x.txt", c["media_type_code_string"]: "text/plain", c["size"]: 10,
+                c["alternate_text"]: "x"}
+    return {}
+
+
+def _bindings(t: Table) -> list[Binding]:
+    seen, out = set(), []
+    for b in t.bindings.values():
+        if id(b) not in seen:
+            seen.add(id(b))
+            out.append(b)
+    return out
+
+
+def fill(t: Table, row: dict) -> dict:
+    for b in _bindings(t):
+        row.update(group_values(t, b.element, b.groups[0]))
+    return row
+
+
+def sample_rows(contract: Contract, compositions: int = 2) -> dict[str, list[dict]]:
+    rows: dict[str, list[dict]] = {t.name: [] for t in contract.tables}
+    ehr_id = "7d44b88c-4199-4bad-97dc-d78268e01398"
+    rows["ehr"].append({"ehr_id": ehr_id, "subject_id": "1001", "subject_namespace": "hospital_mrn"})
+    counter = [0]
+
+    def new_id(prefix: str) -> str:
+        counter[0] += 1
+        return f"{prefix}-{counter[0]}"
+
+    def below(t: Table, parent_id: str) -> None:
+        for child in contract.children_of(t):
+            n = 1 if child.unique_parent else 2
+            for i in range(n):
+                row = {"id": new_id(child.name), child.parent_column: parent_id}
+                if child.position_column:
+                    row[child.position_column] = i
+                rows[child.name].append(fill(child, row))
+                below(child, row["id"])
+
+    if contract.value_sets:
+        rows["value_set_member"] = [dict(MEMBER, value_set=url, version=None)
+                                    for url in contract.value_sets]
+    comp_table = contract.table("composition")
+    for k in range(compositions):
+        cid = new_id("composition")
+        row = {"id": cid, "ehr_id": ehr_id, "start_time": dt.datetime(2026, 3, 1 + k, 9, 0, tzinfo=TZ),
+               "end_time": None, "composer_name": "Dr. Example"}
+        rows["composition"].append(fill(comp_table, row))
+        for entry in contract.children_of(comp_table):
+            if entry.rm_type == "CLUSTER":
+                r = fill(entry, {"id": new_id(entry.name), "composition_id": cid})
+                rows[entry.name].append(r)
+                below(entry, r["id"])
+                continue
+            events = [e for e in entry.events] or [None]
+            for i, ev in enumerate(events):
+                r = {"id": new_id(entry.name), "composition_id": cid}
+                if entry.position_column:
+                    r[entry.position_column] = i
+                if entry.events:
+                    r[entry.time_column] = dt.datetime(2026, 3, 1 + k, 9, 5 + i, tzinfo=TZ)
+                if entry.event_column and i != entry.default_event:
+                    # The generic event leaves the column empty (section 9.9).
+                    r[entry.event_column] = entry.column(entry.event_column).valid_values[i]
+                target = ev
+                if ev is not None and ev.kind == "ARCHETYPE_INTERNAL_REF":
+                    target = contract.template.resolve(ev)
+                if target is not None and target.rm_type == "INTERVAL_EVENT":
+                    from openehr_on_sql.compile import fixed_width
+                    if not fixed_width(target):
+                        r[entry.width_column] = "PT1H"
+                rows[entry.name].append(fill(entry, r))
+                below(entry, r["id"])
+    return rows

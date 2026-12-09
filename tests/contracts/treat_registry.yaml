@@ -1,0 +1,3617 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: openehr-on-sql:TREAT Registry report
+name: TREAT Registry report
+version: 0.1.0
+status: draft
+description:
+  purpose: The tables or views of the openEHR template TREAT Registry report, compiled by openehr-on-sql 0.1.0.
+schema:
+- name: ehr
+  logicalType: object
+  description: The EHR object is the root object and access point of an EHR for a subject of care.
+  properties:
+  - name: ehr_id
+    logicalType: string
+    description: The unique identifier of this EHR.
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: subject_id
+    logicalType: string
+    description: The subject of this EHR. The external_ref attribute can be used to contain a direct reference to the subject
+      in a demographic or identity service. Alternatively, the association between patients and their records may be done
+      elsewhere for security reasons. Globally unique id of an object, regardless of where it is stored.
+    required: true
+  - name: subject_namespace
+    logicalType: string
+    logicalTypeOptions:
+      pattern: ^[a-zA-Z][a-zA-Z0-9_.:\/&?=+-]*$
+    description: The subject of this EHR. The external_ref attribute can be used to contain a direct reference to the subject
+      in a demographic or identity service. Alternatively, the association between patients and their records may be done
+      elsewhere for security reasons. Namespace to which this identifier belongs in the local system context (and possibly
+      in any other openEHR compliant environment) e.g. terminology , demographic . These names are not yet standardised.
+    required: true
+  quality:
+  - id: ehr_one_per_subject
+    description: One subject of care has one EHR.
+    metric: duplicateValues
+    arguments:
+      properties:
+      - subject_namespace
+      - subject_id
+    mustBe: 0
+- name: composition
+  logicalType: object
+  description: Document to communicate information to others, commonly in response to a request from another party.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5). The CDR gives the composition its own uid.
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: ehr_id
+    logicalType: string
+    description: Reference to object to which this version container belongs, e.g. the id of the containing EHR or other relevant
+      owning entity.
+    required: true
+    relationships:
+    - type: foreignKey
+      to: ehr.ehr_id
+  - name: start_time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Start time of the clinical session or other kind of event during which a provider performs a service of any
+      kind for the patient.
+    required: true
+  - name: end_time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Optional end time of the clinical session.
+    required: false
+  - name: composer_name
+    logicalType: string
+    description: The person primarily responsible for the content of the Composition (but not necessarily its committal into
+      the EHR system). This is the identifier which should appear on the screen. It may or may not be the person who entered
+      the data. When it is the patient, the special self instance of PARTY_PROXY will be used. Optional human-readable name
+      (in String form).
+    required: true
+- name: composition_patient
+  logicalType: object
+  description: Identifiable details of a person compliant with European ISA standard.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: date_of_birth
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date of Birth: The person''s date of birth.'
+    required: false
+- name: composition_patient_person_identifier
+  logicalType: object
+  description: A unique personal identifier.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_patient_id
+    logicalType: string
+    description: The composition_patient row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition_patient.id
+  - name: person_identifier_id
+    logicalType: string
+    description: 'Person Identifier: A unique personal identifier.'
+    required: true
+  - name: person_identifier_issuer
+    logicalType: string
+    description: Person Identifier. Optional authority which issues the kind of id used in the id field of this object.
+    required: false
+  - name: person_identifier_assigner
+    logicalType: string
+    description: Person Identifier. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: person_identifier_type
+    logicalType: string
+    description: Person Identifier. Optional identifier type, such as prescription , or Social Security Number . One day a
+      controlled vocabulary might be possible for this.
+    required: false
+  quality:
+  - id: person_identifier_id_id
+    description: 'Person Identifier: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE person_identifier_id IS NULL AND (person_identifier_issuer IS NOT NULL OR person_identifier_assigner
+      IS NOT NULL OR person_identifier_type IS NOT NULL)
+    mustBe: 0
+- name: composition_patient_person_name_isa
+  logicalType: object
+  description: Personal name compliant with European ISA standard.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_patient_id
+    logicalType: string
+    description: The composition_patient row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition_patient.id
+  - name: family_name
+    logicalType: string
+    description: 'Family Name: A family name is usually shared by members of a family. This attribute also carries prefixes
+      or suffixes which are part of the Family Name, e.g. “de Boer”, “van de Putte”, “von und zu Orlow”.'
+    required: false
+  - name: given_name
+    logicalType: string
+    description: 'Given Name: A given name, or multiple given names, are the denominator(s) that identify an individual within
+      a family. These are given to a person by his or her parents at birth or may be legally recognised as ''given names''
+      through a formal process.'
+    required: false
+- name: composition_patient_anonymised_person_parent
+  logicalType: object
+  description: Anonymised details of a person.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_patient_id
+    logicalType: string
+    description: The composition_patient row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition_patient.id
+  - name: administrative_gender
+    logicalType: string
+    description: 'Administrative Gender: Ther current administrative gender of the person.'
+    required: false
+    quality:
+    - id: administrative_gender_valid_values
+      description: administrative_gender is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Male
+        - Female
+        - Undetermined
+      mustBe: 0
+- name: composition_patient_death_details_parent
+  logicalType: object
+  description: Details of person's death aligned with PARENT Common Data Elements for registry use.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_patient_id
+    logicalType: string
+    description: The composition_patient row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition_patient.id
+  - name: date_of_death
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date of death: The date of the subject''s death.'
+    required: false
+- name: composition_reporting_professional
+  logicalType: object
+  description: Details of a healthcare professional.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+- name: composition_reporting_professional_person_name_isa
+  logicalType: object
+  description: Personal name compliant with European ISA standard.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_reporting_professional_id
+    logicalType: string
+    description: The composition_reporting_professional row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: composition_reporting_professional.id
+  - name: full_name
+    logicalType: string
+    description: 'Full Name: The full name (fullName) property contains the complete name of a person as one string. In addition
+      to the content of given name, family name and, in some systems, patronymic name, this can carry additional parts of
+      a person’s name such as titles, middle names or suffixes like “the third” or names which are neither a given nor a family
+      name.'
+    required: false
+- name: composition_reporting_professional_professional_identifier
+  logicalType: object
+  description: The healthcare worker's profesional identifier.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_reporting_professional_id
+    logicalType: string
+    description: The composition_reporting_professional row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition_reporting_professional.id
+  - name: professional_identifier_id
+    logicalType: string
+    description: 'Professional Identifier: The healthcare worker''s profesional identifier.'
+    required: true
+  - name: professional_identifier_issuer
+    logicalType: string
+    description: Professional Identifier. Optional authority which issues the kind of id used in the id field of this object.
+    required: false
+  - name: professional_identifier_assigner
+    logicalType: string
+    description: Professional Identifier. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: professional_identifier_type
+    logicalType: string
+    description: Professional Identifier. Optional identifier type, such as prescription , or Social Security Number . One
+      day a controlled vocabulary might be possible for this.
+    required: false
+  quality:
+  - id: professional_identifier_id_id
+    description: 'Professional Identifier: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE professional_identifier_id IS NULL AND (professional_identifier_issuer IS NOT
+      NULL OR professional_identifier_assigner IS NOT NULL OR professional_identifier_type IS NOT NULL)
+    mustBe: 0
+- name: composition_reporting_professional_healthcare_provider_parent
+  logicalType: object
+  description: Details of a healthcare provider organisation.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_reporting_professional_id
+    logicalType: string
+    description: The composition_reporting_professional row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition_reporting_professional.id
+  - name: department_name
+    logicalType: string
+    description: 'Department name: The name of the organisation.'
+    required: false
+  - name: hospital_identifier_id
+    logicalType: string
+    description: 'Hospital identifier: The unique identifier of the organisation.'
+    required: false
+  - name: hospital_identifier_issuer
+    logicalType: string
+    description: Hospital identifier. Optional authority which issues the kind of id used in the id field of this object.
+    required: false
+  - name: hospital_identifier_assigner
+    logicalType: string
+    description: Hospital identifier. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: hospital_identifier_type
+    logicalType: string
+    description: Hospital identifier. Optional identifier type, such as prescription , or Social Security Number . One day
+      a controlled vocabulary might be possible for this.
+    required: false
+  quality:
+  - id: hospital_identifier_id_id
+    description: 'Hospital identifier: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE hospital_identifier_id IS NULL AND (hospital_identifier_issuer IS NOT NULL
+      OR hospital_identifier_assigner IS NOT NULL OR hospital_identifier_type IS NOT NULL)
+    mustBe: 0
+- name: composition_reporting_professional_healthcare_provider_p_55fa66
+  logicalType: object
+  description: Address details compliant with European ISA Standard.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_reporting_professional_healthcare_provider_p_b3ce29
+    logicalType: string
+    description: The composition_reporting_professional_healthcare_provider_parent row that this row belongs to (openEHR on
+      SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: composition_reporting_professional_healthcare_provider_parent.id
+  - name: post_name_city
+    logicalType: string
+    description: 'Post Name (city): The key postal division of the address, usually the city.'
+    required: false
+  - name: admin_unit_2_county_region_state
+    logicalType: string
+    description: 'Admin Unit 2 (county/region/state): The region of the address, usually a county, state or other such area
+      that typically encompasses several localities.'
+    required: false
+  - name: admin_unit_1_country
+    logicalType: string
+    description: 'Admin Unit 1 (country): The uppermost administrative unit for the address, almost always a country.'
+    required: false
+- name: composition_reporting_professional_healthcare_provider_p_142a61
+  logicalType: object
+  description: Contact details for the organisation.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_reporting_professional_healthcare_provider_p_b3ce29
+    logicalType: string
+    description: The composition_reporting_professional_healthcare_provider_parent row that this row belongs to (openEHR on
+      SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition_reporting_professional_healthcare_provider_parent.id
+  - name: contact_details
+    logicalType: string
+    description: 'Contact details: Contact details for the organisation.'
+    required: true
+- name: composition_reporting_professional_contact_details
+  logicalType: object
+  description: Contact details for the heathcare worker.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_reporting_professional_id
+    logicalType: string
+    description: The composition_reporting_professional row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition_reporting_professional.id
+  - name: contact_details
+    logicalType: string
+    description: 'Contact details: Contact details for the heathcare worker.'
+    required: true
+- name: problem_diagnosis
+  logicalType: object
+  description: An issue or obstacle which adversely impacts on the physical, mental and/or social well-being of an individual.
+    The definition of a problem is deliberately kept rather loose and inclusive of a formal biomedical diagnosis so as to
+    capture any real or perceived concerns that may adversely affect an individual's wellbeing to any degree.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: problem_diagnosis
+    logicalType: string
+    description: 'Problem/Diagnosis: Identification of the index problem, issue or diagnosis.'
+    required: true
+  - name: date_of_onset
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date of Onset: The date / time when the problem was first identified by the individual.'
+    required: false
+- name: problem_diagnosis_problem_context_qualifiers
+  logicalType: object
+  description: Additional status and contextual qualifiers factors related to a problem/diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_id
+    logicalType: string
+    description: The problem_diagnosis row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis.id
+  - name: active_status
+    logicalType: string
+    description: 'Active status: The degree to which the problem is active and relevant within the current clinical context.'
+    required: false
+    quality:
+    - id: active_status_valid_values
+      description: active_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Active
+        - Inactive
+        - Resolved
+        - In remission
+      mustBe: 0
+- name: medication_order
+  logicalType: object
+  description: Details of a medicine, vaccine or other therapeutic good with instructions for use.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: medicine
+    logicalType: string
+    description: 'Medicine: The medicine, vaccine or other therapeutic good being ordered, administered to or used by the
+      subject of care. This item should be coded if possible.'
+    required: false
+  - name: medicine_code
+    logicalType: string
+    description: Medicine. The key used by the terminology service to identify a concept or coordination of concepts. This
+      string is most likely parsable inside the terminology service, but nothing can be assumed about its syntax outside that
+      context.
+    required: false
+  - name: medicine_terminology
+    logicalType: string
+    description: Medicine. Identifier of the distinct terminology from which the code_string (or its elements) was extracted.
+    required: false
+  - name: dose_description
+    logicalType: string
+    description: 'Dose description: The amount and units of the medicine, vaccine or other therapeutic good to be used or
+      administered at one time.'
+    required: false
+  - name: timing_description
+    logicalType: string
+    description: 'Timing description: The timing of the doses, which may include frequency and details such as relationship
+      to food.'
+    required: false
+  - name: concession_benefit
+    logicalType: string
+    description: 'Concession benefit: Indicates the category of subsidy appropriate to the item being prescribed.'
+    required: false
+  quality:
+  - id: medicine_coded
+    description: 'Medicine: a code has its terminology and its text.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE ((medicine_code IS NULL) <> (medicine_terminology IS NULL)) OR (medicine_code
+      IS NOT NULL AND medicine IS NULL)
+    mustBe: 0
+- name: medication_order_indication_for_authorised_use
+  logicalType: object
+  description: The specific indication for use that is required by an authorising agency to achieve subsidy for or access
+    to the medicine, vaccine or other therapeutic good. This could be a national medication scheme, insurance company or other
+    funding agency.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_order_id
+    logicalType: string
+    description: The medication_order row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_order.id
+  - name: indication_for_authorised_use
+    logicalType: string
+    description: 'Indication for authorised use: The specific indication for use that is required by an authorising agency
+      to achieve subsidy for or access to the medicine, vaccine or other therapeutic good. This could be a national medication
+      scheme, insurance company or other funding agency.'
+    required: true
+- name: medication_order_medication_instruction_id
+  logicalType: object
+  description: An identifier used in an external system and associated with this medication instruction.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_order_id
+    logicalType: string
+    description: The medication_order row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_order.id
+  - name: medication_instruction_id_id
+    logicalType: string
+    description: 'Medication Instruction Id: An identifier used in an external system and associated with this medication
+      instruction.'
+    required: true
+  - name: medication_instruction_id_issuer
+    logicalType: string
+    description: Medication Instruction Id. Optional authority which issues the kind of id used in the id field of this object.
+    required: false
+  - name: medication_instruction_id_assigner
+    logicalType: string
+    description: Medication Instruction Id. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: medication_instruction_id_type
+    logicalType: string
+    description: Medication Instruction Id. Optional identifier type, such as prescription , or Social Security Number . One
+      day a controlled vocabulary might be possible for this.
+    required: false
+  quality:
+  - id: medication_instruction_id_id_id
+    description: 'Medication Instruction Id: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE medication_instruction_id_id IS NULL AND (medication_instruction_id_issuer
+      IS NOT NULL OR medication_instruction_id_assigner IS NOT NULL OR medication_instruction_id_type IS NOT NULL)
+    mustBe: 0
+- name: blood_pressure
+  logicalType: object
+  description: The local measurement of arterial blood pressure which is a surrogate for arterial. pressure in the systemic
+    circulation.  Most commonly, use of the term 'blood pressure' refers to measurement of brachial artery pressure in the
+    upper arm.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: systolic
+    logicalType: number
+    description: 'Systolic, in mm[Hg]: Peak systemic arterial blood pressure  - measured in systolic or contraction phase
+      of the heart cycle.'
+    required: false
+  - name: diastolic
+    logicalType: number
+    description: 'Diastolic, in mm[Hg]: Minimum systemic arterial blood pressure - measured in the diastolic or relaxation
+      phase of the heart cycle.'
+    required: false
+  quality:
+  - id: systolic_range
+    description: 'Systolic: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (systolic < 0 OR systolic >= 1000)
+    mustBe: 0
+  - id: diastolic_range
+    description: 'Diastolic: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (diastolic < 0 OR diastolic >= 1000)
+    mustBe: 0
+- name: height_length
+  logicalType: object
+  description: Height, or body length, is measured from crown of head to sole of foot.  Height is measured with the individual
+    in a standing position and body length in a recumbent position.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: height_length_magnitude
+    logicalType: number
+    description: 'Height/Length: The length of the body from crown of head to sole of foot.'
+    required: true
+  - name: height_length_units
+    logicalType: string
+    description: Height/Length. Quantity units, expressed as a code or syntax string from either UCUM (the default) or the
+      units system specified in units_system, when set.
+    required: true
+    quality:
+    - id: height_length_units_valid_values
+      description: height_length_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - cm
+        - in
+      mustBe: 0
+  - name: comment
+    logicalType: string
+    description: 'Comment: Comment about the measurement of body height/length.'
+    required: false
+  quality:
+  - id: height_length_magnitude_range
+    description: 'Height/Length: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (height_length_units = 'cm' AND (height_length_magnitude < 0 OR height_length_magnitude
+      > 1000)) OR (height_length_units = 'in' AND (height_length_magnitude < 0 OR height_length_magnitude > 250))
+    mustBe: 0
+- name: body_weight
+  logicalType: object
+  description: Measurement of the body weight of an individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: weight_magnitude
+    logicalType: number
+    description: 'Weight: The weight of the individual.'
+    required: true
+  - name: weight_units
+    logicalType: string
+    description: Weight. Quantity units, expressed as a code or syntax string from either UCUM (the default) or the units
+      system specified in units_system, when set.
+    required: true
+    quality:
+    - id: weight_units_valid_values
+      description: weight_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - kg
+        - lb
+      mustBe: 0
+  quality:
+  - id: weight_magnitude_range
+    description: 'Weight: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (weight_units = 'kg' AND (weight_magnitude < 0 OR weight_magnitude > 1000))
+      OR (weight_units = 'lb' AND (weight_magnitude < 0 OR weight_magnitude > 2000))
+    mustBe: 0
+- name: skin_examination
+  logicalType: object
+  description: Findings observed during the physical examination of a subject of care.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: description
+    logicalType: string
+    description: 'Description: Narrative description of the overall findings observed during a physical examination of a patient.'
+    required: false
+- name: fitzpatrick_skin_type
+  logicalType: object
+  description: Numerical schema for classifying skin colour type based on reaction to ultraviolet radiation exposure.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: skin_type
+    logicalType: integer
+    description: 'Skin type: The Fitzpatrick Skin type.'
+    required: false
+    quality:
+    - id: skin_type_valid_values
+      description: skin_type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 1
+        - 2
+        - 3
+        - 4
+        - 5
+        - 6
+      mustBe: 0
+  - name: skin_type_symbol
+    logicalType: string
+    description: Skin type. Coded textual representation of this value in the enumeration, which may be strings made from
+      + symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the values,
+      e.g. 1, 2, 3.
+    required: false
+    quality:
+    - id: skin_type_symbol_valid_values
+      description: skin_type_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - I
+        - II
+        - III
+        - IV
+        - V
+        - VI
+      mustBe: 0
+  quality:
+  - id: skin_type_set_together
+    description: 'Skin type: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((skin_type IS NULL AND skin_type_symbol IS NULL) OR (skin_type IS NOT
+      NULL AND skin_type_symbol IS NOT NULL))
+    mustBe: 0
+  - id: skin_type_pairs
+    description: 'Skin type: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE skin_type IS NOT NULL AND NOT ((skin_type = 1 AND skin_type_symbol = 'I') OR
+      (skin_type = 2 AND skin_type_symbol = 'II') OR (skin_type = 3 AND skin_type_symbol = 'III') OR (skin_type = 4 AND skin_type_symbol
+      = 'IV') OR (skin_type = 5 AND skin_type_symbol = 'V') OR (skin_type = 6 AND skin_type_symbol = 'VI'))
+    mustBe: 0
+- name: lymph_nodes
+  logicalType: object
+  description: Findings observed during the physical examination of a subject of care.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: description
+    logicalType: string
+    description: 'Description: Narrative description of the overall findings observed during a physical examination of a patient.'
+    required: false
+- name: other_examination_findings
+  logicalType: object
+  description: Findings observed during the physical examination of a subject of care.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: description
+    logicalType: string
+    description: 'Description: Narrative description of the overall findings observed during a physical examination of a patient.'
+    required: false
+- name: primary_diagnosis
+  logicalType: object
+  description: An issue or obstacle which adversely impacts on the physical, mental and/or social well-being of an individual.
+    The definition of a problem is deliberately kept rather loose and inclusive of a formal biomedical diagnosis so as to
+    capture any real or perceived concerns that may adversely affect an individual's wellbeing to any degree.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: problem_diagnosis
+    logicalType: string
+    description: 'Problem/Diagnosis: Identification of the index problem, issue or diagnosis.'
+    required: true
+  - name: date_of_onset
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date of Onset: The date / time when the problem was first identified by the individual.'
+    required: false
+  quality:
+  - id: primary_diagnosis_once
+    description: The template allows Primary diagnosis once in a composition.
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: primary_diagnosis_problem_context_qualifiers
+  logicalType: object
+  description: Additional status and contextual qualifiers factors related to a problem/diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: primary_diagnosis_id
+    logicalType: string
+    description: The primary_diagnosis row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: primary_diagnosis.id
+  - name: active_status
+    logicalType: string
+    description: 'Active status: The degree to which the problem is active and relevant within the current clinical context.'
+    required: false
+    quality:
+    - id: active_status_valid_values
+      description: active_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Active
+        - Inactive
+        - Resolved
+        - In remission
+      mustBe: 0
+- name: phototherapy
+  logicalType: object
+  description: Summarised dermatology therapy for registry use.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: therapy_category
+    logicalType: string
+    description: 'Therapy category: The general category of therapy.'
+    required: false
+    quality:
+    - id: therapy_category_valid_values
+      description: therapy_category is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Phototherapy
+      mustBe: 0
+  - name: therapy_category_used
+    logicalType: boolean
+    description: 'Therapy category used?: Has the therapy category been used?'
+    required: false
+  - name: current_therapy
+    logicalType: boolean
+    description: 'Current therapy?: Is this a currently used treatment?'
+    required: false
+  quality:
+  - id: phototherapy_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: phototherapy_specific_therapy
+  logicalType: object
+  description: Details of specific therapies within a category.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: phototherapy_id
+    logicalType: string
+    description: The phototherapy row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: phototherapy.id
+  - name: start_date
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Start date: The start date of the therapy.'
+    required: false
+  - name: duration_of_therapy
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+    description: 'Duration of therapy: The duration of the therapy.'
+    required: false
+  - name: frequency_of_therapy_magnitude
+    logicalType: number
+    description: 'Frequency of therapy: The frequency of the therapy.'
+    required: false
+  - name: frequency_of_therapy_units
+    logicalType: string
+    description: Frequency of therapy. Quantity units, expressed as a code or syntax string from either UCUM (the default)
+      or the units system specified in units_system, when set.
+    required: false
+    quality:
+    - id: frequency_of_therapy_units_valid_values
+      description: frequency_of_therapy_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - /d
+        - /wk
+        - /mo
+        - /yr
+        - '{QUALIFIED REAL/TIME}'
+      mustBe: 0
+  - name: effectiveness
+    logicalType: string
+    description: 'Effectiveness: An estimate of the effectivemess of the therapy.'
+    required: false
+  - name: reason_for_stopping
+    logicalType: string
+    description: 'Reason for stopping: The reason for stopping the therapy.'
+    required: false
+  quality:
+  - id: frequency_of_therapy_magnitude_set_together
+    description: 'Frequency of therapy: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((frequency_of_therapy_magnitude IS NULL AND frequency_of_therapy_units
+      IS NULL) OR (frequency_of_therapy_magnitude IS NOT NULL AND frequency_of_therapy_units IS NOT NULL))
+    mustBe: 0
+  - id: frequency_of_therapy_magnitude_range
+    description: 'Frequency of therapy: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (frequency_of_therapy_units = '/d' AND (frequency_of_therapy_magnitude < 0))
+      OR (frequency_of_therapy_units = '/yr' AND (frequency_of_therapy_magnitude < 0))
+    mustBe: 0
+- name: phototherapy_specific_therapy_dermatology_therapy_summar_f921a8
+  logicalType: object
+  description: Details of specifc dermatology therapies for registry purposes.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: phototherapy_specific_therapy_id
+    logicalType: string
+    description: The phototherapy_specific_therapy row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: phototherapy_specific_therapy.id
+  - name: phototherapy_phototherapy_type
+    logicalType: string
+    description: 'Phototherapy type: The type of phototherapy.'
+    required: false
+    quality:
+    - id: phototherapy_phototherapy_type_valid_values
+      description: phototherapy_phototherapy_type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - UVA-1
+        - NB-UVB
+      mustBe: 0
+  - name: phototherapy_maximum_dose
+    logicalType: string
+    description: 'Maximum dose: The maximum dose of phototherapy.'
+    required: false
+  - name: phototherapy_cumulative_dose
+    logicalType: string
+    description: 'Cumulative dose: The cumulative dose of phototherapy.'
+    required: false
+- name: systemic_therapy
+  logicalType: object
+  description: Summarised dermatology therapy for registry use.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: therapy_category
+    logicalType: string
+    description: 'Therapy category: The general category of therapy.'
+    required: false
+    quality:
+    - id: therapy_category_valid_values
+      description: therapy_category is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Systemic therapy
+      mustBe: 0
+  - name: therapy_category_used
+    logicalType: boolean
+    description: 'Therapy category used?: Has the therapy category been used?'
+    required: false
+  - name: current_therapy
+    logicalType: boolean
+    description: 'Current therapy?: Is this a currently used treatment?'
+    required: false
+  quality:
+  - id: systemic_therapy_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: systemic_therapy_specific_therapy
+  logicalType: object
+  description: Details of specific therapies within a category.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: systemic_therapy_id
+    logicalType: string
+    description: The systemic_therapy row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: systemic_therapy.id
+  - name: start_date
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Start date: The start date of the therapy.'
+    required: false
+  - name: duration_of_therapy
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+    description: 'Duration of therapy: The duration of the therapy.'
+    required: false
+  - name: frequency_of_therapy_magnitude
+    logicalType: number
+    description: 'Frequency of therapy: The frequency of the therapy.'
+    required: false
+  - name: frequency_of_therapy_units
+    logicalType: string
+    description: Frequency of therapy. Quantity units, expressed as a code or syntax string from either UCUM (the default)
+      or the units system specified in units_system, when set.
+    required: false
+    quality:
+    - id: frequency_of_therapy_units_valid_values
+      description: frequency_of_therapy_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - /d
+        - /wk
+        - /mo
+        - /yr
+        - '{QUALIFIED REAL/TIME}'
+      mustBe: 0
+  - name: effectiveness
+    logicalType: string
+    description: 'Effectiveness: An estimate of the effectivemess of the therapy.'
+    required: false
+  - name: reason_for_stopping
+    logicalType: string
+    description: 'Reason for stopping: The reason for stopping the therapy.'
+    required: false
+  quality:
+  - id: frequency_of_therapy_magnitude_set_together
+    description: 'Frequency of therapy: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((frequency_of_therapy_magnitude IS NULL AND frequency_of_therapy_units
+      IS NULL) OR (frequency_of_therapy_magnitude IS NOT NULL AND frequency_of_therapy_units IS NOT NULL))
+    mustBe: 0
+  - id: frequency_of_therapy_magnitude_range
+    description: 'Frequency of therapy: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (frequency_of_therapy_units = '/d' AND (frequency_of_therapy_magnitude < 0))
+      OR (frequency_of_therapy_units = '/yr' AND (frequency_of_therapy_magnitude < 0))
+    mustBe: 0
+- name: systemic_therapy_specific_therapy_dermatology_therapy_su_fbd0d5
+  logicalType: object
+  description: Details of specifc dermatology therapies for registry purposes.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: systemic_therapy_specific_therapy_id
+    logicalType: string
+    description: The systemic_therapy_specific_therapy row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: systemic_therapy_specific_therapy.id
+  - name: systemic_therapy_sytemic_therapy_type
+    logicalType: string
+    description: 'Sytemic therapy type: The type of systemic therapy.'
+    required: false
+  - name: systemic_therapy_route
+    logicalType: string
+    description: 'Route: The systemic therapy route.'
+    required: false
+    quality:
+    - id: systemic_therapy_route_valid_values
+      description: systemic_therapy_route is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Oral
+        - Intramuscular
+        - Intravenous
+      mustBe: 0
+- name: daycare_treatment
+  logicalType: object
+  description: Summarised dermatology therapy for registry use.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: therapy_category
+    logicalType: string
+    description: 'Therapy category: The general category of therapy.'
+    required: false
+    quality:
+    - id: therapy_category_valid_values
+      description: therapy_category is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Daycare treatment
+      mustBe: 0
+  - name: therapy_category_used
+    logicalType: boolean
+    description: 'Therapy category used?: Has the therapy category been used?'
+    required: false
+  - name: current_therapy
+    logicalType: boolean
+    description: 'Current therapy?: Is this a currently used treatment?'
+    required: false
+  - name: specific_therapy_number_of_treatments_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Number of treatments: The total number of treatments.'
+    required: false
+  quality:
+  - id: specific_therapy_number_of_treatments_magnitude_range
+    description: 'Number of treatments: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE specific_therapy_number_of_treatments_magnitude < 0
+    mustBe: 0
+  - id: daycare_treatment_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: hospitalisation
+  logicalType: object
+  description: Summarised dermatology therapy for registry use.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: therapy_category
+    logicalType: string
+    description: 'Therapy category: The general category of therapy.'
+    required: false
+    quality:
+    - id: therapy_category_valid_values
+      description: therapy_category is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Hospitalisation
+      mustBe: 0
+  - name: therapy_category_used
+    logicalType: boolean
+    description: 'Therapy category used?: Has the therapy category been used?'
+    required: false
+  - name: current_therapy
+    logicalType: boolean
+    description: 'Current therapy?: Is this a currently used treatment?'
+    required: false
+  - name: specific_therapy_number_of_admissions_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Number of admissions: The total number of treatments.'
+    required: false
+  quality:
+  - id: specific_therapy_number_of_admissions_magnitude_range
+    description: 'Number of admissions: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE specific_therapy_number_of_admissions_magnitude < 0
+    mustBe: 0
+  - id: hospitalisation_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: hospitalisation_dermatology_therapy_summary_details
+  logicalType: object
+  description: Details of specifc dermatology therapies for registry purposes.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: hospitalisation_id
+    logicalType: string
+    description: The hospitalisation row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: hospitalisation.id
+  - name: hospitalisation_reason_for_hospitalisation
+    logicalType: string
+    description: 'Reason for hospitalisation: The reason for hospitalisation.'
+    required: false
+- name: systemic_therapy_at0000
+  logicalType: object
+  description: Summarised dermatology therapy for registry use.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: therapy_category
+    logicalType: string
+    description: 'Therapy category: The general category of therapy.'
+    required: false
+    quality:
+    - id: therapy_category_valid_values
+      description: therapy_category is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Systemic therapy
+      mustBe: 0
+  - name: therapy_category_used
+    logicalType: boolean
+    description: 'Therapy category used?: Has the therapy category been used?'
+    required: false
+  - name: current_therapy
+    logicalType: boolean
+    description: 'Current therapy?: Is this a currently used treatment?'
+    required: false
+  quality:
+  - id: systemic_therapy_at0000_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: systemic_therapy_at0000_specific_therapy
+  logicalType: object
+  description: Details of specific therapies within a category.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: systemic_therapy_at0000_id
+    logicalType: string
+    description: The systemic_therapy_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: systemic_therapy_at0000.id
+  - name: start_date
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Start date: The start date of the therapy.'
+    required: false
+  - name: duration_of_therapy
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+    description: 'Duration of therapy: The duration of the therapy.'
+    required: false
+  - name: frequency_of_therapy_magnitude
+    logicalType: number
+    description: 'Frequency of therapy: The frequency of the therapy.'
+    required: false
+  - name: frequency_of_therapy_units
+    logicalType: string
+    description: Frequency of therapy. Quantity units, expressed as a code or syntax string from either UCUM (the default)
+      or the units system specified in units_system, when set.
+    required: false
+    quality:
+    - id: frequency_of_therapy_units_valid_values
+      description: frequency_of_therapy_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - /d
+        - /wk
+        - /mo
+        - /yr
+        - '{QUALIFIED REAL/TIME}'
+      mustBe: 0
+  - name: effectiveness
+    logicalType: string
+    description: 'Effectiveness: An estimate of the effectivemess of the therapy.'
+    required: false
+  - name: reason_for_stopping
+    logicalType: string
+    description: 'Reason for stopping: The reason for stopping the therapy.'
+    required: false
+  quality:
+  - id: frequency_of_therapy_magnitude_set_together
+    description: 'Frequency of therapy: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((frequency_of_therapy_magnitude IS NULL AND frequency_of_therapy_units
+      IS NULL) OR (frequency_of_therapy_magnitude IS NOT NULL AND frequency_of_therapy_units IS NOT NULL))
+    mustBe: 0
+  - id: frequency_of_therapy_magnitude_range
+    description: 'Frequency of therapy: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (frequency_of_therapy_units = '/d' AND (frequency_of_therapy_magnitude < 0))
+      OR (frequency_of_therapy_units = '/yr' AND (frequency_of_therapy_magnitude < 0))
+    mustBe: 0
+- name: systemic_therapy_at0000_specific_therapy_dermatology_the_a1a42d
+  logicalType: object
+  description: Details of specifc dermatology therapies for registry purposes.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: systemic_therapy_at0000_specific_therapy_id
+    logicalType: string
+    description: The systemic_therapy_at0000_specific_therapy row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: systemic_therapy_at0000_specific_therapy.id
+  - name: systemic_therapy_sytemic_therapy_type
+    logicalType: string
+    description: 'Sytemic therapy type: The type of systemic therapy.'
+    required: false
+  - name: systemic_therapy_route
+    logicalType: string
+    description: 'Route: The systemic therapy route.'
+    required: false
+    quality:
+    - id: systemic_therapy_route_valid_values
+      description: systemic_therapy_route is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Oral
+        - Intramuscular
+        - Intravenous
+      mustBe: 0
+- name: phototherapy_at0000
+  logicalType: object
+  description: Summarised dermatology therapy for registry use.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: therapy_category
+    logicalType: string
+    description: 'Therapy category: The general category of therapy.'
+    required: false
+    quality:
+    - id: therapy_category_valid_values
+      description: therapy_category is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Phototherapy
+      mustBe: 0
+  - name: therapy_category_used
+    logicalType: boolean
+    description: 'Therapy category used?: Has the therapy category been used?'
+    required: false
+  - name: current_therapy
+    logicalType: boolean
+    description: 'Current therapy?: Is this a currently used treatment?'
+    required: false
+  quality:
+  - id: phototherapy_at0000_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: phototherapy_at0000_specific_therapy
+  logicalType: object
+  description: Details of specific therapies within a category.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: phototherapy_at0000_id
+    logicalType: string
+    description: The phototherapy_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: phototherapy_at0000.id
+  - name: start_date
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Start date: The start date of the therapy.'
+    required: false
+  - name: duration_of_therapy
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+    description: 'Duration of therapy: The duration of the therapy.'
+    required: false
+  - name: frequency_of_therapy_magnitude
+    logicalType: number
+    description: 'Frequency of therapy: The frequency of the therapy.'
+    required: false
+  - name: frequency_of_therapy_units
+    logicalType: string
+    description: Frequency of therapy. Quantity units, expressed as a code or syntax string from either UCUM (the default)
+      or the units system specified in units_system, when set.
+    required: false
+    quality:
+    - id: frequency_of_therapy_units_valid_values
+      description: frequency_of_therapy_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - /d
+        - /wk
+        - /mo
+        - /yr
+        - '{QUALIFIED REAL/TIME}'
+      mustBe: 0
+  - name: effectiveness
+    logicalType: string
+    description: 'Effectiveness: An estimate of the effectivemess of the therapy.'
+    required: false
+  - name: reason_for_stopping
+    logicalType: string
+    description: 'Reason for stopping: The reason for stopping the therapy.'
+    required: false
+  quality:
+  - id: frequency_of_therapy_magnitude_set_together
+    description: 'Frequency of therapy: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((frequency_of_therapy_magnitude IS NULL AND frequency_of_therapy_units
+      IS NULL) OR (frequency_of_therapy_magnitude IS NOT NULL AND frequency_of_therapy_units IS NOT NULL))
+    mustBe: 0
+  - id: frequency_of_therapy_magnitude_range
+    description: 'Frequency of therapy: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (frequency_of_therapy_units = '/d' AND (frequency_of_therapy_magnitude < 0))
+      OR (frequency_of_therapy_units = '/yr' AND (frequency_of_therapy_magnitude < 0))
+    mustBe: 0
+- name: phototherapy_at0000_specific_therapy_dermatology_therapy_dc602e
+  logicalType: object
+  description: Details of specifc dermatology therapies for registry purposes.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: phototherapy_at0000_specific_therapy_id
+    logicalType: string
+    description: The phototherapy_at0000_specific_therapy row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: phototherapy_at0000_specific_therapy.id
+  - name: phototherapy_phototherapy_type
+    logicalType: string
+    description: 'Phototherapy type: The type of phototherapy.'
+    required: false
+    quality:
+    - id: phototherapy_phototherapy_type_valid_values
+      description: phototherapy_phototherapy_type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - UVA-1
+        - NB-UVB
+      mustBe: 0
+  - name: phototherapy_maximum_dose
+    logicalType: string
+    description: 'Maximum dose: The maximum dose of phototherapy.'
+    required: false
+  - name: phototherapy_cumulative_dose
+    logicalType: string
+    description: 'Cumulative dose: The cumulative dose of phototherapy.'
+    required: false
+- name: topical_therapy
+  logicalType: object
+  description: Summarised dermatology therapy for registry use.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: therapy_category
+    logicalType: string
+    description: 'Therapy category: The general category of therapy.'
+    required: false
+    quality:
+    - id: therapy_category_valid_values
+      description: therapy_category is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Topical therapy
+      mustBe: 0
+  - name: therapy_category_used
+    logicalType: boolean
+    description: 'Therapy category used?: Has the therapy category been used?'
+    required: false
+  - name: current_therapy
+    logicalType: boolean
+    description: 'Current therapy?: Is this a currently used treatment?'
+    required: false
+  - name: specific_therapy_start_date
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Start date: The start date of the therapy.'
+    required: false
+  - name: specific_therapy_duration_of_therapy
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+    description: 'Duration of therapy: The duration of the therapy.'
+    required: false
+  - name: specific_therapy_frequency_of_therapy_magnitude
+    logicalType: number
+    description: 'Frequency of therapy: The frequency of the therapy.'
+    required: false
+  - name: specific_therapy_frequency_of_therapy_units
+    logicalType: string
+    description: Frequency of therapy. Quantity units, expressed as a code or syntax string from either UCUM (the default)
+      or the units system specified in units_system, when set.
+    required: false
+    quality:
+    - id: specific_therapy_frequency_of_therapy_units_valid_values
+      description: specific_therapy_frequency_of_therapy_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - /d
+        - /wk
+        - /mo
+        - /yr
+      mustBe: 0
+  - name: specific_therapy_effectiveness
+    logicalType: string
+    description: 'Effectiveness: An estimate of the effectivemess of the therapy.'
+    required: false
+  - name: specific_therapy_reason_for_stopping
+    logicalType: string
+    description: 'Reason for stopping: The reason for stopping the therapy.'
+    required: false
+  quality:
+  - id: specific_therapy_frequency_of_therapy_magnitude_set_together
+    description: 'Frequency of therapy: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((specific_therapy_frequency_of_therapy_magnitude IS NULL AND specific_therapy_frequency_of_therapy_units
+      IS NULL) OR (specific_therapy_frequency_of_therapy_magnitude IS NOT NULL AND specific_therapy_frequency_of_therapy_units
+      IS NOT NULL))
+    mustBe: 0
+  - id: specific_therapy_frequency_of_therapy_magnitude_range
+    description: 'Frequency of therapy: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (specific_therapy_frequency_of_therapy_units = '/d' AND (specific_therapy_frequency_of_therapy_magnitude
+      < 0)) OR (specific_therapy_frequency_of_therapy_units = '/yr' AND (specific_therapy_frequency_of_therapy_magnitude <
+      0))
+    mustBe: 0
+  - id: topical_therapy_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: topical_therapy_dermatology_therapy_summary_details
+  logicalType: object
+  description: Details of specifc dermatology therapies for registry purposes.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: topical_therapy_id
+    logicalType: string
+    description: The topical_therapy row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: topical_therapy.id
+  - name: topical_therapy_topical_therapy_type
+    logicalType: string
+    description: 'Topical therapy type: The type of topical therapy.'
+    required: false
+    quality:
+    - id: topical_therapy_topical_therapy_type_valid_values
+      description: topical_therapy_topical_therapy_type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Corticosteroïd
+        - Protopic
+        - Elidel
+        - Coal tar
+      mustBe: 0
+  - name: topical_therapy_potency
+    logicalType: string
+    description: 'Potency: Potency of topical therapy.'
+    required: false
+    quality:
+    - id: topical_therapy_potency_valid_values
+      description: topical_therapy_potency is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - I
+        - II
+        - III
+        - IV
+        - Not applicable
+      mustBe: 0
+- name: antihistamines
+  logicalType: object
+  description: Summarised dermatology therapy for registry use.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: therapy_category
+    logicalType: string
+    description: 'Therapy category: The general category of therapy.'
+    required: false
+    quality:
+    - id: therapy_category_valid_values
+      description: therapy_category is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Antihistamines
+      mustBe: 0
+  - name: therapy_category_used
+    logicalType: boolean
+    description: 'Therapy category used?: Has the therapy category been used?'
+    required: false
+  - name: current_therapy
+    logicalType: boolean
+    description: 'Current therapy?: Is this a currently used treatment?'
+    required: false
+  - name: specific_therapy_start_date
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Start date: The start date of the therapy.'
+    required: false
+  - name: specific_therapy_duration_of_therapy
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+    description: 'Duration of therapy: The duration of the therapy.'
+    required: false
+  - name: specific_therapy_frequency_of_therapy_magnitude
+    logicalType: number
+    description: 'Frequency of therapy: The frequency of the therapy.'
+    required: false
+  - name: specific_therapy_frequency_of_therapy_units
+    logicalType: string
+    description: Frequency of therapy. Quantity units, expressed as a code or syntax string from either UCUM (the default)
+      or the units system specified in units_system, when set.
+    required: false
+    quality:
+    - id: specific_therapy_frequency_of_therapy_units_valid_values
+      description: specific_therapy_frequency_of_therapy_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - /d
+        - /wk
+        - /mo
+        - /yr
+      mustBe: 0
+  - name: specific_therapy_effectiveness
+    logicalType: string
+    description: 'Effectiveness: An estimate of the effectivemess of the therapy.'
+    required: false
+  - name: specific_therapy_reason_for_stopping
+    logicalType: string
+    description: 'Reason for stopping: The reason for stopping the therapy.'
+    required: false
+  quality:
+  - id: specific_therapy_frequency_of_therapy_magnitude_set_together
+    description: 'Frequency of therapy: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((specific_therapy_frequency_of_therapy_magnitude IS NULL AND specific_therapy_frequency_of_therapy_units
+      IS NULL) OR (specific_therapy_frequency_of_therapy_magnitude IS NOT NULL AND specific_therapy_frequency_of_therapy_units
+      IS NOT NULL))
+    mustBe: 0
+  - id: specific_therapy_frequency_of_therapy_magnitude_range
+    description: 'Frequency of therapy: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (specific_therapy_frequency_of_therapy_units = '/d' AND (specific_therapy_frequency_of_therapy_magnitude
+      < 0)) OR (specific_therapy_frequency_of_therapy_units = '/yr' AND (specific_therapy_frequency_of_therapy_magnitude <
+      0))
+    mustBe: 0
+  - id: antihistamines_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: antihistamines_dermatology_therapy_summary_details
+  logicalType: object
+  description: Details of specifc dermatology therapies for registry purposes.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: antihistamines_id
+    logicalType: string
+    description: The antihistamines row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: antihistamines.id
+  - name: antihistamines_antihistamine_type
+    logicalType: string
+    description: 'Antihistamine type: Type of antihistamine.'
+    required: false
+  - name: antihistamines_dose
+    logicalType: string
+    description: 'Dose: The dose of antihistamines.'
+    required: false
+  - name: antihistamines_adverse_effects
+    logicalType: string
+    description: 'Adverse effects: Adverse effects of antihistamines.'
+    required: false
+- name: emollients
+  logicalType: object
+  description: Summarised dermatology therapy for registry use.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: therapy_category
+    logicalType: string
+    description: 'Therapy category: The general category of therapy.'
+    required: false
+    quality:
+    - id: therapy_category_valid_values
+      description: therapy_category is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Emollients
+      mustBe: 0
+  - name: therapy_category_used
+    logicalType: boolean
+    description: 'Therapy category used?: Has the therapy category been used?'
+    required: false
+  - name: current_therapy
+    logicalType: boolean
+    description: 'Current therapy?: Is this a currently used treatment?'
+    required: false
+  quality:
+  - id: emollients_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: antibiotics
+  logicalType: object
+  description: Summarised dermatology therapy for registry use.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: therapy_category
+    logicalType: string
+    description: 'Therapy category: The general category of therapy.'
+    required: false
+    quality:
+    - id: therapy_category_valid_values
+      description: therapy_category is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Antibiotics
+      mustBe: 0
+  - name: therapy_category_used
+    logicalType: boolean
+    description: 'Therapy category used?: Has the therapy category been used?'
+    required: false
+  - name: current_therapy
+    logicalType: boolean
+    description: 'Current therapy?: Is this a currently used treatment?'
+    required: false
+  quality:
+  - id: antibiotics_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: adverse_reaction_risk_fhir_openehr
+  logicalType: object
+  description: Risk of harmful or undesirable, physiological response which is unique to an individual and associated with
+    exposure to a substance.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: food_allergen
+    logicalType: string
+    description: 'Food allergen: Identification of a substance, or a class of substances, that is considered to be responsible
+      for the adverse reaction.'
+    required: true
+  - name: date_recorded
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date recorded: Date when the propensity/reaction event was recorded or revised.'
+    required: false
+  - name: supporting_clinical_record_information
+    logicalType: string
+    logicalTypeOptions:
+      format: uri
+      pattern: '^ehr:'
+    description: 'Supporting clinical record information: Link to further information about the presentation and findings
+      that exist elsewhere in the health record, including allergy test reports.'
+    required: false
+  - name: reporting_details_reaction_reported
+    logicalType: boolean
+    description: 'Reaction reported?: Was the adverse reaction reported to a regulatory body?'
+    required: false
+  - name: reporting_details_report_comment
+    logicalType: string
+    description: 'Report comment: Additional narrative about the adverse reaction report or reporting process.'
+    required: false
+  - name: fhir_record_provenance_subject
+    logicalType: string
+    logicalTypeOptions:
+      format: uri
+    description: 'Subject: The patient who has the allergy or intolerance.'
+    required: false
+  - name: fhir_record_provenance_recorder
+    logicalType: string
+    logicalTypeOptions:
+      format: uri
+    description: 'Recorder: Indicates who has responsibility for the record.'
+    required: false
+- name: adverse_reaction_risk_fhir_openehr_reaction_event
+  logicalType: object
+  description: Details about each adverse reaction event linked to exposure to the identified 'Substance'.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: adverse_reaction_risk_fhir_openehr_id
+    logicalType: string
+    description: The adverse_reaction_risk_fhir_openehr row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: adverse_reaction_risk_fhir_openehr.id
+  - name: duration_of_reaction
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+    description: 'Duration of reaction: The total amount of time that the manifestation of the adverse reaction persisted.'
+    required: false
+  - name: initial_exposure
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Initial exposure: Record of the date and/or time of the first exposure to the Substance for this Reaction
+      Event.'
+    required: false
+- name: adverse_reaction_risk_fhir_openehr_reaction_event_manifestation
+  logicalType: object
+  description: Clinical symptoms and/or signs that are observed or associated with the adverse reaction.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: adverse_reaction_risk_fhir_openehr_reaction_event_id
+    logicalType: string
+    description: The adverse_reaction_risk_fhir_openehr_reaction_event row that this row belongs to (openEHR on SQL, section
+      9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: adverse_reaction_risk_fhir_openehr_reaction_event.id
+  - name: manifestation
+    logicalType: string
+    description: 'Manifestation: Clinical symptoms and/or signs that are observed or associated with the adverse reaction.'
+    required: true
+    quality:
+    - id: manifestation_valid_values
+      description: manifestation is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Rash around mouth
+        - Erythema skin
+        - Itch
+        - Urticaria
+        - Nausea
+        - Vomiting
+        - Diarrhea
+        - Abdominal pain
+        - Shock / collaps
+        - Exacerbation eczema
+      mustBe: 0
+- name: adverse_reaction_risk_fhir_openehr_adverse_reaction_report
+  logicalType: object
+  description: Link to an adverse reaction Report sent to a regulatory body.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: adverse_reaction_risk_fhir_openehr_id
+    logicalType: string
+    description: The adverse_reaction_risk_fhir_openehr row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: adverse_reaction_risk_fhir_openehr.id
+  - name: adverse_reaction_report
+    logicalType: string
+    logicalTypeOptions:
+      format: uri
+    description: 'Adverse reaction report: Link to an adverse reaction Report sent to a regulatory body.'
+    required: true
+- name: adverse_reaction_risk_fhir_openehr_identifier
+  logicalType: object
+  description: External Ids for this item.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: adverse_reaction_risk_fhir_openehr_id
+    logicalType: string
+    description: The adverse_reaction_risk_fhir_openehr row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: adverse_reaction_risk_fhir_openehr.id
+  - name: identifier_id
+    logicalType: string
+    description: 'Identifier: External Ids for this item.'
+    required: true
+  - name: identifier_issuer
+    logicalType: string
+    description: Identifier. Optional authority which issues the kind of id used in the id field of this object.
+    required: false
+  - name: identifier_assigner
+    logicalType: string
+    description: Identifier. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: identifier_type
+    logicalType: string
+    description: Identifier. Optional identifier type, such as prescription , or Social Security Number . One day a controlled
+      vocabulary might be possible for this.
+    required: false
+  quality:
+  - id: identifier_id_id
+    description: 'Identifier: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE identifier_id IS NULL AND (identifier_issuer IS NOT NULL OR identifier_assigner
+      IS NOT NULL OR identifier_type IS NOT NULL)
+    mustBe: 0
+- name: problem_diagnosis_at0000
+  logicalType: object
+  description: An issue or obstacle which adversely impacts on the physical, mental and/or social well-being of an individual.
+    The definition of a problem is deliberately kept rather loose and inclusive of a formal biomedical diagnosis so as to
+    capture any real or perceived concerns that may adversely affect an individual's wellbeing to any degree.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: problem_diagnosis
+    logicalType: string
+    description: 'Problem/Diagnosis: Identification of the index problem, issue or diagnosis.'
+    required: true
+    quality:
+    - id: problem_diagnosis_valid_values
+      description: problem_diagnosis is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Allergic rhinoconjuntivitis
+        - Asthma
+      mustBe: 0
+- name: problem_diagnosis_at0000_supporting_clinical_evidence
+  logicalType: object
+  description: Useful information on the internet about this condition.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_at0000_id
+    logicalType: string
+    description: The problem_diagnosis_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_at0000.id
+  - name: supporting_clinical_evidence
+    logicalType: string
+    logicalTypeOptions:
+      format: uri
+      pattern: '^ehr:'
+    description: 'Supporting clinical evidence: Useful information on the internet about this condition.'
+    required: true
+- name: exclusion_statement
+  logicalType: object
+  description: Generic, positive statement/s that need to be recorded as clinically excluded from the health record at a specific
+    point in time.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: date_last_updated
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date Last Updated: The date at which the exclusion was last clinically asserted, affirmed or confirmed.'
+    required: false
+- name: exclusion_statement_exclusion_statement
+  logicalType: object
+  description: A statement about exclusion of use of known problems or diagnoses in the health record.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: exclusion_statement_id
+    logicalType: string
+    description: The exclusion_statement row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: exclusion_statement.id
+  - name: exclusion_statement
+    logicalType: string
+    description: 'Exclusion Statement: A statement about exclusion of use of known problems or diagnoses in the health record.'
+    required: true
+    quality:
+    - id: exclusion_statement_valid_values
+      description: exclusion_statement is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - No history of asthma
+        - No history of allergic rhinoconjunctivitis
+      mustBe: 0
+- name: exclusion_statement_at0000_1
+  logicalType: object
+  description: Generic, positive statement/s that need to be recorded as clinically excluded from the health record at a specific
+    point in time.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: date_last_updated
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date Last Updated: The date at which the exclusion was last clinically asserted, affirmed or confirmed.'
+    required: false
+- name: exclusion_statement_at0000_1_exclusion_statement
+  logicalType: object
+  description: A statement about exclusion of known adverse reactions in the health record.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: exclusion_statement_at0000_1_id
+    logicalType: string
+    description: The exclusion_statement_at0000_1 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: exclusion_statement_at0000_1.id
+  - name: exclusion_statement
+    logicalType: string
+    description: 'Exclusion Statement: A statement about exclusion of known adverse reactions in the health record.'
+    required: true
+    quality:
+    - id: exclusion_statement_valid_values
+      description: exclusion_statement is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - No history of food allergies
+      mustBe: 0
+- name: phadiatop
+  logicalType: object
+  description: |-
+    To record the result of a laboratory test which may be used to record a single valued test but will often be specialised or templated to represent multiple value or 'panel' tests.
+    This archetype also acts as the parent for specialisations appropriate for more specific laboratory tests microbiology, histopathology.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: test_name
+    logicalType: string
+    description: 'Test name: Specific identifier for this lab test. e.g. Full blood count , blood glucose, urine microbiology.  May
+      equate to the result name for a single value result. Commonly a coded term e.g from LOINC or SNOMED-CT.'
+    required: false
+  - name: phadiatop
+    logicalType: boolean
+    description: 'Phadiatop: The result of the test.'
+    required: false
+  quality:
+  - id: phadiatop_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: rast_test_inhalation
+  logicalType: object
+  description: |-
+    To record the result of a laboratory test which may be used to record a single valued test but will often be specialised or templated to represent multiple value or 'panel' tests.
+    This archetype also acts as the parent for specialisations appropriate for more specific laboratory tests microbiology, histopathology.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: test_name
+    logicalType: string
+    description: 'Test name: Specific identifier for this lab test. e.g. Full blood count , blood glucose, urine microbiology.  May
+      equate to the result name for a single value result. Commonly a coded term e.g from LOINC or SNOMED-CT.'
+    required: false
+  - name: test_status
+    logicalType: string
+    description: 'Test status: The status of the lab test as a whole.'
+    required: false
+    quality:
+    - id: test_status_valid_values
+      description: test_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Final
+        - Never performed
+      mustBe: 0
+  - name: trees_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Trees: The result of the test.'
+    required: false
+  quality:
+  - id: rast_test_inhalation_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: prick_test
+  logicalType: object
+  description: |-
+    To record the result of a laboratory test which may be used to record a single valued test but will often be specialised or templated to represent multiple value or 'panel' tests.
+    This archetype also acts as the parent for specialisations appropriate for more specific laboratory tests microbiology, histopathology.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: test_name
+    logicalType: string
+    description: 'Test name: Specific identifier for this lab test. e.g. Full blood count , blood glucose, urine microbiology.  May
+      equate to the result name for a single value result. Commonly a coded term e.g from LOINC or SNOMED-CT.'
+    required: false
+  - name: prick_test
+    logicalType: boolean
+    description: 'Prick test: The result of the test.'
+    required: false
+  quality:
+  - id: prick_test_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: ige_test_food
+  logicalType: object
+  description: |-
+    To record the result of a laboratory test which may be used to record a single valued test but will often be specialised or templated to represent multiple value or 'panel' tests.
+    This archetype also acts as the parent for specialisations appropriate for more specific laboratory tests microbiology, histopathology.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: test_name
+    logicalType: string
+    description: 'Test name: Specific identifier for this lab test. e.g. Full blood count , blood glucose, urine microbiology.  May
+      equate to the result name for a single value result. Commonly a coded term e.g from LOINC or SNOMED-CT.'
+    required: false
+  - name: chicken_protein
+    logicalType: boolean
+    description: 'Chicken protein: The result of the test.'
+    required: false
+  quality:
+  - id: ige_test_food_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: epicutaneous_skin_test
+  logicalType: object
+  description: |-
+    To record the result of a laboratory test which may be used to record a single valued test but will often be specialised or templated to represent multiple value or 'panel' tests.
+    This archetype also acts as the parent for specialisations appropriate for more specific laboratory tests microbiology, histopathology.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: test_name
+    logicalType: string
+    description: 'Test name: Specific identifier for this lab test. e.g. Full blood count , blood glucose, urine microbiology.  May
+      equate to the result name for a single value result. Commonly a coded term e.g from LOINC or SNOMED-CT.'
+    required: false
+  - name: lanolin_alcohol
+    logicalType: boolean
+    description: 'lanolin alcohol: The result of the test.'
+    required: false
+  quality:
+  - id: epicutaneous_skin_test_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: laboratory_test
+  logicalType: object
+  description: |-
+    To record the result of a laboratory test which may be used to record a single valued test but will often be specialised or templated to represent multiple value or 'panel' tests.
+    This archetype also acts as the parent for specialisations appropriate for more specific laboratory tests microbiology, histopathology.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: test_name
+    logicalType: string
+    description: 'Test name: Specific identifier for this lab test. e.g. Full blood count , blood glucose, urine microbiology.  May
+      equate to the result name for a single value result. Commonly a coded term e.g from LOINC or SNOMED-CT.'
+    required: false
+- name: laboratory_test_result
+  logicalType: object
+  description: The result of the test.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: laboratory_test_id
+    logicalType: string
+    description: The laboratory_test row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: laboratory_test.id
+  - name: result_magnitude
+    logicalType: number
+    description: 'Result: The result of the test.'
+    required: true
+  - name: result_units
+    logicalType: string
+    description: Result. Quantity units, expressed as a code or syntax string from either UCUM (the default) or the units
+      system specified in units_system, when set.
+    required: true
+- name: investigators_global_assessment
+  logicalType: object
+  description: The Investigators Global Assessment (IGA) is a 6 point scale.  It is a severity measure intended to provide
+    a clinically meaningful snapshot of atopic dermatitis severity that can be understood by both patients and physicians.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: investigator_global_assessment_score
+    logicalType: integer
+    description: 'Investigator Global Assessment score: The total IGA score.'
+    required: false
+    quality:
+    - id: investigator_global_assessment_score_valid_values
+      description: investigator_global_assessment_score is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        - 5
+      mustBe: 0
+  - name: investigator_global_assessment_score_symbol
+    logicalType: string
+    description: Investigator Global Assessment score. Coded textual representation of this value in the enumeration, which
+      may be strings made from + symbols, or other enumerations of terms such as mild, moderate, severe, or even the same
+      number series as the values, e.g. 1, 2, 3.
+    required: false
+    quality:
+    - id: investigator_global_assessment_score_symbol_valid_values
+      description: investigator_global_assessment_score_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Clear
+        - Almost clear
+        - Mild disease
+        - Moderate disease
+        - Severe disease
+        - Very severe disease
+      mustBe: 0
+  quality:
+  - id: investigator_global_assessment_score_set_together
+    description: 'Investigator Global Assessment score: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((investigator_global_assessment_score IS NULL AND investigator_global_assessment_score_symbol
+      IS NULL) OR (investigator_global_assessment_score IS NOT NULL AND investigator_global_assessment_score_symbol IS NOT
+      NULL))
+    mustBe: 0
+  - id: investigator_global_assessment_score_pairs
+    description: 'Investigator Global Assessment score: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE investigator_global_assessment_score IS NOT NULL AND NOT ((investigator_global_assessment_score
+      = 0 AND investigator_global_assessment_score_symbol = 'Clear') OR (investigator_global_assessment_score = 1 AND investigator_global_assessment_score_symbol
+      = 'Almost clear') OR (investigator_global_assessment_score = 2 AND investigator_global_assessment_score_symbol = 'Mild
+      disease') OR (investigator_global_assessment_score = 3 AND investigator_global_assessment_score_symbol = 'Moderate disease')
+      OR (investigator_global_assessment_score = 4 AND investigator_global_assessment_score_symbol = 'Severe disease') OR
+      (investigator_global_assessment_score = 5 AND investigator_global_assessment_score_symbol = 'Very severe disease'))
+    mustBe: 0
+  - id: investigators_global_assessment_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: patients_global_assessment
+  logicalType: object
+  description: The patient's global assessment (PGA) is a 6 point scale utilised to enable a patient to describe the severity
+    of their eczema.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: patient_global_assessment_score
+    logicalType: integer
+    description: 'Patient Global Assessment score: The total score.'
+    required: false
+    quality:
+    - id: patient_global_assessment_score_valid_values
+      description: patient_global_assessment_score is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        - 5
+      mustBe: 0
+  - name: patient_global_assessment_score_symbol
+    logicalType: string
+    description: Patient Global Assessment score. Coded textual representation of this value in the enumeration, which may
+      be strings made from + symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number
+      series as the values, e.g. 1, 2, 3.
+    required: false
+    quality:
+    - id: patient_global_assessment_score_symbol_valid_values
+      description: patient_global_assessment_score_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Clear
+        - Almost clear
+        - Mild disease
+        - Moderate disease
+        - Severe disease
+        - Very severe disease
+      mustBe: 0
+  quality:
+  - id: patient_global_assessment_score_set_together
+    description: 'Patient Global Assessment score: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((patient_global_assessment_score IS NULL AND patient_global_assessment_score_symbol
+      IS NULL) OR (patient_global_assessment_score IS NOT NULL AND patient_global_assessment_score_symbol IS NOT NULL))
+    mustBe: 0
+  - id: patient_global_assessment_score_pairs
+    description: 'Patient Global Assessment score: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE patient_global_assessment_score IS NOT NULL AND NOT ((patient_global_assessment_score
+      = 0 AND patient_global_assessment_score_symbol = 'Clear') OR (patient_global_assessment_score = 1 AND patient_global_assessment_score_symbol
+      = 'Almost clear') OR (patient_global_assessment_score = 2 AND patient_global_assessment_score_symbol = 'Mild disease')
+      OR (patient_global_assessment_score = 3 AND patient_global_assessment_score_symbol = 'Moderate disease') OR (patient_global_assessment_score
+      = 4 AND patient_global_assessment_score_symbol = 'Severe disease') OR (patient_global_assessment_score = 5 AND patient_global_assessment_score_symbol
+      = 'Very severe disease'))
+    mustBe: 0
+  - id: patients_global_assessment_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: poem_score
+  logicalType: object
+  description: POEM (Patient-Oriented Eczema Measure).
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: total_poem_score_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Total Poem score: The total Poem score.'
+    required: false
+  quality:
+  - id: total_poem_score_magnitude_range
+    description: 'Total Poem score: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE total_poem_score_magnitude > 28
+    mustBe: 0
+  - id: poem_score_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: poem_score_symptom_score
+  logicalType: object
+  description: The symptom score.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: poem_score_id
+    logicalType: string
+    description: The poem_score row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: poem_score.id
+  - name: frequency
+    logicalType: integer
+    description: 'Frequency: Frequency of the symptom.'
+    required: false
+    quality:
+    - id: frequency_valid_values
+      description: frequency is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+      mustBe: 0
+  - name: frequency_symbol
+    logicalType: string
+    description: Frequency. Coded textual representation of this value in the enumeration, which may be strings made from
+      + symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the values,
+      e.g. 1, 2, 3.
+    required: false
+    quality:
+    - id: frequency_symbol_valid_values
+      description: frequency_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0 days
+        - 1-2 days
+        - 3-4 days
+        - 5-6 days
+        - Every day
+      mustBe: 0
+  quality:
+  - id: frequency_set_together
+    description: 'Frequency: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((frequency IS NULL AND frequency_symbol IS NULL) OR (frequency IS NOT
+      NULL AND frequency_symbol IS NOT NULL))
+    mustBe: 0
+  - id: frequency_pairs
+    description: 'Frequency: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE frequency IS NOT NULL AND NOT ((frequency = 0 AND frequency_symbol = '0 days')
+      OR (frequency = 1 AND frequency_symbol = '1-2 days') OR (frequency = 2 AND frequency_symbol = '3-4 days') OR (frequency
+      = 3 AND frequency_symbol = '5-6 days') OR (frequency = 4 AND frequency_symbol = 'Every day'))
+    mustBe: 0
+- name: poem_score_symptom_score_symptom_name
+  logicalType: object
+  description: Symptom experienced by the patient in the past week.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: poem_score_symptom_score_id
+    logicalType: string
+    description: The poem_score_symptom_score row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: poem_score_symptom_score.id
+  - name: symptom_name
+    logicalType: string
+    description: 'Symptom name: Symptom experienced by the patient in the past week.'
+    required: true
+    quality:
+    - id: symptom_name_valid_values
+      description: symptom_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Itch
+        - Sleep loss
+        - Weeping
+        - Cracking
+        - Flaking
+        - Dry or rough skin
+      mustBe: 0
+- name: easi_score
+  logicalType: object
+  description: Atopic dermatitis EASI score.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: head_and_neck_affected_area
+    logicalType: integer
+    description: 'Affected area: The extent of the area affected.'
+    required: false
+    quality:
+    - id: head_and_neck_affected_area_valid_values
+      description: head_and_neck_affected_area is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        - 5
+      mustBe: 0
+  - name: head_and_neck_affected_area_symbol
+    logicalType: string
+    description: Affected area. Coded textual representation of this value in the enumeration, which may be strings made from
+      + symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the values,
+      e.g. 1, 2, 3.
+    required: false
+    quality:
+    - id: head_and_neck_affected_area_symbol_valid_values
+      description: head_and_neck_affected_area_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 1% to 9%
+        - 10% to 29%
+        - 30% to 49%
+        - 50% to 69%
+        - 70% to 89%
+        - 90% to 100%
+      mustBe: 0
+  - name: total_easi_score_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Total EASI score: The total EASI score.'
+    required: false
+  quality:
+  - id: head_and_neck_affected_area_set_together
+    description: 'Affected area: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((head_and_neck_affected_area IS NULL AND head_and_neck_affected_area_symbol
+      IS NULL) OR (head_and_neck_affected_area IS NOT NULL AND head_and_neck_affected_area_symbol IS NOT NULL))
+    mustBe: 0
+  - id: head_and_neck_affected_area_pairs
+    description: 'Affected area: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE head_and_neck_affected_area IS NOT NULL AND NOT ((head_and_neck_affected_area
+      = 0 AND head_and_neck_affected_area_symbol = '1% to 9%') OR (head_and_neck_affected_area = 1 AND head_and_neck_affected_area_symbol
+      = '10% to 29%') OR (head_and_neck_affected_area = 2 AND head_and_neck_affected_area_symbol = '30% to 49%') OR (head_and_neck_affected_area
+      = 3 AND head_and_neck_affected_area_symbol = '50% to 69%') OR (head_and_neck_affected_area = 4 AND head_and_neck_affected_area_symbol
+      = '70% to 89%') OR (head_and_neck_affected_area = 5 AND head_and_neck_affected_area_symbol = '90% to 100%'))
+    mustBe: 0
+  - id: total_easi_score_magnitude_range
+    description: 'Total EASI score: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE total_easi_score_magnitude < 0 OR total_easi_score_magnitude > 72
+    mustBe: 0
+  - id: easi_score_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: easi_score_redness
+  logicalType: object
+  description: The level of severity of the symptom for a representative part of the body area.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: easi_score_id
+    logicalType: string
+    description: The easi_score row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: easi_score.id
+  - name: redness
+    logicalType: integer
+    description: 'Redness: The level of severity of the symptom for a representative part of the body area.'
+    required: true
+    quality:
+    - id: redness_valid_values
+      description: redness is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+      mustBe: 0
+  - name: redness_symbol
+    logicalType: string
+    description: Redness. Coded textual representation of this value in the enumeration, which may be strings made from +
+      symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the values,
+      e.g. 1, 2, 3.
+    required: true
+    quality:
+    - id: redness_symbol_valid_values
+      description: redness_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Absent
+        - Mild
+        - Moderate
+        - Severe
+      mustBe: 0
+  quality:
+  - id: redness_pairs
+    description: 'Redness: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE redness IS NOT NULL AND NOT ((redness = 0 AND redness_symbol = 'Absent') OR
+      (redness = 1 AND redness_symbol = 'Mild') OR (redness = 2 AND redness_symbol = 'Moderate') OR (redness = 3 AND redness_symbol
+      = 'Severe'))
+    mustBe: 0
+- name: scorad_score
+  logicalType: object
+  description: SCORAD - atopic dematitis severity score.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: affected_area_numerator
+    logicalType: number
+    description: 'Affected area: Extent of affected area.'
+    required: false
+  - name: affected_area_denominator
+    logicalType: number
+    description: Affected area. Denominator of ratio.
+    required: false
+  - name: total_scorad_score_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Total SCORAD score: The total SCORAD score.'
+    required: false
+  - name: total_intensity_grade
+    logicalType: string
+    description: 'Total intensity grade: The total score expressed as a set of grades.'
+    required: false
+    quality:
+    - id: total_intensity_grade_valid_values
+      description: total_intensity_grade is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Mild
+        - Moderate
+        - Severe
+      mustBe: 0
+  quality:
+  - id: affected_area_numerator_set_together
+    description: 'Affected area: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((affected_area_numerator IS NULL AND affected_area_denominator IS NULL)
+      OR (affected_area_numerator IS NOT NULL AND affected_area_denominator IS NOT NULL))
+    mustBe: 0
+  - id: affected_area_numerator_denominator
+    description: 'Affected area: the denominator is not zero.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE affected_area_denominator = 0
+    mustBe: 0
+  - id: scorad_score_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: scorad_score_erythema
+  logicalType: object
+  description: The level of intensity of a symptom.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: scorad_score_id
+    logicalType: string
+    description: The scorad_score row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: scorad_score.id
+  - name: erythema
+    logicalType: integer
+    description: 'Erythema: The level of intensity of a symptom.'
+    required: true
+    quality:
+    - id: erythema_valid_values
+      description: erythema is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+      mustBe: 0
+  - name: erythema_symbol
+    logicalType: string
+    description: Erythema. Coded textual representation of this value in the enumeration, which may be strings made from +
+      symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the values,
+      e.g. 1, 2, 3.
+    required: true
+    quality:
+    - id: erythema_symbol_valid_values
+      description: erythema_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Absent
+        - Mild
+        - Moderate
+        - Severe
+      mustBe: 0
+  quality:
+  - id: erythema_pairs
+    description: 'Erythema: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE erythema IS NOT NULL AND NOT ((erythema = 0 AND erythema_symbol = 'Absent')
+      OR (erythema = 1 AND erythema_symbol = 'Mild') OR (erythema = 2 AND erythema_symbol = 'Moderate') OR (erythema = 3 AND
+      erythema_symbol = 'Severe'))
+    mustBe: 0
+- name: scorad_score_sleep_disturbance
+  logicalType: object
+  description: A subjective observation by an individual about departure from normal function and which may indicate the presence
+    of disease or abnormality. Either self-recorded or recorded on the behalf of a patient by a clinician.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: scorad_score_id
+    logicalType: string
+    description: The scorad_score row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: scorad_score.id
+  - name: symptom_name
+    logicalType: string
+    description: 'Symptom name: The symptom experienced.'
+    required: true
+- name: scorad_score_sleep_disturbance_intensity
+  logicalType: object
+  description: Measures of the intensity of the symptom. Assumed to be current intensity unless otherwise specified but may
+    be used to capture e.g. maximal and  minimal intensity.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: scorad_score_sleep_disturbance_id
+    logicalType: string
+    description: The scorad_score_sleep_disturbance row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: scorad_score_sleep_disturbance.id
+  - name: visual_analogue_score_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Visual Analogue Score: A score from 0 (not present) to 10 (as bad as it could be).'
+    required: false
+  quality:
+  - id: visual_analogue_score_magnitude_range
+    description: 'Visual Analogue Score: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE visual_analogue_score_magnitude < 0 OR visual_analogue_score_magnitude > 10
+    mustBe: 0
+- name: medication_safety_event
+  logicalType: object
+  description: Summary of a patient safety event associated with medication for reporting purposes.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: safety_event_type
+    logicalType: string
+    description: 'Safety event type: The type of event reported.'
+    required: false
+  - name: safety_event_type_code
+    logicalType: string
+    description: Safety event type. The key used by the terminology service to identify a concept or coordination of concepts.
+      This string is most likely parsable inside the terminology service, but nothing can be assumed about its syntax outside
+      that context.
+    required: false
+  - name: safety_event_type_terminology
+    logicalType: string
+    description: Safety event type. Identifier of the distinct terminology from which the code_string (or its elements) was
+      extracted.
+    required: false
+  - name: medra_classification
+    logicalType: string
+    description: 'MEDRA classification: The category of event reported using MedDRA classification.'
+    required: false
+  - name: medra_classification_code
+    logicalType: string
+    description: MEDRA classification. The key used by the terminology service to identify a concept or coordination of concepts.
+      This string is most likely parsable inside the terminology service, but nothing can be assumed about its syntax outside
+      that context.
+    required: false
+  - name: medra_classification_terminology
+    logicalType: string
+    description: MEDRA classification. Identifier of the distinct terminology from which the code_string (or its elements)
+      was extracted.
+    required: false
+  - name: datetime_of_event_onset
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'DateTime of event onset: The date and/or time that the adverse event took place.'
+    required: false
+  - name: description_of_event
+    logicalType: string
+    description: 'Description of event: A narrative description of the medication safety event.'
+    required: false
+  quality:
+  - id: safety_event_type_set_together
+    description: 'Safety event type: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((safety_event_type IS NULL AND safety_event_type_code IS NULL AND safety_event_type_terminology
+      IS NULL) OR (safety_event_type IS NOT NULL AND safety_event_type_code IS NOT NULL AND safety_event_type_terminology
+      IS NOT NULL))
+    mustBe: 0
+  - id: medra_classification_set_together
+    description: 'MEDRA classification: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((medra_classification IS NULL AND medra_classification_code IS NULL AND
+      medra_classification_terminology IS NULL) OR (medra_classification IS NOT NULL AND medra_classification_code IS NOT
+      NULL AND medra_classification_terminology IS NOT NULL))
+    mustBe: 0
+- name: medication_safety_event_medications_involved
+  logicalType: object
+  description: The medicine, vaccine or other therapetic good being ordered, administered to or used by the subject
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_safety_event_id
+    logicalType: string
+    description: The medication_safety_event row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_safety_event.id
+  - name: medications_involved
+    logicalType: string
+    description: 'Medications involved: The medicine, vaccine or other therapetic good being ordered, administered to or used
+      by the subject'
+    required: true
+- name: medication_safety_event_medications_administered
+  logicalType: object
+  description: "Medications administered is used to enter wrongly administered drug for Safety event type \n*at0254\tPacient\
+    \ dobil drugo zdravilo od predpisanega* \tWrong drug administered to a patient"
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_safety_event_id
+    logicalType: string
+    description: The medication_safety_event row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_safety_event.id
+  - name: medications_administered
+    logicalType: string
+    description: "Medications administered: Medications administered is used to enter wrongly administered drug for Safety\
+      \ event type \n*at0254\tPacient dobil drugo zdravilo od predpisanega* \tWrong drug administered to a patient"
+    required: true
+- name: conclusion
+  logicalType: object
+  description: Narrative summary or overview about a patient, specifically from the perspective of a healthcare provider,
+    and with or without associated interpretations.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: synopsis
+    logicalType: string
+    description: 'Synopsis: The summary, assessment, conclusions or evaluation of the clinical findings.'
+    required: true
+  quality:
+  - id: conclusion_once
+    description: The template allows Conclusion once in a composition.
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0

@@ -1,0 +1,943 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: openehr-on-sql:NEWS2 Encounter Parent
+name: NEWS2 Encounter Parent
+version: 0.1.0
+status: draft
+description:
+  purpose: The tables or views of the openEHR template NEWS2 Encounter Parent, compiled by openehr-on-sql 0.1.0.
+schema:
+- name: ehr
+  logicalType: object
+  description: The EHR object is the root object and access point of an EHR for a subject of care.
+  properties:
+  - name: ehr_id
+    logicalType: string
+    description: The unique identifier of this EHR.
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: subject_id
+    logicalType: string
+    description: The subject of this EHR. The external_ref attribute can be used to contain a direct reference to the subject
+      in a demographic or identity service. Alternatively, the association between patients and their records may be done
+      elsewhere for security reasons. Globally unique id of an object, regardless of where it is stored.
+    required: true
+  - name: subject_namespace
+    logicalType: string
+    logicalTypeOptions:
+      pattern: ^[a-zA-Z][a-zA-Z0-9_.:\/&?=+-]*$
+    description: The subject of this EHR. The external_ref attribute can be used to contain a direct reference to the subject
+      in a demographic or identity service. Alternatively, the association between patients and their records may be done
+      elsewhere for security reasons. Namespace to which this identifier belongs in the local system context (and possibly
+      in any other openEHR compliant environment) e.g. terminology , demographic . These names are not yet standardised.
+    required: true
+  quality:
+  - id: ehr_one_per_subject
+    description: One subject of care has one EHR.
+    metric: duplicateValues
+    arguments:
+      properties:
+      - subject_namespace
+      - subject_id
+    mustBe: 0
+- name: composition
+  logicalType: object
+  description: Interaction, contact or care event between a subject of care and healthcare provider(s).
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5). The CDR gives the composition its own uid.
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: ehr_id
+    logicalType: string
+    description: Reference to object to which this version container belongs, e.g. the id of the containing EHR or other relevant
+      owning entity.
+    required: true
+    relationships:
+    - type: foreignKey
+      to: ehr.ehr_id
+  - name: start_time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Start time of the clinical session or other kind of event during which a provider performs a service of any
+      kind for the patient.
+    required: true
+  - name: end_time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Optional end time of the clinical session.
+    required: false
+  - name: composer_name
+    logicalType: string
+    description: The person primarily responsible for the content of the Composition (but not necessarily its committal into
+      the EHR system). This is the identifier which should appear on the screen. It may or may not be the person who entered
+      the data. When it is the patient, the special self instance of PARTY_PROXY will be used. Optional human-readable name
+      (in String form).
+    required: true
+- name: national_early_warning_score_2_news2
+  logicalType: object
+  description: A simple assessment score used to identify clinical deterioration in a patient.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: respiration_rate
+    logicalType: integer
+    description: 'Respiration rate: Category for the respiratory rate measurement.'
+    required: false
+    quality:
+    - id: respiration_rate_valid_values
+      description: respiration_rate is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+      mustBe: 0
+  - name: respiration_rate_symbol
+    logicalType: string
+    description: Respiration rate. Coded textual representation of this value in the enumeration, which may be strings made
+      from + symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the
+      values, e.g. 1, 2, 3.
+    required: false
+    quality:
+    - id: respiration_rate_symbol_valid_values
+      description: respiration_rate_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - ≤8
+        - 9-11
+        - 12-20
+        - 21-24
+        - ≥25
+      mustBe: 0
+  - name: spo2_scale_1
+    logicalType: integer
+    description: 'SpO₂ Scale 1: Category for the oxygen saturation measurement.'
+    required: false
+    quality:
+    - id: spo2_scale_1_valid_values
+      description: spo2_scale_1 is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+      mustBe: 0
+  - name: spo2_scale_1_symbol
+    logicalType: string
+    description: SpO₂ Scale 1. Coded textual representation of this value in the enumeration, which may be strings made from
+      + symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the values,
+      e.g. 1, 2, 3.
+    required: false
+    quality:
+    - id: spo2_scale_1_symbol_valid_values
+      description: spo2_scale_1_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - ≤91
+        - 92-93
+        - 94-95
+        - ≥96
+      mustBe: 0
+  - name: spo2_scale_2
+    logicalType: integer
+    description: 'SpO₂ Scale 2: Category for the oxygen saturation measurement in patients with a target oxygen saturation
+      range of 88–92%.'
+    required: false
+    quality:
+    - id: spo2_scale_2_valid_values
+      description: spo2_scale_2 is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+      mustBe: 0
+  - name: spo2_scale_2_symbol
+    logicalType: string
+    description: SpO₂ Scale 2. Coded textual representation of this value in the enumeration, which may be strings made from
+      + symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the values,
+      e.g. 1, 2, 3.
+    required: false
+    quality:
+    - id: spo2_scale_2_symbol_valid_values
+      description: spo2_scale_2_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - ≤83
+        - 84-85
+        - 86-87
+        - 88-92 or ≥93 on air
+        - 93-94 on oxygen
+        - 95-96 on oxygen
+        - ≥97 on oxygen
+      mustBe: 0
+  - name: air_or_oxygen
+    logicalType: integer
+    description: 'Air or oxygen?: Is the patient receiving supplemental oxygen?'
+    required: false
+    quality:
+    - id: air_or_oxygen_valid_values
+      description: air_or_oxygen is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 2
+      mustBe: 0
+  - name: air_or_oxygen_symbol
+    logicalType: string
+    description: Air or oxygen?. Coded textual representation of this value in the enumeration, which may be strings made
+      from + symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the
+      values, e.g. 1, 2, 3.
+    required: false
+    quality:
+    - id: air_or_oxygen_symbol_valid_values
+      description: air_or_oxygen_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Air
+        - Oxygen
+      mustBe: 0
+  - name: systolic_blood_pressure
+    logicalType: integer
+    description: 'Systolic blood pressure: Category for the systolic blood pressure measurement.'
+    required: false
+    quality:
+    - id: systolic_blood_pressure_valid_values
+      description: systolic_blood_pressure is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+      mustBe: 0
+  - name: systolic_blood_pressure_symbol
+    logicalType: string
+    description: Systolic blood pressure. Coded textual representation of this value in the enumeration, which may be strings
+      made from + symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as
+      the values, e.g. 1, 2, 3.
+    required: false
+    quality:
+    - id: systolic_blood_pressure_symbol_valid_values
+      description: systolic_blood_pressure_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - ≤90
+        - 91-100
+        - 101-110
+        - 111-219
+        - ≥220
+      mustBe: 0
+  - name: pulse
+    logicalType: integer
+    description: 'Pulse: Category for the pulse measurement.'
+    required: false
+    quality:
+    - id: pulse_valid_values
+      description: pulse is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+      mustBe: 0
+  - name: pulse_symbol
+    logicalType: string
+    description: Pulse. Coded textual representation of this value in the enumeration, which may be strings made from + symbols,
+      or other enumerations of terms such as mild, moderate, severe, or even the same number series as the values, e.g. 1,
+      2, 3.
+    required: false
+    quality:
+    - id: pulse_symbol_valid_values
+      description: pulse_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - ≤40
+        - 41-50
+        - 51-90
+        - 91-110
+        - 111-130
+        - ≥131
+      mustBe: 0
+  - name: consciousness
+    logicalType: integer
+    description: 'Consciousness: Category for the observed conscious state, using the ACVPU scale.'
+    required: false
+    quality:
+    - id: consciousness_valid_values
+      description: consciousness is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 3
+      mustBe: 0
+  - name: consciousness_symbol
+    logicalType: string
+    description: Consciousness. Coded textual representation of this value in the enumeration, which may be strings made from
+      + symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the values,
+      e.g. 1, 2, 3.
+    required: false
+    quality:
+    - id: consciousness_symbol_valid_values
+      description: consciousness_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Alert
+        - C, V, P or U
+      mustBe: 0
+  - name: temperature
+    logicalType: integer
+    description: 'Temperature: Range category for the body temperature measurement.'
+    required: false
+    quality:
+    - id: temperature_valid_values
+      description: temperature is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+      mustBe: 0
+  - name: temperature_symbol
+    logicalType: string
+    description: Temperature. Coded textual representation of this value in the enumeration, which may be strings made from
+      + symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the values,
+      e.g. 1, 2, 3.
+    required: false
+    quality:
+    - id: temperature_symbol_valid_values
+      description: temperature_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - ≤35.0
+        - 35.1-36.0
+        - 36.1-38.0
+        - 38.1-39.0
+        - ≥39.1
+      mustBe: 0
+  - name: total_score_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Total score: The sum of points assigned for each of the component variables.'
+    required: false
+  - name: clinical_risk_category
+    logicalType: string
+    description: 'Clinical risk category: Overall category representing the urgency and scale of the clinical response required
+      in response to the physiological variables.'
+    required: false
+    quality:
+    - id: clinical_risk_category_valid_values
+      description: clinical_risk_category is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Low
+        - Low-medium
+        - Medium
+        - High
+      mustBe: 0
+  quality:
+  - id: respiration_rate_set_together
+    description: 'Respiration rate: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((respiration_rate IS NULL AND respiration_rate_symbol IS NULL) OR (respiration_rate
+      IS NOT NULL AND respiration_rate_symbol IS NOT NULL))
+    mustBe: 0
+  - id: respiration_rate_pairs
+    description: 'Respiration rate: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE respiration_rate IS NOT NULL AND NOT ((respiration_rate = 3 AND respiration_rate_symbol
+      = '≤8') OR (respiration_rate = 1 AND respiration_rate_symbol = '9-11') OR (respiration_rate = 0 AND respiration_rate_symbol
+      = '12-20') OR (respiration_rate = 2 AND respiration_rate_symbol = '21-24') OR (respiration_rate = 3 AND respiration_rate_symbol
+      = '≥25'))
+    mustBe: 0
+  - id: spo2_scale_1_set_together
+    description: 'SpO₂ Scale 1: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((spo2_scale_1 IS NULL AND spo2_scale_1_symbol IS NULL) OR (spo2_scale_1
+      IS NOT NULL AND spo2_scale_1_symbol IS NOT NULL))
+    mustBe: 0
+  - id: spo2_scale_1_pairs
+    description: 'SpO₂ Scale 1: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE spo2_scale_1 IS NOT NULL AND NOT ((spo2_scale_1 = 3 AND spo2_scale_1_symbol
+      = '≤91') OR (spo2_scale_1 = 2 AND spo2_scale_1_symbol = '92-93') OR (spo2_scale_1 = 1 AND spo2_scale_1_symbol = '94-95')
+      OR (spo2_scale_1 = 0 AND spo2_scale_1_symbol = '≥96'))
+    mustBe: 0
+  - id: spo2_scale_2_set_together
+    description: 'SpO₂ Scale 2: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((spo2_scale_2 IS NULL AND spo2_scale_2_symbol IS NULL) OR (spo2_scale_2
+      IS NOT NULL AND spo2_scale_2_symbol IS NOT NULL))
+    mustBe: 0
+  - id: spo2_scale_2_pairs
+    description: 'SpO₂ Scale 2: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE spo2_scale_2 IS NOT NULL AND NOT ((spo2_scale_2 = 3 AND spo2_scale_2_symbol
+      = '≤83') OR (spo2_scale_2 = 2 AND spo2_scale_2_symbol = '84-85') OR (spo2_scale_2 = 1 AND spo2_scale_2_symbol = '86-87')
+      OR (spo2_scale_2 = 0 AND spo2_scale_2_symbol = '88-92 or ≥93 on air') OR (spo2_scale_2 = 1 AND spo2_scale_2_symbol =
+      '93-94 on oxygen') OR (spo2_scale_2 = 2 AND spo2_scale_2_symbol = '95-96 on oxygen') OR (spo2_scale_2 = 3 AND spo2_scale_2_symbol
+      = '≥97 on oxygen'))
+    mustBe: 0
+  - id: air_or_oxygen_set_together
+    description: 'Air or oxygen?: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((air_or_oxygen IS NULL AND air_or_oxygen_symbol IS NULL) OR (air_or_oxygen
+      IS NOT NULL AND air_or_oxygen_symbol IS NOT NULL))
+    mustBe: 0
+  - id: air_or_oxygen_pairs
+    description: 'Air or oxygen?: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE air_or_oxygen IS NOT NULL AND NOT ((air_or_oxygen = 0 AND air_or_oxygen_symbol
+      = 'Air') OR (air_or_oxygen = 2 AND air_or_oxygen_symbol = 'Oxygen'))
+    mustBe: 0
+  - id: systolic_blood_pressure_set_together
+    description: 'Systolic blood pressure: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((systolic_blood_pressure IS NULL AND systolic_blood_pressure_symbol IS
+      NULL) OR (systolic_blood_pressure IS NOT NULL AND systolic_blood_pressure_symbol IS NOT NULL))
+    mustBe: 0
+  - id: systolic_blood_pressure_pairs
+    description: 'Systolic blood pressure: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE systolic_blood_pressure IS NOT NULL AND NOT ((systolic_blood_pressure = 3 AND
+      systolic_blood_pressure_symbol = '≤90') OR (systolic_blood_pressure = 2 AND systolic_blood_pressure_symbol = '91-100')
+      OR (systolic_blood_pressure = 1 AND systolic_blood_pressure_symbol = '101-110') OR (systolic_blood_pressure = 0 AND
+      systolic_blood_pressure_symbol = '111-219') OR (systolic_blood_pressure = 3 AND systolic_blood_pressure_symbol = '≥220'))
+    mustBe: 0
+  - id: pulse_set_together
+    description: 'Pulse: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((pulse IS NULL AND pulse_symbol IS NULL) OR (pulse IS NOT NULL AND pulse_symbol
+      IS NOT NULL))
+    mustBe: 0
+  - id: pulse_pairs
+    description: 'Pulse: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE pulse IS NOT NULL AND NOT ((pulse = 3 AND pulse_symbol = '≤40') OR (pulse =
+      1 AND pulse_symbol = '41-50') OR (pulse = 0 AND pulse_symbol = '51-90') OR (pulse = 1 AND pulse_symbol = '91-110') OR
+      (pulse = 2 AND pulse_symbol = '111-130') OR (pulse = 3 AND pulse_symbol = '≥131'))
+    mustBe: 0
+  - id: consciousness_set_together
+    description: 'Consciousness: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((consciousness IS NULL AND consciousness_symbol IS NULL) OR (consciousness
+      IS NOT NULL AND consciousness_symbol IS NOT NULL))
+    mustBe: 0
+  - id: consciousness_pairs
+    description: 'Consciousness: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE consciousness IS NOT NULL AND NOT ((consciousness = 0 AND consciousness_symbol
+      = 'Alert') OR (consciousness = 3 AND consciousness_symbol = 'C, V, P or U'))
+    mustBe: 0
+  - id: temperature_set_together
+    description: 'Temperature: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((temperature IS NULL AND temperature_symbol IS NULL) OR (temperature IS
+      NOT NULL AND temperature_symbol IS NOT NULL))
+    mustBe: 0
+  - id: temperature_pairs
+    description: 'Temperature: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE temperature IS NOT NULL AND NOT ((temperature = 3 AND temperature_symbol =
+      '≤35.0') OR (temperature = 1 AND temperature_symbol = '35.1-36.0') OR (temperature = 0 AND temperature_symbol = '36.1-38.0')
+      OR (temperature = 1 AND temperature_symbol = '38.1-39.0') OR (temperature = 2 AND temperature_symbol = '≥39.1'))
+    mustBe: 0
+  - id: total_score_magnitude_range
+    description: 'Total score: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE total_score_magnitude < 0 OR total_score_magnitude > 20
+    mustBe: 0
+  - id: national_early_warning_score_2_news2_events
+    description: An observation has at most 1 event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: acvpu_scale
+  logicalType: object
+  description: Simple scale used as part of an assessment to measure and record an individual's level of consciousness.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: acvpu
+    logicalType: string
+    description: 'ACVPU: The assessment of the patient''s level of consciousness.'
+    required: true
+    quality:
+    - id: acvpu_valid_values
+      description: acvpu is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Alert
+        - Confusion
+        - Voice
+        - Pain
+        - Unresponsive
+      mustBe: 0
+- name: blood_pressure
+  logicalType: object
+  description: The local measurement of arterial blood pressure which is a surrogate for arterial pressure in the systemic
+    circulation.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: event_type
+    logicalType: string
+    description: Which event of the template the row holds, by its name (openEHR on SQL, section 9.9). Empty means Any event.
+    required: false
+    quality:
+    - id: event_type_valid_values
+      description: event_type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Any event
+        - 24 hour average
+      mustBe: 0
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: systolic
+    logicalType: number
+    description: 'Systolic, in mm[Hg]: Peak systemic arterial blood pressure  - measured in systolic or contraction phase
+      of the heart cycle.'
+    required: false
+  - name: diastolic
+    logicalType: number
+    description: 'Diastolic, in mm[Hg]: Minimum systemic arterial blood pressure - measured in the diastolic or relaxation
+      phase of the heart cycle.'
+    required: false
+  - name: position
+    logicalType: string
+    description: 'Position: The position of the individual at the time of measurement.'
+    required: false
+    quality:
+    - id: position_valid_values
+      description: position is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Standing
+        - Sitting
+        - Reclining
+        - Lying
+        - Lying with tilt to left
+      mustBe: 0
+  - name: location_of_measurement
+    logicalType: string
+    description: 'Location of measurement: Simple body site where blood pressure was measured.'
+    required: false
+  quality:
+  - id: systolic_range
+    description: 'Systolic: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (systolic < 0.0 OR systolic >= 1000.0)
+    mustBe: 0
+  - id: diastolic_range
+    description: 'Diastolic: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (diastolic < 0.0 OR diastolic >= 1000.0)
+    mustBe: 0
+  - id: blood_pressure_one_protocol
+    description: The rows of one Blood pressure have the same protocol.
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(DISTINCT location_of_measurement)
+      > 1) AS x
+    mustBe: 0
+  - id: blood_pressure_24_hour_average_occurrences
+    description: An observation has at most 1 24 hour average event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} WHERE event_type = '24 hour average' GROUP BY composition_id
+      HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: body_temperature
+  logicalType: object
+  description: A measurement of the body temperature, which is a surrogate for the core body temperature of the individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: temperature_magnitude
+    logicalType: number
+    description: 'Temperature: The measured temperature.'
+    required: true
+  - name: temperature_units
+    logicalType: string
+    description: Temperature. Quantity units, expressed as a code or syntax string from either UCUM (the default) or the units
+      system specified in units_system, when set.
+    required: true
+    quality:
+    - id: temperature_units_valid_values
+      description: temperature_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Cel
+        - '[degF]'
+      mustBe: 0
+  quality:
+  - id: temperature_magnitude_range
+    description: 'Temperature: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (temperature_units = 'Cel' AND (temperature_magnitude < 0.0 OR temperature_magnitude
+      >= 100.0)) OR (temperature_units = '[degF]' AND (temperature_magnitude < 30.0 OR temperature_magnitude >= 200.0))
+    mustBe: 0
+- name: pulse_heart_beat
+  logicalType: object
+  description: The rate and associated attributes for a pulse or heart beat.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: event_type
+    logicalType: string
+    description: Which event of the template the row holds, by its name (openEHR on SQL, section 9.9). Empty means Any event.
+    required: false
+    quality:
+    - id: event_type_valid_values
+      description: event_type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Any event
+        - Maximum
+      mustBe: 0
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: width
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+    description: Duration of the time interval during which the values recorded under data are true and, if set, the values
+      recorded under state are true. Void if an instantaneous event.
+    required: false
+  - name: rate
+    logicalType: number
+    description: 'Rate, in /min: The rate of the pulse or heart beat, measured in beats per minute.'
+    required: false
+  quality:
+  - id: rate_range
+    description: 'Rate: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (rate < 0.0 OR rate >= 1000.0)
+    mustBe: 0
+  - id: pulse_heart_beat_width
+    description: width is set on the rows of Maximum, and on no other rows.
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (event_type = 'Maximum' AND width IS NULL) OR ((event_type IS NULL OR event_type
+      = 'Any event') AND width IS NOT NULL)
+    mustBe: 0
+  - id: pulse_heart_beat_maximum_occurrences
+    description: An observation has at most 1 Maximum event(s).
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} WHERE event_type = 'Maximum' GROUP BY composition_id
+      HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: respiration
+  logicalType: object
+  description: The characteristics of spontaneous breathing by an individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: rate
+    logicalType: number
+    description: 'Rate, in /min: The frequency of spontaneous breathing.'
+    required: false
+  quality:
+  - id: rate_range
+    description: 'Rate: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (rate < 0.0 OR rate > 200.0)
+    mustBe: 0
+- name: pulse_oximetry
+  logicalType: object
+  description: Blood oxygen and related measurements, measured by pulse oximetry or pulse CO-oximetry.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: spo2_numerator
+    logicalType: number
+    description: 'SpO₂: The saturation of oxygen in the peripheral blood, measured via pulse oximetry.'
+    required: false
+  - name: spo2_denominator
+    logicalType: number
+    description: SpO₂. Denominator of ratio.
+    required: false
+  quality:
+  - id: spo2_numerator_set_together
+    description: 'SpO₂: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((spo2_numerator IS NULL AND spo2_denominator IS NULL) OR (spo2_numerator
+      IS NOT NULL AND spo2_denominator IS NOT NULL))
+    mustBe: 0
+  - id: spo2_numerator_denominator
+    description: 'SpO₂: the denominator is not zero.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE spo2_denominator = 0
+    mustBe: 0
+- name: pulse_oximetry_inspired_oxygen
+  logicalType: object
+  description: The amount of oxygen being delivered, or to be delivered, to the patient given as a fraction, percentage or
+    indirectly as a flow rate.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: pulse_oximetry_id
+    logicalType: string
+    description: The pulse_oximetry row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: pulse_oximetry.id
+  - name: flow_rate_magnitude
+    logicalType: number
+    description: 'Flow rate: Oxygen flow rate given to an individual.'
+    required: false
+  - name: flow_rate_units
+    logicalType: string
+    description: Flow rate. Quantity units, expressed as a code or syntax string from either UCUM (the default) or the units
+      system specified in units_system, when set.
+    required: false
+    quality:
+    - id: flow_rate_units_valid_values
+      description: flow_rate_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - ml/min
+        - l/min
+      mustBe: 0
+  - name: fio2_numerator
+    logicalType: number
+    description: 'FiO₂: Fraction of oxygen in inspired air.'
+    required: false
+  - name: fio2_denominator
+    logicalType: number
+    description: FiO₂. Denominator of ratio.
+    required: false
+  - name: percent_o2_numerator
+    logicalType: number
+    description: 'Percent O₂: Percentage of oxygen in inspired air.'
+    required: false
+  - name: percent_o2_denominator
+    logicalType: number
+    description: Percent O₂. Denominator of ratio.
+    required: false
+  - name: on_air
+    logicalType: boolean
+    description: 'On air: The patient is receiving air, equivalent to 21% O₂ or 0.21 FiO₂ and an oxygen flow rate of 0 litres
+      per minute.'
+    required: false
+  quality:
+  - id: flow_rate_magnitude_set_together
+    description: 'Flow rate: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((flow_rate_magnitude IS NULL AND flow_rate_units IS NULL) OR (flow_rate_magnitude
+      IS NOT NULL AND flow_rate_units IS NOT NULL))
+    mustBe: 0
+  - id: flow_rate_magnitude_range
+    description: 'Flow rate: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (flow_rate_units = 'ml/min' AND (flow_rate_magnitude < 0.0 OR flow_rate_magnitude
+      > 50000.0)) OR (flow_rate_units = 'l/min' AND (flow_rate_magnitude < 0.0 OR flow_rate_magnitude > 50.0))
+    mustBe: 0
+  - id: fio2_numerator_set_together
+    description: 'FiO₂: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((fio2_numerator IS NULL AND fio2_denominator IS NULL) OR (fio2_numerator
+      IS NOT NULL AND fio2_denominator IS NOT NULL))
+    mustBe: 0
+  - id: fio2_numerator_denominator
+    description: 'FiO₂: the denominator is not zero.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE fio2_denominator = 0
+    mustBe: 0
+  - id: percent_o2_numerator_set_together
+    description: 'Percent O₂: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((percent_o2_numerator IS NULL AND percent_o2_denominator IS NULL) OR (percent_o2_numerator
+      IS NOT NULL AND percent_o2_denominator IS NOT NULL))
+    mustBe: 0
+  - id: percent_o2_numerator_denominator
+    description: 'Percent O₂: the denominator is not zero.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE percent_o2_denominator = 0
+    mustBe: 0
+- name: pulse_oximetry_inspired_oxygen_method_of_oxygen_delivery
+  logicalType: object
+  description: The method used to deliver the oxygen.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: pulse_oximetry_inspired_oxygen_id
+    logicalType: string
+    description: The pulse_oximetry_inspired_oxygen row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: pulse_oximetry_inspired_oxygen.id
+  - name: method_of_oxygen_delivery
+    logicalType: string
+    description: 'Method of oxygen delivery: The method used to deliver the oxygen.'
+    required: true

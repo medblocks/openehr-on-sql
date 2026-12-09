@@ -2,7 +2,7 @@
 #
 # Appendix A of specification.md is generated from this file and from the
 # BMM files of the Reference Model (RM 1.1.0, BASE 1.2.0) in sources/openehr-bmm/.
-# Run: node scripts/rm-appendix.ts
+# Run: uv run scripts/rm_appendix.py
 #
 # One entry for each class, in the order of the appendix. An attribute that a class
 # does not list takes the decision of the nearest ancestor that lists it. Every
@@ -20,8 +20,8 @@ classes:
   Terminology_code:
     section: Foundation types
     attributes:
-      terminology_id: { treatment: stored, columns: "<x>_terminology_id", reason: "The terminology that the code comes from." }
-      code_string: { treatment: stored, columns: "<x>_code_string", reason: "The code." }
+      terminology_id: { treatment: stored, columns: "<x>_terminology", reason: "The terminology that the code comes from." }
+      code_string: { treatment: stored, columns: "<x>_code", reason: "The code." }
       terminology_version: { treatment: left out, reason: "The template names the terminology. A version per value is rarely known by a producer." }
       uri: { treatment: left out, reason: "The URI is derived from the terminology and the code." }
 
@@ -84,7 +84,7 @@ classes:
   DV_STATE:
     section: Data types
     attributes:
-      value: { treatment: flattened, columns: "<x>, <x>_code_string, <x>_terminology_id", reason: "A coded text. The attribute value adds no name part." }
+      value: { treatment: flattened, columns: "<x>, <x>_code, <x>_terminology", reason: "A coded text. The attribute value adds no name part." }
       is_terminal: { treatment: stored, columns: "<x>_is_terminal", reason: "Whether the state is terminal." }
 
   DV_IDENTIFIER:
@@ -108,13 +108,13 @@ classes:
   DV_CODED_TEXT:
     section: Data types
     attributes:
-      defining_code: { treatment: "flattened, no prefix", columns: "<x>_code_string, <x>_terminology_id", reason: "The code merges into the coded text without a prefix, so the group is <x>, <x>_code_string and <x>_terminology_id." }
+      defining_code: { treatment: "flattened, no prefix", columns: "<x>_code, <x>_terminology", reason: "The code merges into the coded text without a prefix, so the group is <x>, <x>_code and <x>_terminology. When the template binds local codes, the code and the terminology come from the template and <x> holds the text of the code (section 12.1)." }
 
   CODE_PHRASE:
     section: Data types
     attributes:
-      terminology_id: { treatment: flattened, columns: "<x>_terminology_id", reason: "A TERMINOLOGY_ID is one string." }
-      code_string: { treatment: stored, columns: "<x>_code_string", reason: "The code." }
+      terminology_id: { treatment: flattened, columns: "<x>_terminology", reason: "A TERMINOLOGY_ID is one string, named terminology as in the FLAT format (section 9.2). For a code of a FHIR value set, it is the URI of the code system (section 12.4)." }
+      code_string: { treatment: stored, columns: "<x>_code", reason: "The code." }
       preferred_term: { treatment: left out, reason: "The text of the coded text carries the term." }
 
   TERM_MAPPING:
@@ -161,7 +161,7 @@ classes:
     section: Data types
     attributes:
       magnitude: { treatment: stored, columns: "<x>_magnitude", reason: "The number." }
-      units: { treatment: stored, columns: "<x>_units", reason: "The units, in UCUM." }
+      units: { treatment: stored, columns: "<x>_units", reason: "The units, in UCUM. When the template allows one unit, it comes from the template, and the magnitude is the column <x> (section 12.1)." }
       precision: { treatment: from the template, reason: "The template's constraint. A producer does not repeat it on every row." }
       units_system: { treatment: left out, reason: "Units are UCUM." }
       units_display_name: { treatment: left out, reason: "Display text." }
@@ -189,13 +189,13 @@ classes:
     section: Data types
     attributes:
       value: { treatment: stored, columns: "<x>", reason: "The ordinal number. The attribute value adds no name part." }
-      symbol: { treatment: flattened, columns: "<x>_symbol, <x>_symbol_code_string, <x>_symbol_terminology_id", reason: "The coded text of the ordinal." }
+      symbol: { treatment: flattened, columns: "<x>_symbol, <x>_code, <x>_terminology", reason: "The coded text of the ordinal. When its codes are local, <x>_symbol holds the text and the code comes from the template (section 12.1)." }
 
   DV_SCALE:
     section: Data types
     attributes:
       value: { treatment: stored, columns: "<x>", reason: "The scale value." }
-      symbol: { treatment: flattened, columns: "<x>_symbol, <x>_symbol_code_string, <x>_symbol_terminology_id", reason: "The coded text of the scale value." }
+      symbol: { treatment: flattened, columns: "<x>_symbol, <x>_code, <x>_terminology", reason: "The coded text of the scale value. When its codes are local, <x>_symbol holds the text and the code comes from the template (section 12.1)." }
 
   DV_TEMPORAL:
     section: Data types
@@ -232,7 +232,7 @@ classes:
     section: Data types
     attributes:
       uri: { treatment: flattened, columns: "<x>_uri", reason: "Where the content is. A DV_URI is one string." }
-      media_type: { treatment: flattened, columns: "<x>_media_type_code_string", reason: "The media type. The terminology is always IANA_media-types, so it has no column." }
+      media_type: { treatment: flattened, columns: "<x>_media_type", reason: "The media type. The terminology is always IANA_media-types, so it has no column." }
       size: { treatment: stored, columns: "<x>_size", reason: "The size in bytes." }
       alternate_text: { treatment: stored, columns: "<x>_alternate_text", reason: "The text to show in place of the content." }
       data: { treatment: left out, reason: "Binary content in a row does not fit the usual tools. The content is referred to by its URI." }
@@ -382,7 +382,7 @@ classes:
       other_details: { treatment: left out, reason: "Archetyped by an EHR_STATUS archetype, which is not part of the composition template." }
       name: { treatment: constant, reason: "EHR status" }
       archetype_node_id: { treatment: constant, reason: "openEHR-EHR-EHR_STATUS.generic.v1" }
-      archetype_details: { treatment: left out, reason: "The EHR_STATUS archetype is not part of the template." }
+      archetype_details: { treatment: constant, reason: "archetype_id openEHR-EHR-EHR_STATUS.generic.v1 and rm_version 1.1.0. An EHR_STATUS is an archetype root, and the RM requires archetype_details on every archetype root (LOCATABLE invariant Archetyped_valid)." }
 
   VERSIONED_COMPOSITION:
     section: EHR
@@ -411,3 +411,36 @@ classes:
       location: { treatment: left out, reason: "Free text that templates rarely constrain." }
       health_care_facility: { treatment: left out, reason: "A PARTY_IDENTIFIED with a list of identifiers." }
       participations: { treatment: left out, reason: "A list of parties would need its own table." }
+
+  # --- Entries -----------------------------------------------------------------
+
+  ENTRY:
+    section: Entries
+    attributes:
+      language: { treatment: export setting, reason: "The language of the composition (COMPOSITION.language)." }
+      encoding: { treatment: constant, reason: "UTF-8 (IANA_character-sets)." }
+      subject: { treatment: constant, reason: "PARTY_SELF: the subject of the EHR. A contract records data about its subject only." }
+      provider: { treatment: left out, reason: "A party that templates rarely constrain." }
+      other_participations: { treatment: left out, reason: "Participations are left out (EVENT_CONTEXT)." }
+      workflow_id: { treatment: left out, reason: "A reference into a workflow engine, which a contract does not hold." }
+
+  CARE_ENTRY:
+    section: Entries
+    attributes:
+      protocol: { treatment: flattened, columns: "the columns of its elements", reason: "The elements that the template defines merge into the entry's row (section 9.2)." }
+      guideline_id: { treatment: left out, reason: "A reference to a guideline, which a template does not constrain." }
+
+  INSTRUCTION:
+    section: Entries
+    attributes:
+      narrative: { treatment: from the template, reason: "The name of the instruction in the template. The RM requires a narrative, but what the instruction says is in the elements of its activity, which are columns; a narrative column would repeat them (section 9.11)." }
+      expiry_time: { treatment: left out, reason: "A time for workflow, not part of what the modeller defines (section 9.11)." }
+      wf_definition: { treatment: left out, reason: "An expression for a workflow engine." }
+      activities: { treatment: "flattened, no prefix", columns: "the columns of the activity's description", reason: "At most one activity in each instruction, which merges into the instruction's row (section 9.11)." }
+
+  ACTIVITY:
+    section: Entries
+    attributes:
+      description: { treatment: "flattened, no prefix", columns: "the columns of its elements", reason: "The elements that the template defines merge into the instruction's row (section 9.11)." }
+      timing: { treatment: left out, reason: "A parsable string for machines. When an archetype models timing, it does so with elements, such as CLUSTER.timing_daily, which are columns (section 9.11)." }
+      action_archetype_id: { treatment: from the template, reason: "The template's pattern; else /.*/, any ACTION." }

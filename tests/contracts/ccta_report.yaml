@@ -1,0 +1,4797 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: openehr-on-sql:CCTA report
+name: CCTA report
+version: 0.1.0
+status: draft
+description:
+  purpose: The tables or views of the openEHR template CCTA report, compiled by openehr-on-sql 0.1.0.
+schema:
+- name: ehr
+  logicalType: object
+  description: The EHR object is the root object and access point of an EHR for a subject of care.
+  properties:
+  - name: ehr_id
+    logicalType: string
+    description: The unique identifier of this EHR.
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: subject_id
+    logicalType: string
+    description: The subject of this EHR. The external_ref attribute can be used to contain a direct reference to the subject
+      in a demographic or identity service. Alternatively, the association between patients and their records may be done
+      elsewhere for security reasons. Globally unique id of an object, regardless of where it is stored.
+    required: true
+  - name: subject_namespace
+    logicalType: string
+    logicalTypeOptions:
+      pattern: ^[a-zA-Z][a-zA-Z0-9_.:\/&?=+-]*$
+    description: The subject of this EHR. The external_ref attribute can be used to contain a direct reference to the subject
+      in a demographic or identity service. Alternatively, the association between patients and their records may be done
+      elsewhere for security reasons. Namespace to which this identifier belongs in the local system context (and possibly
+      in any other openEHR compliant environment) e.g. terminology , demographic . These names are not yet standardised.
+    required: true
+  quality:
+  - id: ehr_one_per_subject
+    description: One subject of care has one EHR.
+    metric: duplicateValues
+    arguments:
+      properties:
+      - subject_namespace
+      - subject_id
+    mustBe: 0
+- name: composition
+  logicalType: object
+  description: Document to communicate information to others, commonly in response to a request from another party.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5). The CDR gives the composition its own uid.
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: ehr_id
+    logicalType: string
+    description: Reference to object to which this version container belongs, e.g. the id of the containing EHR or other relevant
+      owning entity.
+    required: true
+    relationships:
+    - type: foreignKey
+      to: ehr.ehr_id
+  - name: start_time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Start time of the clinical session or other kind of event during which a provider performs a service of any
+      kind for the patient.
+    required: true
+  - name: end_time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Optional end time of the clinical session.
+    required: false
+  - name: composer_name
+    logicalType: string
+    description: The person primarily responsible for the content of the Composition (but not necessarily its committal into
+      the EHR system). This is the identifier which should appear on the screen. It may or may not be the person who entered
+      the data. When it is the patient, the special self instance of PARTY_PROXY will be used. Optional human-readable name
+      (in String form).
+    required: true
+  - name: other_context_report_id
+    logicalType: string
+    description: 'Report ID: Identification information about the report.'
+    required: false
+  - name: other_context_status
+    logicalType: string
+    description: 'Status: The status of the entire report. Note: This is not the status of any of the report components.'
+    required: false
+- name: composition_organisation
+  logicalType: object
+  description: A company, an institution, or an association that needs to be represented within the health record.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: name_line
+    logicalType: string
+    description: 'Name line: The name by which an organisation is known.'
+    required: true
+- name: composition_organisation_identifier
+  logicalType: object
+  description: Identifier associated with the identified organisation.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_organisation_id
+    logicalType: string
+    description: The composition_organisation row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition_organisation.id
+  - name: identifier_id
+    logicalType: string
+    description: 'Identifier: Identifier associated with the identified organisation.'
+    required: true
+  - name: identifier_issuer
+    logicalType: string
+    description: Identifier. Optional authority which issues the kind of id used in the id field of this object.
+    required: false
+  - name: identifier_assigner
+    logicalType: string
+    description: Identifier. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: identifier_type
+    logicalType: string
+    description: Identifier. Optional identifier type, such as prescription , or Social Security Number . One day a controlled
+      vocabulary might be possible for this.
+    required: false
+  quality:
+  - id: identifier_id_id
+    description: 'Identifier: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE identifier_id IS NULL AND (identifier_issuer IS NOT NULL OR identifier_assigner
+      IS NOT NULL OR identifier_type IS NOT NULL)
+    mustBe: 0
+- name: composition_organisation_role
+  logicalType: object
+  description: The role or capacity in which the organisation contributes to the health or social care of the subject of care.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_organisation_id
+    logicalType: string
+    description: The composition_organisation row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition_organisation.id
+  - name: role
+    logicalType: string
+    description: 'Role: The role or capacity in which the organisation contributes to the health or social care of the subject
+      of care.'
+    required: true
+- name: composition_organisation_electronic_communication
+  logicalType: object
+  description: Details about a specific type of electronic communication for the organisation.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_organisation_id
+    logicalType: string
+    description: The composition_organisation row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition_organisation.id
+  - name: medium
+    logicalType: string
+    description: 'Medium: The type of electronic communication or channel.'
+    required: false
+  - name: value_text
+    logicalType: string
+    description: 'Value: The unique combination of alphanumeric characters, meaningful for the identified medium, for contacting
+      the organisation.'
+    required: false
+  - name: value_uri
+    logicalType: string
+    logicalTypeOptions:
+      format: uri
+    description: 'Value: The unique combination of alphanumeric characters, meaningful for the identified medium, for contacting
+      the organisation.'
+    required: false
+  quality:
+  - id: value_one_type
+    description: 'Value: exactly one of its types has a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN value_text IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN value_uri IS
+      NOT NULL THEN 1 ELSE 0 END) <> 1
+    mustBe: 0
+- name: composition_person
+  logicalType: object
+  description: A person who needs to be represented within the health record.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: name_line
+    logicalType: string
+    description: 'Name line: The name by which an individual is known as free text or a text composite of one or more structured
+      name components.'
+    required: false
+- name: composition_person_identifier
+  logicalType: object
+  description: Identifier associated with the identified person.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_person_id
+    logicalType: string
+    description: The composition_person row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition_person.id
+  - name: identifier_id
+    logicalType: string
+    description: 'Identifier: Identifier associated with the identified person.'
+    required: true
+  - name: identifier_issuer
+    logicalType: string
+    description: Identifier. Optional authority which issues the kind of id used in the id field of this object.
+    required: false
+  - name: identifier_assigner
+    logicalType: string
+    description: Identifier. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: identifier_type
+    logicalType: string
+    description: Identifier. Optional identifier type, such as prescription , or Social Security Number . One day a controlled
+      vocabulary might be possible for this.
+    required: false
+  quality:
+  - id: identifier_id_id
+    description: 'Identifier: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE identifier_id IS NULL AND (identifier_issuer IS NOT NULL OR identifier_assigner
+      IS NOT NULL OR identifier_type IS NOT NULL)
+    mustBe: 0
+- name: composition_person_role
+  logicalType: object
+  description: The role or capacity in which the identified person contributes to the health or social care of the subject
+    of care.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_person_id
+    logicalType: string
+    description: The composition_person row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition_person.id
+  - name: role
+    logicalType: string
+    description: 'Role: The role or capacity in which the identified person contributes to the health or social care of the
+      subject of care.'
+    required: true
+- name: composition_person_electronic_communication
+  logicalType: object
+  description: Details about a specific type of electronic communication for the person.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_person_id
+    logicalType: string
+    description: The composition_person row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition_person.id
+  - name: medium
+    logicalType: string
+    description: 'Medium: The type of electronic communication or channel.'
+    required: false
+  - name: type
+    logicalType: string
+    description: 'Type: The purpose or use for the identified medium.'
+    required: false
+  - name: value_text
+    logicalType: string
+    description: 'Value: The unique combination of alphanumeric characters, meaningful for the identified medium, for contacting
+      the person.'
+    required: false
+  - name: value_uri
+    logicalType: string
+    logicalTypeOptions:
+      format: uri
+    description: 'Value: The unique combination of alphanumeric characters, meaningful for the identified medium, for contacting
+      the person.'
+    required: false
+  quality:
+  - id: value_one_type
+    description: 'Value: exactly one of its types has a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN value_text IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN value_uri IS
+      NOT NULL THEN 1 ELSE 0 END) <> 1
+    mustBe: 0
+- name: composition_person_birth_details
+  logicalType: object
+  description: Details related to the time and place of birth and additional non-clinical context around the birth.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_person_id
+    logicalType: string
+    description: The composition_person row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition_person.id
+  - name: date_time_of_birth
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/Time of birth: Date and time of birth.'
+    required: false
+  - name: place_of_birth
+    logicalType: string
+    description: 'Place of birth: Place of birth'
+    required: false
+- name: gender
+  logicalType: object
+  description: Details about the gender of an individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: administrative_gender
+    logicalType: string
+    description: 'Administrative gender: The gender of an individual used for administrative purposes.'
+    required: false
+  - name: legal_gender
+    logicalType: string
+    description: 'Legal gender: The gender of an individual used for official or legal purposes.'
+    required: false
+  - name: sex_assigned_at_birth
+    logicalType: string
+    description: 'Sex assigned at birth: The sex of an individual determined by anatomical characteristics observed and registered
+      at birth.'
+    required: false
+  - name: gender_expression
+    logicalType: string
+    description: 'Gender expression: The expression of the gender by the individual as demonstrated by behaviour, speech,
+      clothes or other external characteristics.'
+    required: false
+  - name: gender_identity
+    logicalType: string
+    description: 'Gender identity: The individual''s perception of their own gender.'
+    required: false
+  - name: preferred_pronoun
+    logicalType: string
+    description: 'Preferred pronoun: The pronoun an individual chooses to identify with, and would prefer others to use when
+      talking to or about that individual.'
+    required: false
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the individual''s gender not captured in other data elements.'
+    required: false
+  - name: last_updated
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Last updated: The date this gender data was last updated.'
+    required: false
+- name: medication_screening_questionnaire
+  logicalType: object
+  description: An individual- or self-reported questionnaire screening for use of any medication or class of medication.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: screening_purpose
+    logicalType: string
+    description: 'Screening purpose: The reason for overall screening.'
+    required: false
+  - name: any_medication_status
+    logicalType: string
+    description: 'Any medication status: Is the individual using any medication?'
+    required: false
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the medication use screening, not captured in other fields.'
+    required: false
+- name: medication_screening_questionnaire_medication_class
+  logicalType: object
+  description: Details about the use of a specific class of medication.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_screening_questionnaire_id
+    logicalType: string
+    description: The medication_screening_questionnaire row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_screening_questionnaire.id
+  - name: class_name
+    logicalType: string
+    description: 'Class name: Name of class or subclass of medication.'
+    required: false
+  - name: class_status
+    logicalType: string
+    description: 'Class status: Is the individual using the class of medication?'
+    required: false
+- name: medication_screening_questionnaire_specific_medication
+  logicalType: object
+  description: Details about the use of a specific medication.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_screening_questionnaire_id
+    logicalType: string
+    description: The medication_screening_questionnaire row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_screening_questionnaire.id
+  - name: medication_name
+    logicalType: string
+    description: 'Medication name: Name of medication.'
+    required: true
+  - name: medication_status
+    logicalType: string
+    description: 'Medication status: Is the individual using the specific medication?'
+    required: false
+- name: family_history_screening_questionnaire
+  logicalType: object
+  description: A screening questionnaire about significant health-related problems found in family members.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: screening_purpose
+    logicalType: string
+    description: 'Screening purpose: The reason for overall screening.'
+    required: false
+  - name: presence_of_any_problems
+    logicalType: string
+    description: 'Presence of any problems?: Presence of any relevant problems in the family.'
+    required: false
+    quality:
+    - id: presence_of_any_problems_valid_values
+      description: presence_of_any_problems is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+        - Unknown
+      mustBe: 0
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the problems, not captured in other fields.'
+    required: false
+- name: family_history_screening_questionnaire_specific_problem
+  logicalType: object
+  description: Grouping of data elements related to screening for a specific problem.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: family_history_screening_questionnaire_id
+    logicalType: string
+    description: The family_history_screening_questionnaire row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: family_history_screening_questionnaire.id
+  - name: problem_diagnosis_name
+    logicalType: string
+    description: 'Problem/diagnosis name: Identification of the significant problem or diagnosis in the identified family
+      member.'
+    required: false
+  - name: present
+    logicalType: string
+    description: 'Present?: Presence of any relevant specific problem.'
+    required: false
+    quality:
+    - id: present_valid_values
+      description: present is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+        - Unknown
+      mustBe: 0
+- name: family_history_screening_questionnaire_specific_family_member
+  logicalType: object
+  description: Details about a specific family member.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: family_history_screening_questionnaire_id
+    logicalType: string
+    description: The family_history_screening_questionnaire row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: family_history_screening_questionnaire.id
+  - name: family_member_name
+    logicalType: string
+    description: 'Family member name: Name of family member.'
+    required: false
+  - name: alias
+    logicalType: string
+    description: 'Alias: An alternative name or label to uniquely identify a family member, without using a personal name
+      which might publicly identify the individual.'
+    required: false
+  - name: relationship
+    logicalType: string
+    description: 'Relationship: The relationship of the family member to the subject of care.'
+    required: false
+- name: family_history_screening_questionnaire_specific_family_m_eaa43d
+  logicalType: object
+  description: Grouping of data elements about the specific problem relatet to the family member.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: family_history_screening_questionnaire_specific_family_m_4741e7
+    logicalType: string
+    description: The family_history_screening_questionnaire_specific_family_member row that this row belongs to (openEHR on
+      SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: family_history_screening_questionnaire_specific_family_member.id
+  - name: problem_diagnosis_name
+    logicalType: string
+    description: 'Problem/diagnosis name: Identification of the significant problem or diagnosis in the identified family
+      member.'
+    required: false
+  - name: present
+    logicalType: string
+    description: 'Present?: Presence of any significant problem in the identified family member.'
+    required: false
+    quality:
+    - id: present_valid_values
+      description: present is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+        - Unknown
+      mustBe: 0
+- name: condition_screening_questionnaire
+  logicalType: object
+  description: An screeing questionnaire for conditions, including problems and diagnoses.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: screening_purpose
+    logicalType: string
+    description: 'Screening purpose: The reason for overall screening.'
+    required: false
+  - name: presence_of_any_conditions
+    logicalType: string
+    description: 'Presence of any conditions?: Presence of any relevant conditions.'
+    required: false
+    quality:
+    - id: presence_of_any_conditions_valid_values
+      description: presence_of_any_conditions is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Present
+        - Absent
+        - Unknown
+      mustBe: 0
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the conditions, not captured in other fields.'
+    required: false
+- name: condition_screening_questionnaire_specific_condition
+  logicalType: object
+  description: Grouping of data elements related to screening for a single condition.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: condition_screening_questionnaire_id
+    logicalType: string
+    description: The condition_screening_questionnaire row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: condition_screening_questionnaire.id
+  - name: condition_name
+    logicalType: string
+    description: 'Condition name: Name of the condition being screened.'
+    required: true
+  - name: presence
+    logicalType: string
+    description: 'Presence?: Presence of the condition.'
+    required: false
+    quality:
+    - id: presence_valid_values
+      description: presence is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Present
+        - Absent
+        - Unknown
+      mustBe: 0
+- name: problem_diagnosis
+  logicalType: object
+  description: Details about a single identified health condition, injury, disability or any other issue which impacts on
+    the physical, mental and/or social well-being of an individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: problem_diagnosis_name
+    logicalType: string
+    description: 'Problem/Diagnosis name: Identification of the problem or diagnosis, by name.'
+    required: true
+  - name: clinical_description
+    logicalType: string
+    description: 'Clinical description: Narrative description about the problem or diagnosis.'
+    required: false
+  - name: date_time_of_onset
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/time of onset: Estimated or actual date/time that signs or symptoms of the problem/diagnosis were first
+      observed.'
+    required: false
+  - name: date_time_clinically_recognised
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/time clinically recognised: Estimated or actual date/time the diagnosis or problem was recognised by
+      a healthcare professional.'
+    required: false
+  - name: severity
+    logicalType: string
+    description: 'Severity: An assessment of the overall severity of the problem or diagnosis.'
+    required: false
+  - name: course_description
+    logicalType: string
+    description: 'Course description: Narrative description about the course of the problem or diagnosis since onset.'
+    required: false
+  - name: date_time_of_resolution
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/time of resolution: Estimated or actual date/time of resolution or remission for this problem or diagnosis,
+      as determined by a healthcare professional.'
+    required: false
+  - name: diagnostic_certainty
+    logicalType: string
+    description: 'Diagnostic certainty: The level of confidence in the identification of the diagnosis.'
+    required: false
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the problem or diagnosis not captured in other fields.'
+    required: false
+  - name: last_updated
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Last updated: The date this problem or diagnosis was last updated.'
+    required: false
+- name: problem_diagnosis_body_site
+  logicalType: object
+  description: Identification of a simple body site for the location of the problem or diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_id
+    logicalType: string
+    description: The problem_diagnosis row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis.id
+  - name: body_site
+    logicalType: string
+    description: 'Body site: Identification of a simple body site for the location of the problem or diagnosis.'
+    required: true
+- name: problem_diagnosis_cause
+  logicalType: object
+  description: A cause, set of causes, or manner of causation of the problem or diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_id
+    logicalType: string
+    description: The problem_diagnosis row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis.id
+  - name: cause
+    logicalType: string
+    description: 'Cause: A cause, set of causes, or manner of causation of the problem or diagnosis.'
+    required: true
+- name: problem_diagnosis_ccta_specific
+  logicalType: object
+  description: The local measurement of arterial blood pressure which is a surrogate for arterial pressure in the systemic
+    circulation.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_id
+    logicalType: string
+    description: The problem_diagnosis row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis.id
+  - name: systolic
+    logicalType: number
+    description: 'Systolic, in mm[Hg]: Peak systemic arterial blood pressure  - measured in systolic or contraction phase
+      of the heart cycle.'
+    required: false
+  - name: diastolic
+    logicalType: number
+    description: 'Diastolic, in mm[Hg]: Minimum systemic arterial blood pressure - measured in the diastolic or relaxation
+      phase of the heart cycle.'
+    required: false
+  quality:
+  - id: systolic_range
+    description: 'Systolic: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (systolic < 0 OR systolic >= 1000)
+    mustBe: 0
+  - id: diastolic_range
+    description: 'Diastolic: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (diastolic < 0 OR diastolic >= 1000)
+    mustBe: 0
+- name: problem_diagnosis_problem_diagnosis_qualifier
+  logicalType: object
+  description: Contextual or temporal qualifier for a specified problem or diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_id
+    logicalType: string
+    description: The problem_diagnosis row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis.id
+  - name: diagnostic_status
+    logicalType: string
+    description: 'Diagnostic status: Stage or phase of diagnostic process.'
+    required: false
+    quality:
+    - id: diagnostic_status_valid_values
+      description: diagnostic_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Preliminary
+        - Working
+        - Established
+        - Refuted
+      mustBe: 0
+  - name: current_past
+    logicalType: string
+    description: 'Current/Past?: Category that supports division of problems and diagnoses into Current or Past problem lists.'
+    required: false
+    quality:
+    - id: current_past_valid_values
+      description: current_past is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Current
+        - Past
+      mustBe: 0
+  - name: active_inactive
+    logicalType: string
+    description: 'Active/Inactive?: Category that supports division of problems and diagnoses into Active or Inactive problem
+      lists.'
+    required: false
+    quality:
+    - id: active_inactive_valid_values
+      description: active_inactive is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Active
+        - Inactive
+      mustBe: 0
+  - name: resolution_phase
+    logicalType: string
+    description: 'Resolution phase: Phase of healing for an acute problem or diagnosis.'
+    required: false
+    quality:
+    - id: resolution_phase_valid_values
+      description: resolution_phase is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Not resolving
+        - Resolving
+        - Resolved
+        - Indeterminate
+        - Relapsed
+      mustBe: 0
+  - name: remission_status
+    logicalType: string
+    description: 'Remission status: Status of the remission of an incurable diagnosis.'
+    required: false
+    quality:
+    - id: remission_status_valid_values
+      description: remission_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - In remission
+        - Not in remission
+        - Indeterminate
+      mustBe: 0
+  - name: episodicity
+    logicalType: string
+    description: 'Episodicity: Category of this episode for the identified problem/diagnosis.'
+    required: false
+    quality:
+    - id: episodicity_valid_values
+      description: episodicity is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - New
+        - Ongoing
+        - Indeterminate
+      mustBe: 0
+  - name: occurrence
+    logicalType: string
+    description: 'Occurrence: Category of the occurrence for this problem or diagnosis.'
+    required: false
+    quality:
+    - id: occurrence_valid_values
+      description: occurrence is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - First occurrence
+        - Recurrence
+      mustBe: 0
+  - name: course_label
+    logicalType: string
+    description: 'Course label: Category reflecting the speed of onset and/or duration and persistence of the problem or diagnosis.'
+    required: false
+    quality:
+    - id: course_label_valid_values
+      description: course_label is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Acute
+        - Acute-on-chronic
+        - Chronic
+      mustBe: 0
+  - name: admission_diagnosis
+    logicalType: boolean
+    description: 'Admission diagnosis?: Was the problem or diagnosis present at admission?'
+    required: false
+- name: problem_diagnosis_problem_diagnosis_qualifier_diagnostic_f7d4e4
+  logicalType: object
+  description: Category of the problem or diagnosis within a specified episode of care and/or local care context.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_problem_diagnosis_qualifier_id
+    logicalType: string
+    description: The problem_diagnosis_problem_diagnosis_qualifier row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_problem_diagnosis_qualifier.id
+  - name: diagnostic_category
+    logicalType: string
+    description: 'Diagnostic category: Category of the problem or diagnosis within a specified episode of care and/or local
+      care context.'
+    required: true
+- name: problem_diagnosis_1
+  logicalType: object
+  description: Details about a single identified health condition, injury, disability or any other issue which impacts on
+    the physical, mental and/or social well-being of an individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: problem_diagnosis_name
+    logicalType: string
+    description: 'Problem/Diagnosis name: Identification of the problem or diagnosis, by name.'
+    required: true
+  - name: clinical_description
+    logicalType: string
+    description: 'Clinical description: Narrative description about the problem or diagnosis.'
+    required: false
+  - name: date_time_of_onset
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/time of onset: Estimated or actual date/time that signs or symptoms of the problem/diagnosis were first
+      observed.'
+    required: false
+  - name: date_time_clinically_recognised
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/time clinically recognised: Estimated or actual date/time the diagnosis or problem was recognised by
+      a healthcare professional.'
+    required: false
+  - name: severity
+    logicalType: string
+    description: 'Severity: An assessment of the overall severity of the problem or diagnosis.'
+    required: false
+  - name: course_description
+    logicalType: string
+    description: 'Course description: Narrative description about the course of the problem or diagnosis since onset.'
+    required: false
+  - name: date_time_of_resolution
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/time of resolution: Estimated or actual date/time of resolution or remission for this problem or diagnosis,
+      as determined by a healthcare professional.'
+    required: false
+  - name: diagnostic_certainty
+    logicalType: string
+    description: 'Diagnostic certainty: The level of confidence in the identification of the diagnosis.'
+    required: false
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the problem or diagnosis not captured in other fields.'
+    required: false
+  - name: last_updated
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Last updated: The date this problem or diagnosis was last updated.'
+    required: false
+  quality:
+  - id: problem_diagnosis_1_once
+    description: 'The template allows Problem/Diagnosis #1 once in a composition.'
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: problem_diagnosis_1_body_site
+  logicalType: object
+  description: Identification of a simple body site for the location of the problem or diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_1_id
+    logicalType: string
+    description: The problem_diagnosis_1 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_1.id
+  - name: body_site
+    logicalType: string
+    description: 'Body site: Identification of a simple body site for the location of the problem or diagnosis.'
+    required: true
+- name: problem_diagnosis_1_cause
+  logicalType: object
+  description: A cause, set of causes, or manner of causation of the problem or diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_1_id
+    logicalType: string
+    description: The problem_diagnosis_1 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_1.id
+  - name: cause
+    logicalType: string
+    description: 'Cause: A cause, set of causes, or manner of causation of the problem or diagnosis.'
+    required: true
+- name: problem_diagnosis_1_problem_diagnosis_qualifier
+  logicalType: object
+  description: Contextual or temporal qualifier for a specified problem or diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_1_id
+    logicalType: string
+    description: The problem_diagnosis_1 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_1.id
+  - name: diagnostic_status
+    logicalType: string
+    description: 'Diagnostic status: Stage or phase of diagnostic process.'
+    required: false
+    quality:
+    - id: diagnostic_status_valid_values
+      description: diagnostic_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Preliminary
+        - Working
+        - Established
+        - Refuted
+      mustBe: 0
+  - name: current_past
+    logicalType: string
+    description: 'Current/Past?: Category that supports division of problems and diagnoses into Current or Past problem lists.'
+    required: false
+    quality:
+    - id: current_past_valid_values
+      description: current_past is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Current
+        - Past
+      mustBe: 0
+  - name: active_inactive
+    logicalType: string
+    description: 'Active/Inactive?: Category that supports division of problems and diagnoses into Active or Inactive problem
+      lists.'
+    required: false
+    quality:
+    - id: active_inactive_valid_values
+      description: active_inactive is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Active
+        - Inactive
+      mustBe: 0
+  - name: resolution_phase
+    logicalType: string
+    description: 'Resolution phase: Phase of healing for an acute problem or diagnosis.'
+    required: false
+    quality:
+    - id: resolution_phase_valid_values
+      description: resolution_phase is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Not resolving
+        - Resolving
+        - Resolved
+        - Indeterminate
+        - Relapsed
+      mustBe: 0
+  - name: remission_status
+    logicalType: string
+    description: 'Remission status: Status of the remission of an incurable diagnosis.'
+    required: false
+    quality:
+    - id: remission_status_valid_values
+      description: remission_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - In remission
+        - Not in remission
+        - Indeterminate
+      mustBe: 0
+  - name: episodicity
+    logicalType: string
+    description: 'Episodicity: Category of this episode for the identified problem/diagnosis.'
+    required: false
+    quality:
+    - id: episodicity_valid_values
+      description: episodicity is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - New
+        - Ongoing
+        - Indeterminate
+      mustBe: 0
+  - name: occurrence
+    logicalType: string
+    description: 'Occurrence: Category of the occurrence for this problem or diagnosis.'
+    required: false
+    quality:
+    - id: occurrence_valid_values
+      description: occurrence is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - First occurrence
+        - Recurrence
+      mustBe: 0
+  - name: course_label
+    logicalType: string
+    description: 'Course label: Category reflecting the speed of onset and/or duration and persistence of the problem or diagnosis.'
+    required: false
+    quality:
+    - id: course_label_valid_values
+      description: course_label is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Acute
+        - Acute-on-chronic
+        - Chronic
+      mustBe: 0
+  - name: admission_diagnosis
+    logicalType: boolean
+    description: 'Admission diagnosis?: Was the problem or diagnosis present at admission?'
+    required: false
+- name: problem_diagnosis_1_problem_diagnosis_qualifier_diagnost_3019f0
+  logicalType: object
+  description: Category of the problem or diagnosis within a specified episode of care and/or local care context.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_1_problem_diagnosis_qualifier_id
+    logicalType: string
+    description: The problem_diagnosis_1_problem_diagnosis_qualifier row that this row belongs to (openEHR on SQL, section
+      9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_1_problem_diagnosis_qualifier.id
+  - name: diagnostic_category
+    logicalType: string
+    description: 'Diagnostic category: Category of the problem or diagnosis within a specified episode of care and/or local
+      care context.'
+    required: true
+- name: problem_diagnosis_2
+  logicalType: object
+  description: Details about a single identified health condition, injury, disability or any other issue which impacts on
+    the physical, mental and/or social well-being of an individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: problem_diagnosis_name
+    logicalType: string
+    description: 'Problem/Diagnosis name: Identification of the problem or diagnosis, by name.'
+    required: true
+  - name: clinical_description
+    logicalType: string
+    description: 'Clinical description: Narrative description about the problem or diagnosis.'
+    required: false
+  - name: date_time_of_onset
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/time of onset: Estimated or actual date/time that signs or symptoms of the problem/diagnosis were first
+      observed.'
+    required: false
+  - name: date_time_clinically_recognised
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/time clinically recognised: Estimated or actual date/time the diagnosis or problem was recognised by
+      a healthcare professional.'
+    required: false
+  - name: severity
+    logicalType: string
+    description: 'Severity: An assessment of the overall severity of the problem or diagnosis.'
+    required: false
+  - name: course_description
+    logicalType: string
+    description: 'Course description: Narrative description about the course of the problem or diagnosis since onset.'
+    required: false
+  - name: date_time_of_resolution
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/time of resolution: Estimated or actual date/time of resolution or remission for this problem or diagnosis,
+      as determined by a healthcare professional.'
+    required: false
+  - name: diagnostic_certainty
+    logicalType: string
+    description: 'Diagnostic certainty: The level of confidence in the identification of the diagnosis.'
+    required: false
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the problem or diagnosis not captured in other fields.'
+    required: false
+  - name: last_updated
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Last updated: The date this problem or diagnosis was last updated.'
+    required: false
+  quality:
+  - id: problem_diagnosis_2_once
+    description: 'The template allows Problem/Diagnosis #2 once in a composition.'
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: problem_diagnosis_2_body_site
+  logicalType: object
+  description: Identification of a simple body site for the location of the problem or diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_2_id
+    logicalType: string
+    description: The problem_diagnosis_2 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_2.id
+  - name: body_site
+    logicalType: string
+    description: 'Body site: Identification of a simple body site for the location of the problem or diagnosis.'
+    required: true
+- name: problem_diagnosis_2_cause
+  logicalType: object
+  description: A cause, set of causes, or manner of causation of the problem or diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_2_id
+    logicalType: string
+    description: The problem_diagnosis_2 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_2.id
+  - name: cause
+    logicalType: string
+    description: 'Cause: A cause, set of causes, or manner of causation of the problem or diagnosis.'
+    required: true
+- name: problem_diagnosis_2_problem_diagnosis_qualifier
+  logicalType: object
+  description: Contextual or temporal qualifier for a specified problem or diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_2_id
+    logicalType: string
+    description: The problem_diagnosis_2 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_2.id
+  - name: diagnostic_status
+    logicalType: string
+    description: 'Diagnostic status: Stage or phase of diagnostic process.'
+    required: false
+    quality:
+    - id: diagnostic_status_valid_values
+      description: diagnostic_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Preliminary
+        - Working
+        - Established
+        - Refuted
+      mustBe: 0
+  - name: current_past
+    logicalType: string
+    description: 'Current/Past?: Category that supports division of problems and diagnoses into Current or Past problem lists.'
+    required: false
+    quality:
+    - id: current_past_valid_values
+      description: current_past is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Current
+        - Past
+      mustBe: 0
+  - name: active_inactive
+    logicalType: string
+    description: 'Active/Inactive?: Category that supports division of problems and diagnoses into Active or Inactive problem
+      lists.'
+    required: false
+    quality:
+    - id: active_inactive_valid_values
+      description: active_inactive is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Active
+        - Inactive
+      mustBe: 0
+  - name: resolution_phase
+    logicalType: string
+    description: 'Resolution phase: Phase of healing for an acute problem or diagnosis.'
+    required: false
+    quality:
+    - id: resolution_phase_valid_values
+      description: resolution_phase is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Not resolving
+        - Resolving
+        - Resolved
+        - Indeterminate
+        - Relapsed
+      mustBe: 0
+  - name: remission_status
+    logicalType: string
+    description: 'Remission status: Status of the remission of an incurable diagnosis.'
+    required: false
+    quality:
+    - id: remission_status_valid_values
+      description: remission_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - In remission
+        - Not in remission
+        - Indeterminate
+      mustBe: 0
+  - name: episodicity
+    logicalType: string
+    description: 'Episodicity: Category of this episode for the identified problem/diagnosis.'
+    required: false
+    quality:
+    - id: episodicity_valid_values
+      description: episodicity is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - New
+        - Ongoing
+        - Indeterminate
+      mustBe: 0
+  - name: occurrence
+    logicalType: string
+    description: 'Occurrence: Category of the occurrence for this problem or diagnosis.'
+    required: false
+    quality:
+    - id: occurrence_valid_values
+      description: occurrence is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - First occurrence
+        - Recurrence
+      mustBe: 0
+  - name: course_label
+    logicalType: string
+    description: 'Course label: Category reflecting the speed of onset and/or duration and persistence of the problem or diagnosis.'
+    required: false
+    quality:
+    - id: course_label_valid_values
+      description: course_label is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Acute
+        - Acute-on-chronic
+        - Chronic
+      mustBe: 0
+  - name: admission_diagnosis
+    logicalType: boolean
+    description: 'Admission diagnosis?: Was the problem or diagnosis present at admission?'
+    required: false
+- name: problem_diagnosis_2_problem_diagnosis_qualifier_diagnost_50e3ec
+  logicalType: object
+  description: Category of the problem or diagnosis within a specified episode of care and/or local care context.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_2_problem_diagnosis_qualifier_id
+    logicalType: string
+    description: The problem_diagnosis_2_problem_diagnosis_qualifier row that this row belongs to (openEHR on SQL, section
+      9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_2_problem_diagnosis_qualifier.id
+  - name: diagnostic_category
+    logicalType: string
+    description: 'Diagnostic category: Category of the problem or diagnosis within a specified episode of care and/or local
+      care context.'
+    required: true
+- name: problem_diagnosis_at0000
+  logicalType: object
+  description: Details about a single identified health condition, injury, disability or any other issue which impacts on
+    the physical, mental and/or social well-being of an individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: problem_diagnosis_name
+    logicalType: string
+    description: 'Problem/Diagnosis name: Identification of the problem or diagnosis, by name.'
+    required: true
+  - name: clinical_description
+    logicalType: string
+    description: 'Clinical description: Narrative description about the problem or diagnosis.'
+    required: false
+  - name: date_time_of_onset
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/time of onset: Estimated or actual date/time that signs or symptoms of the problem/diagnosis were first
+      observed.'
+    required: false
+  - name: date_time_clinically_recognised
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/time clinically recognised: Estimated or actual date/time the diagnosis or problem was recognised by
+      a healthcare professional.'
+    required: false
+  - name: severity
+    logicalType: string
+    description: 'Severity: An assessment of the overall severity of the problem or diagnosis.'
+    required: false
+  - name: course_description
+    logicalType: string
+    description: 'Course description: Narrative description about the course of the problem or diagnosis since onset.'
+    required: false
+  - name: date_time_of_resolution
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/time of resolution: Estimated or actual date/time of resolution or remission for this problem or diagnosis,
+      as determined by a healthcare professional.'
+    required: false
+  - name: diagnostic_certainty
+    logicalType: string
+    description: 'Diagnostic certainty: The level of confidence in the identification of the diagnosis.'
+    required: false
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the problem or diagnosis not captured in other fields.'
+    required: false
+  - name: last_updated
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Last updated: The date this problem or diagnosis was last updated.'
+    required: false
+- name: problem_diagnosis_at0000_body_site
+  logicalType: object
+  description: Identification of a simple body site for the location of the problem or diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_at0000_id
+    logicalType: string
+    description: The problem_diagnosis_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_at0000.id
+  - name: body_site
+    logicalType: string
+    description: 'Body site: Identification of a simple body site for the location of the problem or diagnosis.'
+    required: true
+- name: problem_diagnosis_at0000_cause
+  logicalType: object
+  description: A cause, set of causes, or manner of causation of the problem or diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_at0000_id
+    logicalType: string
+    description: The problem_diagnosis_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_at0000.id
+  - name: cause
+    logicalType: string
+    description: 'Cause: A cause, set of causes, or manner of causation of the problem or diagnosis.'
+    required: true
+- name: problem_diagnosis_at0000_ccta_specific
+  logicalType: object
+  description: The local measurement of arterial blood pressure which is a surrogate for arterial pressure in the systemic
+    circulation.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_at0000_id
+    logicalType: string
+    description: The problem_diagnosis_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_at0000.id
+  - name: systolic
+    logicalType: number
+    description: 'Systolic, in mm[Hg]: Peak systemic arterial blood pressure  - measured in systolic or contraction phase
+      of the heart cycle.'
+    required: false
+  - name: diastolic
+    logicalType: number
+    description: 'Diastolic, in mm[Hg]: Minimum systemic arterial blood pressure - measured in the diastolic or relaxation
+      phase of the heart cycle.'
+    required: false
+  quality:
+  - id: systolic_range
+    description: 'Systolic: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (systolic < 0 OR systolic >= 1000)
+    mustBe: 0
+  - id: diastolic_range
+    description: 'Diastolic: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (diastolic < 0 OR diastolic >= 1000)
+    mustBe: 0
+- name: problem_diagnosis_at0000_problem_diagnosis_qualifier
+  logicalType: object
+  description: Contextual or temporal qualifier for a specified problem or diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_at0000_id
+    logicalType: string
+    description: The problem_diagnosis_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_at0000.id
+  - name: diagnostic_status
+    logicalType: string
+    description: 'Diagnostic status: Stage or phase of diagnostic process.'
+    required: false
+    quality:
+    - id: diagnostic_status_valid_values
+      description: diagnostic_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Preliminary
+        - Working
+        - Established
+        - Refuted
+      mustBe: 0
+  - name: current_past
+    logicalType: string
+    description: 'Current/Past?: Category that supports division of problems and diagnoses into Current or Past problem lists.'
+    required: false
+    quality:
+    - id: current_past_valid_values
+      description: current_past is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Current
+        - Past
+      mustBe: 0
+  - name: active_inactive
+    logicalType: string
+    description: 'Active/Inactive?: Category that supports division of problems and diagnoses into Active or Inactive problem
+      lists.'
+    required: false
+    quality:
+    - id: active_inactive_valid_values
+      description: active_inactive is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Active
+        - Inactive
+      mustBe: 0
+  - name: resolution_phase
+    logicalType: string
+    description: 'Resolution phase: Phase of healing for an acute problem or diagnosis.'
+    required: false
+    quality:
+    - id: resolution_phase_valid_values
+      description: resolution_phase is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Not resolving
+        - Resolving
+        - Resolved
+        - Indeterminate
+        - Relapsed
+      mustBe: 0
+  - name: remission_status
+    logicalType: string
+    description: 'Remission status: Status of the remission of an incurable diagnosis.'
+    required: false
+    quality:
+    - id: remission_status_valid_values
+      description: remission_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - In remission
+        - Not in remission
+        - Indeterminate
+      mustBe: 0
+  - name: episodicity
+    logicalType: string
+    description: 'Episodicity: Category of this episode for the identified problem/diagnosis.'
+    required: false
+    quality:
+    - id: episodicity_valid_values
+      description: episodicity is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - New
+        - Ongoing
+        - Indeterminate
+      mustBe: 0
+  - name: occurrence
+    logicalType: string
+    description: 'Occurrence: Category of the occurrence for this problem or diagnosis.'
+    required: false
+    quality:
+    - id: occurrence_valid_values
+      description: occurrence is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - First occurrence
+        - Recurrence
+      mustBe: 0
+  - name: course_label
+    logicalType: string
+    description: 'Course label: Category reflecting the speed of onset and/or duration and persistence of the problem or diagnosis.'
+    required: false
+    quality:
+    - id: course_label_valid_values
+      description: course_label is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Acute
+        - Acute-on-chronic
+        - Chronic
+      mustBe: 0
+  - name: admission_diagnosis
+    logicalType: boolean
+    description: 'Admission diagnosis?: Was the problem or diagnosis present at admission?'
+    required: false
+- name: problem_diagnosis_at0000_problem_diagnosis_qualifier_dia_00d660
+  logicalType: object
+  description: Category of the problem or diagnosis within a specified episode of care and/or local care context.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_at0000_problem_diagnosis_qualifier_id
+    logicalType: string
+    description: The problem_diagnosis_at0000_problem_diagnosis_qualifier row that this row belongs to (openEHR on SQL, section
+      9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_at0000_problem_diagnosis_qualifier.id
+  - name: diagnostic_category
+    logicalType: string
+    description: 'Diagnostic category: Category of the problem or diagnosis within a specified episode of care and/or local
+      care context.'
+    required: true
+- name: problem_diagnosis_1_at0000
+  logicalType: object
+  description: Details about a single identified health condition, injury, disability or any other issue which impacts on
+    the physical, mental and/or social well-being of an individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: problem_diagnosis_name
+    logicalType: string
+    description: 'Problem/Diagnosis name: Identification of the problem or diagnosis, by name.'
+    required: true
+  - name: clinical_description
+    logicalType: string
+    description: 'Clinical description: Narrative description about the problem or diagnosis.'
+    required: false
+  - name: date_time_of_onset
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/time of onset: Estimated or actual date/time that signs or symptoms of the problem/diagnosis were first
+      observed.'
+    required: false
+  - name: date_time_clinically_recognised
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/time clinically recognised: Estimated or actual date/time the diagnosis or problem was recognised by
+      a healthcare professional.'
+    required: false
+  - name: severity
+    logicalType: string
+    description: 'Severity: An assessment of the overall severity of the problem or diagnosis.'
+    required: false
+  - name: course_description
+    logicalType: string
+    description: 'Course description: Narrative description about the course of the problem or diagnosis since onset.'
+    required: false
+  - name: date_time_of_resolution
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/time of resolution: Estimated or actual date/time of resolution or remission for this problem or diagnosis,
+      as determined by a healthcare professional.'
+    required: false
+  - name: diagnostic_certainty
+    logicalType: string
+    description: 'Diagnostic certainty: The level of confidence in the identification of the diagnosis.'
+    required: false
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the problem or diagnosis not captured in other fields.'
+    required: false
+  - name: last_updated
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Last updated: The date this problem or diagnosis was last updated.'
+    required: false
+  quality:
+  - id: problem_diagnosis_1_at0000_once
+    description: 'The template allows Problem/Diagnosis #1 once in a composition.'
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: problem_diagnosis_1_at0000_body_site
+  logicalType: object
+  description: Identification of a simple body site for the location of the problem or diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_1_at0000_id
+    logicalType: string
+    description: The problem_diagnosis_1_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_1_at0000.id
+  - name: body_site
+    logicalType: string
+    description: 'Body site: Identification of a simple body site for the location of the problem or diagnosis.'
+    required: true
+- name: problem_diagnosis_1_at0000_cause
+  logicalType: object
+  description: A cause, set of causes, or manner of causation of the problem or diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_1_at0000_id
+    logicalType: string
+    description: The problem_diagnosis_1_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_1_at0000.id
+  - name: cause
+    logicalType: string
+    description: 'Cause: A cause, set of causes, or manner of causation of the problem or diagnosis.'
+    required: true
+- name: problem_diagnosis_2_at0000
+  logicalType: object
+  description: Details about a single identified health condition, injury, disability or any other issue which impacts on
+    the physical, mental and/or social well-being of an individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: problem_diagnosis_name
+    logicalType: string
+    description: 'Problem/Diagnosis name: Identification of the problem or diagnosis, by name.'
+    required: true
+  - name: clinical_description
+    logicalType: string
+    description: 'Clinical description: Narrative description about the problem or diagnosis.'
+    required: false
+  - name: date_time_of_onset
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/time of onset: Estimated or actual date/time that signs or symptoms of the problem/diagnosis were first
+      observed.'
+    required: false
+  - name: date_time_clinically_recognised
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/time clinically recognised: Estimated or actual date/time the diagnosis or problem was recognised by
+      a healthcare professional.'
+    required: false
+  - name: severity
+    logicalType: string
+    description: 'Severity: An assessment of the overall severity of the problem or diagnosis.'
+    required: false
+  - name: course_description
+    logicalType: string
+    description: 'Course description: Narrative description about the course of the problem or diagnosis since onset.'
+    required: false
+  - name: date_time_of_resolution
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date/time of resolution: Estimated or actual date/time of resolution or remission for this problem or diagnosis,
+      as determined by a healthcare professional.'
+    required: false
+  - name: diagnostic_certainty
+    logicalType: string
+    description: 'Diagnostic certainty: The level of confidence in the identification of the diagnosis.'
+    required: false
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the problem or diagnosis not captured in other fields.'
+    required: false
+  - name: last_updated
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Last updated: The date this problem or diagnosis was last updated.'
+    required: false
+  quality:
+  - id: problem_diagnosis_2_at0000_once
+    description: 'The template allows Problem/Diagnosis #2 once in a composition.'
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: problem_diagnosis_2_at0000_body_site
+  logicalType: object
+  description: Identification of a simple body site for the location of the problem or diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_2_at0000_id
+    logicalType: string
+    description: The problem_diagnosis_2_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_2_at0000.id
+  - name: body_site
+    logicalType: string
+    description: 'Body site: Identification of a simple body site for the location of the problem or diagnosis.'
+    required: true
+- name: problem_diagnosis_2_at0000_cause
+  logicalType: object
+  description: A cause, set of causes, or manner of causation of the problem or diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: problem_diagnosis_2_at0000_id
+    logicalType: string
+    description: The problem_diagnosis_2_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: problem_diagnosis_2_at0000.id
+  - name: cause
+    logicalType: string
+    description: 'Cause: A cause, set of causes, or manner of causation of the problem or diagnosis.'
+    required: true
+- name: alcohol_consumption_summary
+  logicalType: object
+  description: Summary or persistent information about the typical alcohol consumption of an individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: overall_status
+    logicalType: string
+    description: 'Overall status: Statement about current consumption for all types of alcohol.'
+    required: false
+    quality:
+    - id: overall_status_valid_values
+      description: overall_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Current drinker
+        - Former drinker
+        - Lifetime non-drinker
+      mustBe: 0
+  - name: overall_description
+    logicalType: string
+    description: 'Overall description: Narrative summary about the individual''s overall alcohol consumption pattern and history.'
+    required: false
+  - name: regular_consumption_commenced
+    logicalType: date
+    description: 'Regular consumption commenced: The date or partial date when the individual first started frequent or regular,
+      but usually non-daily, consumption of alcohol.'
+    required: false
+  - name: daily_consumption_commenced
+    logicalType: date
+    description: 'Daily consumption commenced: The date or partial date when the individual first started consuming alcohol
+      on a daily basis.'
+    required: false
+  - name: date_first_intoxicated
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Date first intoxicated: The date or partial date when the individual became intoxicated for the first time.'
+    required: false
+  - name: overall_quit_date
+    logicalType: date
+    description: 'Overall quit date: The date when the individual last ceased consuming alcohol of any type.'
+    required: false
+  - name: overall_comment
+    logicalType: string
+    description: 'Overall comment: Additional narrative about all alcohol consumption that has not been captured in other
+      fields.'
+    required: false
+  - name: quit_attempt_definition
+    logicalType: string
+    description: 'Quit attempt definition: The applied definition for a Quit attempt used to determine value for the ''Number
+      of quit attempts'' data element used in this archetype.'
+    required: false
+  - name: alcohol_unit_definition_mass_magnitude
+    logicalType: number
+    description: 'Alcohol unit definition (mass): Mass of alcohol defining a standard drink or alcohol unit as used in the
+      ''Typical drinking (alcohol units)'' element in this archetype.'
+    required: false
+  - name: alcohol_unit_definition_mass_units
+    logicalType: string
+    description: Alcohol unit definition (mass). Quantity units, expressed as a code or syntax string from either UCUM (the
+      default) or the units system specified in units_system, when set.
+    required: false
+    quality:
+    - id: alcohol_unit_definition_mass_units_valid_values
+      description: alcohol_unit_definition_mass_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - g
+        - '[oz_av]'
+      mustBe: 0
+  - name: last_updated
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Last updated: The date this alcohol consumption summary was last updated.'
+    required: false
+  quality:
+  - id: alcohol_unit_definition_mass_magnitude_set_together
+    description: 'Alcohol unit definition (mass): its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((alcohol_unit_definition_mass_magnitude IS NULL AND alcohol_unit_definition_mass_units
+      IS NULL) OR (alcohol_unit_definition_mass_magnitude IS NOT NULL AND alcohol_unit_definition_mass_units IS NOT NULL))
+    mustBe: 0
+  - id: alcohol_unit_definition_mass_magnitude_range
+    description: 'Alcohol unit definition (mass): the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (alcohol_unit_definition_mass_units = 'g' AND (alcohol_unit_definition_mass_magnitude
+      < 0)) OR (alcohol_unit_definition_mass_units = '[oz_av]' AND (alcohol_unit_definition_mass_magnitude < 0))
+    mustBe: 0
+- name: alcohol_consumption_summary_per_episode
+  logicalType: object
+  description: Details about a discrete period of time with a consistent pattern of typical consumption.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: alcohol_consumption_summary_id
+    logicalType: string
+    description: The alcohol_consumption_summary row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: alcohol_consumption_summary.id
+  - name: status
+    logicalType: string
+    description: 'Status: Statement about current alcohol drinking behaviour.'
+    required: false
+    quality:
+    - id: status_valid_values
+      description: status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Current drinker
+        - Non-drinker
+      mustBe: 0
+  - name: episode_description
+    logicalType: string
+    description: 'Episode description: Narrative summary about the individual''s overall pattern of alcohol consumption during
+      the specified episode.'
+    required: false
+  - name: episode_label_count_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Episode label: Identification of an episode of alcohol consumption - either as a number in a sequence and/or
+      a named event.'
+    required: false
+  - name: episode_label_text
+    logicalType: string
+    description: 'Episode label: Identification of an episode of alcohol consumption - either as a number in a sequence and/or
+      a named event.'
+    required: false
+  - name: episode_start_date
+    logicalType: date
+    description: 'Episode start date: Date when this episode commenced.'
+    required: false
+  - name: episode_end_date
+    logicalType: date
+    description: 'Episode end date: Date when this episode ceased.'
+    required: false
+  - name: pattern
+    logicalType: string
+    description: 'Pattern: The typical pattern of consumption of alcohol.'
+    required: false
+  - name: binge_drinking_frequency_quantity_magnitude
+    logicalType: number
+    description: 'Binge drinking frequency: The individual''s typical frequency of heavy drinking over a short period of time
+      with the intent of becoming intoxicated.'
+    required: false
+  - name: binge_drinking_frequency_quantity_units
+    logicalType: string
+    description: Binge drinking frequency. Quantity units, expressed as a code or syntax string from either UCUM (the default)
+      or the units system specified in units_system, when set.
+    required: false
+    quality:
+    - id: binge_drinking_frequency_quantity_units_valid_values
+      description: binge_drinking_frequency_quantity_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 1/wk
+        - 1/mo
+        - 1/a
+      mustBe: 0
+  - name: binge_drinking_frequency_interval_lower_magnitude
+    logicalType: number
+    description: 'Binge drinking frequency: The individual''s typical frequency of heavy drinking over a short period of time
+      with the intent of becoming intoxicated.'
+    required: false
+  - name: binge_drinking_frequency_interval_lower_units
+    logicalType: string
+    description: Binge drinking frequency, the lower bound. Quantity units, expressed as a code or syntax string from either
+      UCUM (the default) or the units system specified in units_system, when set.
+    required: false
+  - name: binge_drinking_frequency_interval_upper_magnitude
+    logicalType: number
+    description: Binge drinking frequency, the upper bound
+    required: false
+  - name: binge_drinking_frequency_interval_upper_units
+    logicalType: string
+    description: Binge drinking frequency, the upper bound. Quantity units, expressed as a code or syntax string from either
+      UCUM (the default) or the units system specified in units_system, when set.
+    required: false
+  - name: binge_drinking_description
+    logicalType: string
+    description: 'Binge drinking description: Narrative description about the individual''s typical pattern of binge drinking.'
+    required: false
+  - name: alcohol_free_days_magnitude
+    logicalType: number
+    description: 'Alcohol free days: The number of days where no alcohol was consumed in the specified period.'
+    required: false
+  - name: alcohol_free_days_units
+    logicalType: string
+    description: Alcohol free days. Quantity units, expressed as a code or syntax string from either UCUM (the default) or
+      the units system specified in units_system, when set.
+    required: false
+    quality:
+    - id: alcohol_free_days_units_valid_values
+      description: alcohol_free_days_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 1/wk
+        - 1/mo
+      mustBe: 0
+  - name: typical_consumption_alcohol_units_magnitude
+    logicalType: number
+    description: 'Typical consumption (alcohol units): Estimate of number of alcohol units consumed in the specified time
+      period.'
+    required: false
+  - name: typical_consumption_alcohol_units_units
+    logicalType: string
+    description: Typical consumption (alcohol units). Quantity units, expressed as a code or syntax string from either UCUM
+      (the default) or the units system specified in units_system, when set.
+    required: false
+    quality:
+    - id: typical_consumption_alcohol_units_units_valid_values
+      description: typical_consumption_alcohol_units_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 1/d
+        - 1/wk
+        - 1/mo
+      mustBe: 0
+  - name: number_of_quit_attempts_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Number of quit attempts: Total number of times the individual has attempted to stop consuming alcohol within
+      this episode.'
+    required: false
+  - name: quit_date
+    logicalType: date
+    description: 'Quit date: Date when the individual last consumed an alcohol.'
+    required: false
+  - name: episode_comment
+    logicalType: string
+    description: 'Episode comment: Additional narrative about alcohol consumption during the specified episode, not captured
+      in other fields.'
+    required: false
+  quality:
+  - id: episode_label_count_magnitude_range
+    description: 'Episode label: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE episode_label_count_magnitude < 1
+    mustBe: 0
+  - id: episode_label_one_type
+    description: 'Episode label: at most one of its types has a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN episode_label_count_magnitude IS NOT NULL THEN 1 ELSE 0 END + CASE
+      WHEN episode_label_text IS NOT NULL THEN 1 ELSE 0 END) > 1
+    mustBe: 0
+  - id: binge_drinking_frequency_quantity_magnitude_set_together
+    description: 'Binge drinking frequency: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((binge_drinking_frequency_quantity_magnitude IS NULL AND binge_drinking_frequency_quantity_units
+      IS NULL) OR (binge_drinking_frequency_quantity_magnitude IS NOT NULL AND binge_drinking_frequency_quantity_units IS
+      NOT NULL))
+    mustBe: 0
+  - id: binge_drinking_frequency_quantity_magnitude_range
+    description: 'Binge drinking frequency: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (binge_drinking_frequency_quantity_units = '1/wk' AND (binge_drinking_frequency_quantity_magnitude
+      < 0 OR binge_drinking_frequency_quantity_magnitude > 7)) OR (binge_drinking_frequency_quantity_units = '1/mo' AND (binge_drinking_frequency_quantity_magnitude
+      < 0 OR binge_drinking_frequency_quantity_magnitude > 31)) OR (binge_drinking_frequency_quantity_units = '1/a' AND (binge_drinking_frequency_quantity_magnitude
+      < 0 OR binge_drinking_frequency_quantity_magnitude > 365))
+    mustBe: 0
+  - id: binge_drinking_frequency_one_type
+    description: 'Binge drinking frequency: at most one of its types has a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN binge_drinking_frequency_quantity_magnitude IS NOT NULL THEN 1 ELSE
+      0 END + CASE WHEN binge_drinking_frequency_interval_lower_magnitude IS NOT NULL THEN 1 ELSE 0 END) > 1
+    mustBe: 0
+  - id: alcohol_free_days_magnitude_set_together
+    description: 'Alcohol free days: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((alcohol_free_days_magnitude IS NULL AND alcohol_free_days_units IS NULL)
+      OR (alcohol_free_days_magnitude IS NOT NULL AND alcohol_free_days_units IS NOT NULL))
+    mustBe: 0
+  - id: alcohol_free_days_magnitude_range
+    description: 'Alcohol free days: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (alcohol_free_days_units = '1/wk' AND (alcohol_free_days_magnitude < 0 OR alcohol_free_days_magnitude
+      >= 7)) OR (alcohol_free_days_units = '1/mo' AND (alcohol_free_days_magnitude < 0 OR alcohol_free_days_magnitude >= 31))
+    mustBe: 0
+  - id: typical_consumption_alcohol_units_magnitude_set_together
+    description: 'Typical consumption (alcohol units): its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((typical_consumption_alcohol_units_magnitude IS NULL AND typical_consumption_alcohol_units_units
+      IS NULL) OR (typical_consumption_alcohol_units_magnitude IS NOT NULL AND typical_consumption_alcohol_units_units IS
+      NOT NULL))
+    mustBe: 0
+  - id: typical_consumption_alcohol_units_magnitude_range
+    description: 'Typical consumption (alcohol units): the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (typical_consumption_alcohol_units_units = '1/d' AND (typical_consumption_alcohol_units_magnitude
+      < 0)) OR (typical_consumption_alcohol_units_units = '1/wk' AND (typical_consumption_alcohol_units_magnitude < 0)) OR
+      (typical_consumption_alcohol_units_units = '1/mo' AND (typical_consumption_alcohol_units_magnitude < 0))
+    mustBe: 0
+  - id: number_of_quit_attempts_magnitude_range
+    description: 'Number of quit attempts: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE number_of_quit_attempts_magnitude < 0
+    mustBe: 0
+- name: alcohol_consumption_summary_per_episode_per_type
+  logicalType: object
+  description: Details about consumption of a specified type of alcohol.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: alcohol_consumption_summary_per_episode_id
+    logicalType: string
+    description: The alcohol_consumption_summary_per_episode row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: alcohol_consumption_summary_per_episode.id
+  - name: type
+    logicalType: string
+    description: 'Type: The name of the specific type or grouping of alcohol.'
+    required: true
+  - name: description
+    logicalType: string
+    description: 'Description: Narrative summary about alcohol consumption for the specified type of alcohol.'
+    required: false
+  - name: typical_consumption_alcohol_units_magnitude
+    logicalType: number
+    description: 'Typical consumption (alcohol units): Estimate of number of standard drinks of the specified type of alcohol
+      consumed in the specified period.'
+    required: false
+  - name: typical_consumption_alcohol_units_units
+    logicalType: string
+    description: Typical consumption (alcohol units). Quantity units, expressed as a code or syntax string from either UCUM
+      (the default) or the units system specified in units_system, when set.
+    required: false
+    quality:
+    - id: typical_consumption_alcohol_units_units_valid_values
+      description: typical_consumption_alcohol_units_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 1/d
+        - 1/wk
+        - 1/mo
+      mustBe: 0
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about consumption of the specified type of alcohol, not captured in other
+      fields.'
+    required: false
+  quality:
+  - id: typical_consumption_alcohol_units_magnitude_set_together
+    description: 'Typical consumption (alcohol units): its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((typical_consumption_alcohol_units_magnitude IS NULL AND typical_consumption_alcohol_units_units
+      IS NULL) OR (typical_consumption_alcohol_units_magnitude IS NOT NULL AND typical_consumption_alcohol_units_units IS
+      NOT NULL))
+    mustBe: 0
+  - id: typical_consumption_alcohol_units_magnitude_range
+    description: 'Typical consumption (alcohol units): the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (typical_consumption_alcohol_units_units = '1/d' AND (typical_consumption_alcohol_units_magnitude
+      < 0)) OR (typical_consumption_alcohol_units_units = '1/wk' AND (typical_consumption_alcohol_units_magnitude < 0)) OR
+      (typical_consumption_alcohol_units_units = '1/mo' AND (typical_consumption_alcohol_units_magnitude < 0))
+    mustBe: 0
+- name: alcohol_consumption_summary_quit_date_definition
+  logicalType: object
+  description: The applied definition for the 'Quit date' data elements used in this archetype.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: alcohol_consumption_summary_id
+    logicalType: string
+    description: The alcohol_consumption_summary row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: alcohol_consumption_summary.id
+  - name: quit_date_definition
+    logicalType: string
+    description: 'Quit date definition: The applied definition for the ''Quit date'' data elements used in this archetype.'
+    required: true
+- name: alcohol_consumption_summary_current_drinker_definition
+  logicalType: object
+  description: The applied definition for the 'Current drinker' value in each of the 'Status' data elements used in this archetype.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: alcohol_consumption_summary_id
+    logicalType: string
+    description: The alcohol_consumption_summary row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: alcohol_consumption_summary.id
+  - name: current_drinker_definition
+    logicalType: string
+    description: 'Current drinker definition: The applied definition for the ''Current drinker'' value in each of the ''Status''
+      data elements used in this archetype.'
+    required: true
+- name: alcohol_consumption_summary_former_drinker_definition
+  logicalType: object
+  description: The applied definition for the 'Former drinker' value in each of the 'Status' data elements used in this archetype.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: alcohol_consumption_summary_id
+    logicalType: string
+    description: The alcohol_consumption_summary row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: alcohol_consumption_summary.id
+  - name: former_drinker_definition
+    logicalType: string
+    description: 'Former drinker definition: The applied definition for the ''Former drinker'' value in each of the ''Status''
+      data elements used in this archetype.'
+    required: true
+- name: alcohol_consumption_summary_lifetime_non_drinker_definition
+  logicalType: object
+  description: The applied definition for the 'Lifetime non-drinker' value in each of the 'Status' data elements used in this
+    archetype.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: alcohol_consumption_summary_id
+    logicalType: string
+    description: The alcohol_consumption_summary row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: alcohol_consumption_summary.id
+  - name: lifetime_non_drinker_definition
+    logicalType: string
+    description: 'Lifetime non-drinker definition: The applied definition for the ''Lifetime non-drinker'' value in each of
+      the ''Status'' data elements used in this archetype.'
+    required: true
+- name: tobacco_smoking_summary
+  logicalType: object
+  description: Summary or persistent information about the tobacco smoking habits of an individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: overall_status
+    logicalType: string
+    description: 'Overall status: Statement about current smoking behaviour for all types of tobacco.'
+    required: false
+    quality:
+    - id: overall_status_valid_values
+      description: overall_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Never smoked
+        - Current smoker
+        - Former smoker
+      mustBe: 0
+  - name: overall_description
+    logicalType: string
+    description: 'Overall description: Narrative summary about the individual''s overall tobacco smoking pattern and history.'
+    required: false
+  - name: regular_smoking_commenced
+    logicalType: date
+    description: 'Regular smoking commenced: The date or partial date when the individual first started frequent or regular,
+      but usually non-daily, smoking of tobacco of any type.'
+    required: false
+  - name: daily_smoking_commenced
+    logicalType: date
+    description: 'Daily smoking commenced: The date or partial date when the individual first started daily smoking of tobacco
+      of any type.'
+    required: false
+  - name: overall_quit_date
+    logicalType: date
+    description: 'Overall quit date: The date when the individual last ceased using tobacco of any type.'
+    required: false
+  - name: overall_years_of_smoking
+    logicalType: number
+    description: 'Overall years of smoking, in a: The cumulative number of years that the individual has smoked tobacco.'
+    required: false
+  - name: smoking_index_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Smoking index: An indication of the cumulative amount of tobacco smoking exposure.'
+    required: false
+  - name: overall_pack_years_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Overall pack years: Estimate of the cumulative amount for all types of tobacco smoked.'
+    required: false
+  - name: overall_comment
+    logicalType: string
+    description: 'Overall comment: Additional narrative about all tobacco smoking that has not been captured in other fields.'
+    required: false
+  - name: quit_attempt_definition
+    logicalType: string
+    description: 'Quit attempt definition: The applied definition for a Quit attempt used to determine value for the ''Number
+      of quit attempts'' data element used in this archetype.'
+    required: false
+  - name: last_updated
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Last updated: The date this tobacco smoking summary was last updated.'
+    required: false
+  quality:
+  - id: overall_years_of_smoking_range
+    description: 'Overall years of smoking: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (overall_years_of_smoking < 0)
+    mustBe: 0
+  - id: smoking_index_magnitude_range
+    description: 'Smoking index: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE smoking_index_magnitude < 0
+    mustBe: 0
+  - id: overall_pack_years_magnitude_range
+    description: 'Overall pack years: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE overall_pack_years_magnitude < 0
+    mustBe: 0
+- name: tobacco_smoking_summary_per_type
+  logicalType: object
+  description: Details about smoking activity for a specified type of smoked tobacco.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: tobacco_smoking_summary_id
+    logicalType: string
+    description: The tobacco_smoking_summary row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: tobacco_smoking_summary.id
+  - name: type
+    logicalType: string
+    description: 'Type: The type of tobacco smoked by the individual.'
+    required: true
+    quality:
+    - id: type_valid_values
+      description: type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Cigarettes
+        - Hand-rolled cigarettes
+        - Cigars
+        - Cigarillos
+        - Pipe
+        - Waterpipe
+        - Bidis
+        - Kreteks
+      mustBe: 0
+  - name: status
+    logicalType: string
+    description: 'Status: Statement about current smoking behaviour for the specified type of tobacco.'
+    required: false
+    quality:
+    - id: status_valid_values
+      description: status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Current smoker
+        - Former smoker
+        - Never smoked
+      mustBe: 0
+  - name: description
+    logicalType: string
+    description: 'Description: Narrative summary about smoking behaviour for the specified type of tobacco.'
+    required: false
+  - name: quit_date
+    logicalType: date
+    description: 'Quit date: Date when the individual last smoked the specified type of tobacco.'
+    required: false
+  - name: pack_years_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Pack years: Estimate of the cumulative amount of tobacco smoked using the specified type of tobacco.'
+    required: false
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about smoking of the specified type of tobacco, not captured in other fields.'
+    required: false
+  quality:
+  - id: pack_years_magnitude_range
+    description: 'Pack years: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE pack_years_magnitude < 0
+    mustBe: 0
+- name: tobacco_smoking_summary_per_type_per_episode
+  logicalType: object
+  description: Details about a discrete period of smoking activity for the specified type of tobacco.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: tobacco_smoking_summary_per_type_id
+    logicalType: string
+    description: The tobacco_smoking_summary_per_type row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: tobacco_smoking_summary_per_type.id
+  - name: episode_label_count_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Episode label: Identification of an episode of smoking activity - either as a number in a sequence and/or
+      a named event.'
+    required: false
+  - name: episode_label_text
+    logicalType: string
+    description: 'Episode label: Identification of an episode of smoking activity - either as a number in a sequence and/or
+      a named event.'
+    required: false
+  - name: episode_start_date
+    logicalType: date
+    description: 'Episode start date: Date when this episode commenced.'
+    required: false
+  - name: episode_end_date
+    logicalType: date
+    description: 'Episode end date: Date when this episode ceased.'
+    required: false
+  - name: pattern
+    logicalType: string
+    description: 'Pattern: The typical pattern of smoking for the specified type of tobacco.'
+    required: false
+  - name: typical_use_units_magnitude
+    logicalType: number
+    description: 'Typical use (units): Estimate of number of units of the specified type of tobacco consumed.'
+    required: false
+  - name: typical_use_units_units
+    logicalType: string
+    description: Typical use (units). Quantity units, expressed as a code or syntax string from either UCUM (the default)
+      or the units system specified in units_system, when set.
+    required: false
+    quality:
+    - id: typical_use_units_units_valid_values
+      description: typical_use_units_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 1/d
+        - 1/wk
+      mustBe: 0
+  - name: typical_use_mass_magnitude
+    logicalType: number
+    description: 'Typical use (mass): Estimate of the weight of loose leaf tobacco smoked.'
+    required: false
+  - name: typical_use_mass_units
+    logicalType: string
+    description: Typical use (mass). Quantity units, expressed as a code or syntax string from either UCUM (the default) or
+      the units system specified in units_system, when set.
+    required: false
+    quality:
+    - id: typical_use_mass_units_valid_values
+      description: typical_use_mass_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - g/d
+        - g/wk
+        - '[oz_av]/d'
+        - '[oz_av]/wk'
+      mustBe: 0
+  - name: number_of_quit_attempts_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Number of quit attempts: Total number of times the individual has attempted to stop smoking the specified
+      type of tobacco within this episode.'
+    required: false
+  - name: episode_comment
+    logicalType: string
+    description: 'Episode comment: Additional narrative about tobacco smoking during the specified episode, not captured in
+      other fields.'
+    required: false
+  quality:
+  - id: episode_label_count_magnitude_range
+    description: 'Episode label: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE episode_label_count_magnitude < 1
+    mustBe: 0
+  - id: episode_label_one_type
+    description: 'Episode label: at most one of its types has a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN episode_label_count_magnitude IS NOT NULL THEN 1 ELSE 0 END + CASE
+      WHEN episode_label_text IS NOT NULL THEN 1 ELSE 0 END) > 1
+    mustBe: 0
+  - id: typical_use_units_magnitude_set_together
+    description: 'Typical use (units): its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((typical_use_units_magnitude IS NULL AND typical_use_units_units IS NULL)
+      OR (typical_use_units_magnitude IS NOT NULL AND typical_use_units_units IS NOT NULL))
+    mustBe: 0
+  - id: typical_use_units_magnitude_range
+    description: 'Typical use (units): the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (typical_use_units_units = '1/d' AND (typical_use_units_magnitude < 0)) OR
+      (typical_use_units_units = '1/wk' AND (typical_use_units_magnitude < 0))
+    mustBe: 0
+  - id: typical_use_mass_magnitude_set_together
+    description: 'Typical use (mass): its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((typical_use_mass_magnitude IS NULL AND typical_use_mass_units IS NULL)
+      OR (typical_use_mass_magnitude IS NOT NULL AND typical_use_mass_units IS NOT NULL))
+    mustBe: 0
+  - id: typical_use_mass_magnitude_range
+    description: 'Typical use (mass): the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (typical_use_mass_units = 'g/d' AND (typical_use_mass_magnitude < 0)) OR (typical_use_mass_units
+      = 'g/wk' AND (typical_use_mass_magnitude < 0)) OR (typical_use_mass_units = '[oz_av]/d' AND (typical_use_mass_magnitude
+      < 0)) OR (typical_use_mass_units = '[oz_av]/wk' AND (typical_use_mass_magnitude < 0))
+    mustBe: 0
+  - id: number_of_quit_attempts_magnitude_range
+    description: 'Number of quit attempts: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE number_of_quit_attempts_magnitude < 0
+    mustBe: 0
+- name: tobacco_smoking_summary_quit_date_definition
+  logicalType: object
+  description: The applied definition for the 'Quit date' data elements used in this archetype.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: tobacco_smoking_summary_id
+    logicalType: string
+    description: The tobacco_smoking_summary row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: tobacco_smoking_summary.id
+  - name: quit_date_definition
+    logicalType: string
+    description: 'Quit date definition: The applied definition for the ''Quit date'' data elements used in this archetype.'
+    required: true
+- name: tobacco_smoking_summary_current_smoker_definition
+  logicalType: object
+  description: The applied definition for the 'Current smoker' value in each of the 'Status' data elements used in this archetype.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: tobacco_smoking_summary_id
+    logicalType: string
+    description: The tobacco_smoking_summary row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: tobacco_smoking_summary.id
+  - name: current_smoker_definition
+    logicalType: string
+    description: 'Current smoker definition: The applied definition for the ''Current smoker'' value in each of the ''Status''
+      data elements used in this archetype.'
+    required: true
+- name: tobacco_smoking_summary_former_smoker_definition
+  logicalType: object
+  description: The applied definition for the 'Former smoker' value in each of the 'Status' data elements used in this archetype.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: tobacco_smoking_summary_id
+    logicalType: string
+    description: The tobacco_smoking_summary row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: tobacco_smoking_summary.id
+  - name: former_smoker_definition
+    logicalType: string
+    description: 'Former smoker definition: The applied definition for the ''Former smoker'' value in each of the ''Status''
+      data elements used in this archetype.'
+    required: true
+- name: tobacco_smoking_summary_never_smoked_definition
+  logicalType: object
+  description: The applied definition for the 'Never smoked' value in each of the 'Status' data elements used in this archetype.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: tobacco_smoking_summary_id
+    logicalType: string
+    description: The tobacco_smoking_summary row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: tobacco_smoking_summary.id
+  - name: never_smoked_definition
+    logicalType: string
+    description: 'Never smoked definition: The applied definition for the ''Never smoked'' value in each of the ''Status''
+      data elements used in this archetype.'
+    required: true
+- name: tobacco_smoking_summary_pack_definition
+  logicalType: object
+  description: The definition of the size of pack used as part of the algorithm for calculating 'Pack years' data elements
+    used in this archetype.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: tobacco_smoking_summary_id
+    logicalType: string
+    description: The tobacco_smoking_summary row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: tobacco_smoking_summary.id
+  - name: pack_definition_count_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Pack definition: The definition of the size of pack used as part of the algorithm for calculating ''Pack
+      years'' data elements used in this archetype.'
+    required: false
+  - name: pack_definition_quantity_magnitude
+    logicalType: number
+    description: 'Pack definition: The definition of the size of pack used as part of the algorithm for calculating ''Pack
+      years'' data elements used in this archetype.'
+    required: false
+  - name: pack_definition_quantity_units
+    logicalType: string
+    description: Pack definition. Quantity units, expressed as a code or syntax string from either UCUM (the default) or the
+      units system specified in units_system, when set.
+    required: false
+    quality:
+    - id: pack_definition_quantity_units_valid_values
+      description: pack_definition_quantity_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - g
+        - '[oz_av]'
+      mustBe: 0
+  quality:
+  - id: pack_definition_count_magnitude_range
+    description: 'Pack definition: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE pack_definition_count_magnitude < 0
+    mustBe: 0
+  - id: pack_definition_quantity_magnitude_set_together
+    description: 'Pack definition: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((pack_definition_quantity_magnitude IS NULL AND pack_definition_quantity_units
+      IS NULL) OR (pack_definition_quantity_magnitude IS NOT NULL AND pack_definition_quantity_units IS NOT NULL))
+    mustBe: 0
+  - id: pack_definition_quantity_magnitude_range
+    description: 'Pack definition: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (pack_definition_quantity_units = 'g' AND (pack_definition_quantity_magnitude
+      < 0)) OR (pack_definition_quantity_units = '[oz_av]' AND (pack_definition_quantity_magnitude < 0))
+    mustBe: 0
+  - id: pack_definition_one_type
+    description: 'Pack definition: exactly one of its types has a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN pack_definition_count_magnitude IS NOT NULL THEN 1 ELSE 0 END +
+      CASE WHEN pack_definition_quantity_magnitude IS NOT NULL THEN 1 ELSE 0 END) <> 1
+    mustBe: 0
+- name: body_weight
+  logicalType: object
+  description: Measurement of the body weight of an individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: event_type
+    logicalType: string
+    description: Which event of the template the row holds, by its name (openEHR on SQL, section 9.9). Empty means Any event.
+    required: false
+    quality:
+    - id: event_type_valid_values
+      description: event_type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Any event
+        - Birth
+      mustBe: 0
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: weight_magnitude
+    logicalType: number
+    description: 'Weight: The weight of the individual.'
+    required: true
+  - name: weight_units
+    logicalType: string
+    description: Weight. Quantity units, expressed as a code or syntax string from either UCUM (the default) or the units
+      system specified in units_system, when set.
+    required: true
+    quality:
+    - id: weight_units_valid_values
+      description: weight_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - kg
+        - '[lb_av]'
+        - g
+      mustBe: 0
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the measurement of Body weight, not captured in other fields.'
+    required: false
+  - name: state_of_dress
+    logicalType: string
+    description: 'State of dress: Description of the state of dress of the person at the time of weighing.'
+    required: false
+    quality:
+    - id: state_of_dress_valid_values
+      description: state_of_dress is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Naked
+        - Nappy/diaper
+        - Lightly clothed/underwear
+        - Fully clothed, without shoes
+        - Fully clothed, including shoes
+      mustBe: 0
+  quality:
+  - id: weight_magnitude_range
+    description: 'Weight: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (weight_units = 'kg' AND (weight_magnitude < 0 OR weight_magnitude > 1000))
+      OR (weight_units = '[lb_av]' AND (weight_magnitude < 0 OR weight_magnitude > 2000)) OR (weight_units = 'g' AND (weight_magnitude
+      < 0 OR weight_magnitude > 1000000))
+    mustBe: 0
+- name: body_weight_confounding_factors
+  logicalType: object
+  description: Record any issues or factors that may impact on the measurement of body weight eg timing in menstrual cycle,
+    timing of recent bowel motion or noting of amputation.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: body_weight_id
+    logicalType: string
+    description: The body_weight row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: body_weight.id
+  - name: position
+    logicalType: integer
+    logicalTypeOptions:
+      format: i32
+      minimum: 0
+    description: The order of the row among the rows of one body_weight, from 0. The template keeps this order (openEHR on
+      SQL, section 9.3).
+    required: true
+  - name: confounding_factors
+    logicalType: string
+    description: 'Confounding factors: Record any issues or factors that may impact on the measurement of body weight eg timing
+      in menstrual cycle, timing of recent bowel motion or noting of amputation.'
+    required: true
+  quality:
+  - id: body_weight_confounding_factors_position_unique
+    description: Each body_weight row has one row at each position.
+    metric: duplicateValues
+    arguments:
+      properties:
+      - body_weight_id
+      - position
+    mustBe: 0
+- name: height_length
+  logicalType: object
+  description: Height, or body length, is measured from crown of head to sole of foot.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: event_type
+    logicalType: string
+    description: Which event of the template the row holds, by its name (openEHR on SQL, section 9.9). Empty means Any event.
+    required: false
+    quality:
+    - id: event_type_valid_values
+      description: event_type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Any event
+        - Birth
+      mustBe: 0
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: height_length_magnitude
+    logicalType: number
+    description: 'Height/Length: The length of the body from crown of head to sole of foot.'
+    required: true
+  - name: height_length_units
+    logicalType: string
+    description: Height/Length. Quantity units, expressed as a code or syntax string from either UCUM (the default) or the
+      units system specified in units_system, when set.
+    required: true
+    quality:
+    - id: height_length_units_valid_values
+      description: height_length_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - cm
+        - '[in_i]'
+      mustBe: 0
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the measurement, not captured in other fields.'
+    required: false
+  - name: position
+    logicalType: string
+    description: 'Position: Position of individual when measured.'
+    required: false
+    quality:
+    - id: position_valid_values
+      description: position is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Standing
+        - Lying
+      mustBe: 0
+  - name: confounding_factors
+    logicalType: string
+    description: 'Confounding factors: Narrative description of any issues or factors that may impact on the measurement.'
+    required: false
+  quality:
+  - id: height_length_magnitude_range
+    description: 'Height/Length: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (height_length_units = 'cm' AND (height_length_magnitude < 0 OR height_length_magnitude
+      > 1000)) OR (height_length_units = '[in_i]' AND (height_length_magnitude < 0 OR height_length_magnitude > 250))
+    mustBe: 0
+- name: blood_pressure
+  logicalType: object
+  description: The local measurement of arterial blood pressure which is a surrogate for arterial pressure in the systemic
+    circulation.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: event_type
+    logicalType: string
+    description: Which event of the template the row holds, by its name (openEHR on SQL, section 9.9). Empty means Any event.
+    required: false
+    quality:
+    - id: event_type_valid_values
+      description: event_type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Any event
+        - 24 hour average
+      mustBe: 0
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: systolic
+    logicalType: number
+    description: 'Systolic, in mm[Hg]: Peak systemic arterial blood pressure  - measured in systolic or contraction phase
+      of the heart cycle.'
+    required: false
+  - name: diastolic
+    logicalType: number
+    description: 'Diastolic, in mm[Hg]: Minimum systemic arterial blood pressure - measured in the diastolic or relaxation
+      phase of the heart cycle.'
+    required: false
+  - name: mean_arterial_pressure
+    logicalType: number
+    description: 'Mean arterial pressure, in mm[Hg]: The average arterial pressure that occurs over the entire course of the
+      heart contraction and relaxation cycle.'
+    required: false
+  - name: pulse_pressure
+    logicalType: number
+    description: 'Pulse pressure, in mm[Hg]: The difference between the systolic and diastolic pressure.'
+    required: false
+  - name: clinical_interpretation
+    logicalType: string
+    description: 'Clinical interpretation: Single word, phrase or brief description that represents the clinical meaning and
+      significance of the blood pressure measurement.'
+    required: false
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the measurement, not captured in other fields.'
+    required: false
+  - name: position
+    logicalType: string
+    description: 'Position: The position of the individual at the time of measurement.'
+    required: false
+    quality:
+    - id: position_valid_values
+      description: position is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Standing
+        - Sitting
+        - Reclining
+        - Lying
+        - Lying with tilt to left
+      mustBe: 0
+  - name: confounding_factors
+    logicalType: string
+    description: 'Confounding factors: Comment on and record other incidental factors that may be contributing to the blood
+      pressure measurement.  For example, level of anxiety or ''white coat syndrome''; pain or fever; changes in atmospheric
+      pressure etc.'
+    required: false
+  - name: sleep_status
+    logicalType: string
+    description: 'Sleep status: Sleep status - supports interpretation of 24 hour ambulatory blood pressure records.'
+    required: false
+    quality:
+    - id: sleep_status_valid_values
+      description: sleep_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Awake
+        - Sleeping
+      mustBe: 0
+  - name: tilt
+    logicalType: number
+    description: 'Tilt, in deg: The craniocaudal tilt of the surface on which the person is lying at the time of measurement.'
+    required: false
+  - name: cuff_size
+    logicalType: string
+    description: 'Cuff size: The size of the cuff used for blood pressure measurement.'
+    required: false
+    quality:
+    - id: cuff_size_valid_values
+      description: cuff_size is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Adult Thigh
+        - Large Adult
+        - Adult
+        - Small Adult
+        - Paediatric/Child
+        - Infant
+        - Neonatal
+      mustBe: 0
+  - name: location_of_measurement
+    logicalType: string
+    description: 'Location of measurement: Simple body site where blood pressure was measured.'
+    required: false
+  - name: method
+    logicalType: string
+    description: 'Method: Method of measurement of blood pressure.'
+    required: false
+    quality:
+    - id: method_valid_values
+      description: method is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Auscultation
+        - Palpation
+        - Machine
+        - Invasive
+      mustBe: 0
+  - name: mean_arterial_pressure_formula
+    logicalType: string
+    description: 'Mean arterial pressure formula: Formula used to calculate the Mean Arterial Pressure (if recorded in data).'
+    required: false
+  - name: systolic_pressure_formula
+    logicalType: string
+    description: 'Systolic pressure formula: Formula used to calculate the systolic pressure from from mean arterial pressure
+      (if recorded in data).'
+    required: false
+  - name: diastolic_pressure_formula
+    logicalType: string
+    description: 'Diastolic pressure formula: Formula used to calculate the diastolic pressure from mean arterial pressure
+      (if recorded in data).'
+    required: false
+  - name: diastolic_endpoint
+    logicalType: string
+    description: 'Diastolic endpoint: Record which Korotkoff sound is used for determining diastolic pressure using auscultative
+      method.'
+    required: false
+    quality:
+    - id: diastolic_endpoint_valid_values
+      description: diastolic_endpoint is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Phase IV
+        - Phase V
+      mustBe: 0
+  quality:
+  - id: systolic_range
+    description: 'Systolic: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (systolic < 0 OR systolic >= 1000)
+    mustBe: 0
+  - id: diastolic_range
+    description: 'Diastolic: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (diastolic < 0 OR diastolic >= 1000)
+    mustBe: 0
+  - id: mean_arterial_pressure_range
+    description: 'Mean arterial pressure: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (mean_arterial_pressure < 0 OR mean_arterial_pressure >= 1000)
+    mustBe: 0
+  - id: pulse_pressure_range
+    description: 'Pulse pressure: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (pulse_pressure < 0 OR pulse_pressure >= 1000)
+    mustBe: 0
+  - id: tilt_range
+    description: 'Tilt: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (tilt < -90 OR tilt > 90)
+    mustBe: 0
+- name: pulse_heart_beat
+  logicalType: object
+  description: The rate and associated attributes for a pulse or heart beat.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: event_type
+    logicalType: string
+    description: Which event of the template the row holds, by its name (openEHR on SQL, section 9.9). Empty means Any event.
+    required: false
+    quality:
+    - id: event_type_valid_values
+      description: event_type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Any event
+        - Maximum
+      mustBe: 0
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: width
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+    description: Duration of the time interval during which the values recorded under data are true and, if set, the values
+      recorded under state are true. Void if an instantaneous event.
+    required: false
+  - name: presence
+    logicalType: string
+    description: 'Presence: Presence of a pulse or heart beat.'
+    required: false
+    quality:
+    - id: presence_valid_values
+      description: presence is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Present
+        - Not detected
+      mustBe: 0
+  - name: rate
+    logicalType: number
+    description: 'Rate, in /min: The rate of the pulse or heart beat, measured in beats per minute.'
+    required: false
+  - name: regularity
+    logicalType: string
+    description: 'Regularity: Regularity of the pulse or heart beat.'
+    required: false
+    quality:
+    - id: regularity_valid_values
+      description: regularity is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Regular
+        - Irregular
+      mustBe: 0
+  - name: irregular_type
+    logicalType: string
+    description: 'Irregular type: More specific pattern of an irregular pulse or heart beat.'
+    required: false
+    quality:
+    - id: irregular_type_valid_values
+      description: irregular_type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Regularly Irregular
+        - Irregularly Irregular
+      mustBe: 0
+  - name: clinical_description
+    logicalType: string
+    description: 'Clinical description: Narrative description about the pulse or heart beat.'
+    required: false
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the pulse or heart beat findings not captured in other fields.'
+    required: false
+  - name: position
+    logicalType: string
+    description: 'Position: The body position of the subject during the observation.'
+    required: false
+    quality:
+    - id: position_valid_values
+      description: position is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Standing/upright
+        - Sitting
+        - Reclining
+        - Lying
+      mustBe: 0
+  - name: method
+    logicalType: string
+    description: 'Method: Method used to observe the pulse or heart beat.'
+    required: false
+    quality:
+    - id: method_valid_values
+      description: method is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Palpation
+        - Auscultation
+        - Automatic, non-invasive
+        - Automatic, invasive
+      mustBe: 0
+  - name: body_site
+    logicalType: string
+    description: 'Body site: Body site where the pulse or heart beat were observed.'
+    required: false
+  quality:
+  - id: rate_range
+    description: 'Rate: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (rate < 0 OR rate >= 1000)
+    mustBe: 0
+  - id: pulse_heart_beat_width
+    description: width is set on the rows of Maximum, and on no other rows.
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (event_type = 'Maximum' AND width IS NULL) OR ((event_type IS NULL OR event_type
+      = 'Any event') AND width IS NOT NULL)
+    mustBe: 0
+- name: pulse_heart_beat_character
+  logicalType: object
+  description: Description of the character of the pulse or heart beat.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: pulse_heart_beat_id
+    logicalType: string
+    description: The pulse_heart_beat row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: pulse_heart_beat.id
+  - name: character
+    logicalType: string
+    description: 'Character: Description of the character of the pulse or heart beat.'
+    required: true
+- name: pulse_heart_beat_clinical_interpretation
+  logicalType: object
+  description: Single word, phrase or brief description that represents the clinical meaning and significance of the pulse
+    or heart beat findings, including the rhythm.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: pulse_heart_beat_id
+    logicalType: string
+    description: The pulse_heart_beat row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: pulse_heart_beat.id
+  - name: clinical_interpretation
+    logicalType: string
+    description: 'Clinical interpretation: Single word, phrase or brief description that represents the clinical meaning and
+      significance of the pulse or heart beat findings, including the rhythm.'
+    required: true
+- name: pulse_heart_beat_confounding_factors
+  logicalType: object
+  description: Narrative description about any incidental factors that may affect interpretation of the physical findings.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: pulse_heart_beat_id
+    logicalType: string
+    description: The pulse_heart_beat row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: pulse_heart_beat.id
+  - name: confounding_factors
+    logicalType: string
+    description: 'Confounding factors: Narrative description about any incidental factors that may affect interpretation of
+      the physical findings.'
+    required: true
+- name: agatston_score
+  logicalType: object
+  description: |-
+    An assessment score used to quantify and measure coronary artery calcium, usually as part of a preliminary noncontrast examination for coronary artery
+    and other cardiac structural calcification to estimate risk of cardiovascular diseases.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: lm
+    logicalType: number
+    description: 'LM, in 1: Left main coronary artery calcium score.'
+    required: false
+  - name: lad
+    logicalType: number
+    description: 'LAD, in 1: Left anterior descending artery calcium score.'
+    required: false
+  - name: lcx
+    logicalType: number
+    description: 'LCx, in 1: Left circumflex artery calcium score.'
+    required: false
+  - name: rca
+    logicalType: number
+    description: 'RCA, in 1: Right coronary artery calcium score.'
+    required: false
+  - name: total
+    logicalType: number
+    description: 'Total, in 1: The score of all individual calcified lesions in all coronary arteries extending through the
+      z-axis of the heart is summed up to give the total coronary artery calcium score.'
+    required: true
+  - name: percentile_numerator
+    logicalType: number
+    description: 'Percentile: Calcium score percentile based on database representative of the cohort being assessed. This
+      item indicates the percentage of people that have higher score compared to the age, gender, and race matched peers.'
+    required: false
+  - name: percentile_denominator
+    logicalType: number
+    description: Percentile. Denominator of ratio.
+    required: false
+  - name: risk_classification
+    logicalType: string
+    description: 'Risk classification: Overall risk classification based on the total score.'
+    required: false
+    quality:
+    - id: risk_classification_valid_values
+      description: risk_classification is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Very low
+        - Mildly increased
+        - Moderately increased
+        - Moderate to severely increased
+      mustBe: 0
+  quality:
+  - id: total_range
+    description: 'Total: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (total < 0 OR total > 10000)
+    mustBe: 0
+  - id: percentile_numerator_set_together
+    description: 'Percentile: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((percentile_numerator IS NULL AND percentile_denominator IS NULL) OR (percentile_numerator
+      IS NOT NULL AND percentile_denominator IS NOT NULL))
+    mustBe: 0
+  - id: percentile_numerator_denominator
+    description: 'Percentile: the denominator is not zero.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE percentile_denominator = 0
+    mustBe: 0
+- name: reaction_screening
+  logicalType: object
+  description: An screeing questionnaire for adverse reaction.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: screening_purpose
+    logicalType: string
+    description: 'Screening purpose: The reason for overall screening.'
+    required: false
+  - name: presence_of_any_reactions
+    logicalType: string
+    description: 'Presence of any reactions?: Presence of any relevant reactions.'
+    required: false
+    quality:
+    - id: presence_of_any_reactions_valid_values
+      description: presence_of_any_reactions is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Present
+        - Absent
+        - Unknown
+      mustBe: 0
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the reactions, not captured in other fields.'
+    required: false
+- name: reaction_screening_specific_agent
+  logicalType: object
+  description: Grouping of data elements related to screening for a single agent.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: reaction_screening_id
+    logicalType: string
+    description: The reaction_screening row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: reaction_screening.id
+  - name: agent_administered
+    logicalType: string
+    description: 'Agent administered: Name of the agent related to the adverse reaction being screened.'
+    required: true
+  - name: reaction
+    logicalType: string
+    description: 'Reaction?: Presence of the reaction.'
+    required: false
+    quality:
+    - id: reaction_valid_values
+      description: reaction is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Present
+        - Absent
+        - Unknown
+      mustBe: 0
+- name: imaging_examination_result
+  logicalType: object
+  description: Record the findings and interpretation of an imaging examination performed.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
+    required: true
+  - name: test_name
+    logicalType: string
+    description: 'Test name: The name of the imaging examination or procedure performed.'
+    required: true
+  - name: modality
+    logicalType: string
+    description: 'Modality: Type of equipment that originally acquired the image or series of images.'
+    required: false
+  - name: anatomical_site
+    logicalType: string
+    description: 'Anatomical site: Simple description about the physical place on, or in, the body that was imaged.'
+    required: false
+  - name: overall_result_status
+    logicalType: string
+    description: 'Overall result status: The status of the examination result as a whole.'
+    required: false
+    quality:
+    - id: overall_result_status_valid_values
+      description: overall_result_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Registered
+        - Interim
+        - Final
+        - Amended
+        - Cancelled / Aborted
+      mustBe: 0
+  - name: datetime_result_issued
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'DateTime result issued: The date and/or time that the result was issued for the recorded ''Examination result
+      status''.'
+    required: false
+  - name: clinical_information_provided
+    logicalType: string
+    description: 'Clinical information provided: Description of clinical information available at the time of interpretation
+      of results.'
+    required: false
+  - name: findings
+    logicalType: string
+    description: 'Findings: Narrative description of the clinical findings.'
+    required: false
+  - name: comparison_with_previous
+    logicalType: string
+    description: 'Comparison with previous: Narrative descripition about the comparison of this image, or series of images,
+      with previous similar examinations.'
+    required: false
+  - name: conclusion
+    logicalType: string
+    description: 'Conclusion: Narrative concise, clinically relevant interpretation of all imaging findings, and include a
+      comparison with previous studies where appropriate.'
+    required: false
+  - name: confounding_factors
+    logicalType: string
+    description: 'Confounding factors: Narrative description of factors, not recorded elsewhere, that may influence the examination
+      findings and/or result.'
+    required: false
+  - name: technique
+    logicalType: string
+    description: 'Technique: Narrative description about the technical details and procedure.'
+    required: false
+  - name: imaging_quality
+    logicalType: string
+    description: 'Imaging quality: Narrative description about the quality of the examination.'
+    required: false
+- name: imaging_examination_result_imaging_finding
+  logicalType: object
+  description: A single finding in an imaging examination.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: imaging_examination_result_id
+    logicalType: string
+    description: The imaging_examination_result row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: imaging_examination_result.id
+  - name: finding_name
+    logicalType: string
+    description: 'Finding name: The name of the finding.'
+    required: false
+  - name: anatomical_location
+    logicalType: string
+    description: 'Anatomical location: Simple description of anatomical location.'
+    required: false
+  - name: description
+    logicalType: string
+    description: 'Description: Narrative description about the observed clinical finding.'
+    required: false
+  - name: comparison_to_previous
+    logicalType: string
+    description: 'Comparison to previous: Narrative description about the difference between a previous finding and the finding
+      in this report.'
+    required: false
+- name: imaging_examination_result_imaging_finding_presence
+  logicalType: object
+  description: The presence or absence of the finding.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: imaging_examination_result_imaging_finding_id
+    logicalType: string
+    description: The imaging_examination_result_imaging_finding row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: imaging_examination_result_imaging_finding.id
+  - name: presence
+    logicalType: string
+    description: 'Presence?: The presence or absence of the finding.'
+    required: true
+    quality:
+    - id: presence_valid_values
+      description: presence is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Present
+        - Absent
+        - Indeterminate
+      mustBe: 0
+- name: imaging_examination_result_imaging_finding_coronary_anatomy
+  logicalType: object
+  description: Coronary anatomy
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: imaging_examination_result_imaging_finding_id
+    logicalType: string
+    description: The imaging_examination_result_imaging_finding row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: imaging_examination_result_imaging_finding.id
+  - name: coronary_artery_dominance
+    logicalType: string
+    description: 'Coronary artery dominance: Coronary artery dominance'
+    required: false
+    quality:
+    - id: coronary_artery_dominance_valid_values
+      description: coronary_artery_dominance is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Balanced coronary system
+        - Left dominant coronary system
+        - Right dominant coronary system
+      mustBe: 0
+  - name: anomalies
+    logicalType: string
+    description: 'Anomalies: Anomalies'
+    required: false
+- name: imaging_examination_result_imaging_finding_coronary_arte_0c0f5e
+  logicalType: object
+  description: Details of coronary arterial calcific plaque and the situation of stenosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: imaging_examination_result_imaging_finding_id
+    logicalType: string
+    description: The imaging_examination_result_imaging_finding row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: imaging_examination_result_imaging_finding.id
+  - name: presence_of_plaque
+    logicalType: boolean
+    description: 'Presence of plaque: Presence of plaque'
+    required: false
+  - name: stenosis_location
+    logicalType: string
+    description: 'Stenosis location: A standardized approach to coronary segmentation.'
+    required: false
+    quality:
+    - id: stenosis_location_valid_values
+      description: stenosis_location is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Proximal RCA (pRCA)
+        - Mid RCA (mRCA)
+        - Distal RCA (dRCA)
+        - PDA-R (R-PDA)
+        - Left main (LM)
+        - Proximal LAD (pLAD)
+        - Mid LAD (mLAD)
+        - Distal LAD (dLAD)
+        - D1
+        - D2
+        - Proximal LCx (pCx)
+        - OM1
+        - Mid and distal LCx (LCx)
+        - OM2
+        - PDA-L (L-PDA)
+        - PLB-R (R-PLB)
+        - Ramus intermedius (RI)
+        - PLB-L (L-PLB)
+      mustBe: 0
+  - name: stenosis_severity
+    logicalType: integer
+    description: 'Stenosis severity: Quantitative assessment of stenosis severity.'
+    required: false
+    quality:
+    - id: stenosis_severity_valid_values
+      description: stenosis_severity is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        - 5
+      mustBe: 0
+  - name: stenosis_severity_symbol
+    logicalType: string
+    description: Stenosis severity. Coded textual representation of this value in the enumeration, which may be strings made
+      from + symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the
+      values, e.g. 1, 2, 3.
+    required: false
+    quality:
+    - id: stenosis_severity_symbol_valid_values
+      description: stenosis_severity_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Normal
+        - Minimal
+        - Mild
+        - Moderate
+        - Severe
+        - Occluded
+      mustBe: 0
+  - name: lesion_length
+    logicalType: string
+    description: 'Lesion length: Quantitative assessment of stenosis severity.'
+    required: false
+    quality:
+    - id: lesion_length_valid_values
+      description: lesion_length is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Discrete
+        - Tubular
+        - Diffuse
+      mustBe: 0
+  - name: plaque_type
+    logicalType: string
+    description: 'Plaque type: The type of detected plaque.'
+    required: false
+  - name: modifier
+    logicalType: string
+    description: 'Modifier: To indicate that a study is not fully evaluable or non-diagnostic (N) or to indicate the presence
+      of stents (S), grafts (G), and vulnerable plaque (V).'
+    required: false
+    quality:
+    - id: modifier_valid_values
+      description: modifier is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - S
+        - V
+        - N
+        - G
+      mustBe: 0
+  - name: vulnerable_plaque_assessment
+    logicalType: string
+    description: 'Vulnerable plaque assessment: Vulnerable plaque assessment'
+    required: false
+  - name: comment
+    logicalType: string
+    description: 'Comment: To describe uninterpretable segments.'
+    required: false
+  quality:
+  - id: stenosis_severity_set_together
+    description: 'Stenosis severity: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((stenosis_severity IS NULL AND stenosis_severity_symbol IS NULL) OR (stenosis_severity
+      IS NOT NULL AND stenosis_severity_symbol IS NOT NULL))
+    mustBe: 0
+  - id: stenosis_severity_pairs
+    description: 'Stenosis severity: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE stenosis_severity IS NOT NULL AND NOT ((stenosis_severity = 0 AND stenosis_severity_symbol
+      = 'Normal') OR (stenosis_severity = 1 AND stenosis_severity_symbol = 'Minimal') OR (stenosis_severity = 2 AND stenosis_severity_symbol
+      = 'Mild') OR (stenosis_severity = 3 AND stenosis_severity_symbol = 'Moderate') OR (stenosis_severity = 4 AND stenosis_severity_symbol
+      = 'Severe') OR (stenosis_severity = 5 AND stenosis_severity_symbol = 'Occluded'))
+    mustBe: 0
+- name: imaging_examination_result_imaging_finding_comment
+  logicalType: object
+  description: Additional narrative about the finding, not captured in other fields.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: imaging_examination_result_imaging_finding_id
+    logicalType: string
+    description: The imaging_examination_result_imaging_finding row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: imaging_examination_result_imaging_finding.id
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the finding, not captured in other fields.'
+    required: true
+- name: imaging_examination_result_imaging_differential_diagnosis
+  logicalType: object
+  description: Single word, phrase or brief description representing a possible condition or diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: imaging_examination_result_id
+    logicalType: string
+    description: The imaging_examination_result row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: imaging_examination_result.id
+  - name: imaging_differential_diagnosis
+    logicalType: string
+    description: 'Imaging differential diagnosis: Single word, phrase or brief description representing a possible condition
+      or diagnosis.'
+    required: true
+- name: imaging_examination_result_imaging_diagnosis
+  logicalType: object
+  description: Single word, phrase or brief description representing the likely condition or diagnosis.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: imaging_examination_result_id
+    logicalType: string
+    description: The imaging_examination_result row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: imaging_examination_result.id
+  - name: imaging_diagnosis
+    logicalType: string
+    description: 'Imaging diagnosis: Single word, phrase or brief description representing the likely condition or diagnosis.'
+    required: true
+- name: imaging_examination_result_recommendation
+  logicalType: object
+  description: Suggestion for further imaging, investigations and/or referral, and associated rationale.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: imaging_examination_result_id
+    logicalType: string
+    description: The imaging_examination_result row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: imaging_examination_result.id
+  - name: recommendation
+    logicalType: string
+    description: 'Recommendation: Suggestion for further imaging, investigations and/or referral, and associated rationale.'
+    required: true
+- name: imaging_examination_result_comment
+  logicalType: object
+  description: Additional narrative about the examination not captured in other fields.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: imaging_examination_result_id
+    logicalType: string
+    description: The imaging_examination_result row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: imaging_examination_result.id
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the examination not captured in other fields.'
+    required: true
+- name: imaging_examination_result_image_acquisition_details
+  logicalType: object
+  description: unknown
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: imaging_examination_result_id
+    logicalType: string
+    description: The imaging_examination_result row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: imaging_examination_result.id
+  - name: scan_mode
+    logicalType: string
+    description: 'Scan mode: Scan mode'
+    required: false
+  - name: ecg_synchronization
+    logicalType: string
+    description: 'ECG-synchronization: ECG-synchronization'
+    required: false
+  - name: use_of_duel_energy
+    logicalType: boolean
+    description: 'Use of duel energy?: Use of duel energy?'
+    required: false
+  - name: scan_range
+    logicalType: number
+    description: 'Scan range, in cm: Scan range'
+    required: false
+  - name: pitch
+    logicalType: number
+    description: 'Pitch, in 1: Pitch'
+    required: false
+  - name: tube_voltage
+    logicalType: number
+    description: 'Tube voltage, in mV: Tube voltage'
+    required: false
+  - name: tube_current
+    logicalType: number
+    description: 'Tube current, in A: Tube current'
+    required: false
+  - name: dose_length_product_dlp
+    logicalType: string
+    description: 'Dose-length product (DLP): Dose-length product (DLP)'
+    required: false
+  - name: ct_dose_index_ctdi
+    logicalType: number
+    description: 'CT dose index (CTDI), in Gy: CT dose index (CTDI)'
+    required: false
+- name: imaging_examination_result_image_reconstruction_details
+  logicalType: object
+  description: Acquisition details for CCTA
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: imaging_examination_result_id
+    logicalType: string
+    description: The imaging_examination_result row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: imaging_examination_result.id
+  - name: reconstruction_method
+    logicalType: string
+    description: 'Reconstruction method: Reconstruction method'
+    required: false
+    quality:
+    - id: reconstruction_method_valid_values
+      description: reconstruction_method is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - iterative
+        - analytical
+      mustBe: 0
+  - name: reconstruction_slice
+    logicalType: number
+    description: 'Reconstruction slice, in mm: Reconstruction slice'
+    required: false
+  - name: reconstruction_increment
+    logicalType: number
+    description: 'Reconstruction increment, in mm: Reconstruction increment'
+    required: false
+  - name: reconstruction_filter
+    logicalType: string
+    description: 'Reconstruction filter: Reconstruction filter'
+    required: false
+  - name: ecg_pulsing_window_width_rr_interval_lower_magnitude
+    logicalType: number
+    description: 'RR-interval: RR-interval'
+    required: false
+  - name: ecg_pulsing_window_width_rr_interval_lower_units
+    logicalType: string
+    description: RR-interval, the lower bound. Quantity units, expressed as a code or syntax string from either UCUM (the
+      default) or the units system specified in units_system, when set.
+    required: false
+  - name: ecg_pulsing_window_width_rr_interval_upper_magnitude
+    logicalType: number
+    description: RR-interval, the upper bound
+    required: false
+  - name: ecg_pulsing_window_width_rr_interval_upper_units
+    logicalType: string
+    description: RR-interval, the upper bound. Quantity units, expressed as a code or syntax string from either UCUM (the
+      default) or the units system specified in units_system, when set.
+    required: false
+  - name: ecg_pulsing_window_width_after_r_wave_lower
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+    description: 'After R-wave: After R-wave'
+    required: false
+  - name: ecg_pulsing_window_width_after_r_wave_upper
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+    description: After R-wave, the upper bound
+    required: false
+  - name: ecg_reconstruction_phase_rr_interval
+    logicalType: number
+    description: 'RR-interval, in %: RR-interval'
+    required: false
+  - name: ecg_reconstruction_phase_after_r_wave
+    logicalType: number
+    description: 'After R-wave, in ms: After R-wave'
+    required: false
+- name: imaging_examination_result_examination_request_details
+  logicalType: object
+  description: 'Details concerning a single examination requested. Note: Usually there is one examination request for each
+    result, however in some circumstances multiple examination requests may be represented using a single Imaging examination
+    result archetype.'
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: imaging_examination_result_id
+    logicalType: string
+    description: The imaging_examination_result row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: imaging_examination_result.id
+  - name: requester_order_identifier_id
+    logicalType: string
+    description: 'Requester order identifier: The local identifier assigned to the order by the order requester. Equivalent
+      to the HL7 Placer Order Identifier.'
+    required: false
+  - name: requester_order_identifier_issuer
+    logicalType: string
+    description: Requester order identifier. Optional authority which issues the kind of id used in the id field of this object.
+    required: false
+  - name: requester_order_identifier_assigner
+    logicalType: string
+    description: Requester order identifier. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: requester_order_identifier_type
+    logicalType: string
+    description: Requester order identifier. Optional identifier type, such as prescription , or Social Security Number .
+      One day a controlled vocabulary might be possible for this.
+    required: false
+  - name: receiver_order_identifier_id
+    logicalType: string
+    description: 'Receiver order identifier: The local identifier assigned to the examination order by the order filler, usually
+      by the Radiology Information System (RIS). Usually equivalent to the HL7 Filler Order Number.'
+    required: false
+  - name: receiver_order_identifier_issuer
+    logicalType: string
+    description: Receiver order identifier. Optional authority which issues the kind of id used in the id field of this object.
+    required: false
+  - name: receiver_order_identifier_assigner
+    logicalType: string
+    description: Receiver order identifier. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: receiver_order_identifier_type
+    logicalType: string
+    description: Receiver order identifier. Optional identifier type, such as prescription , or Social Security Number . One
+      day a controlled vocabulary might be possible for this.
+    required: false
+  - name: dicom_study_identifier
+    logicalType: string
+    logicalTypeOptions:
+      format: uri
+    description: 'DICOM study identifier: Unique identifier of this study allocated by the imaging service.'
+    required: false
+  - name: report_identifier_id
+    logicalType: string
+    description: 'Report identifier: The local identifier given to the imaging examination report.'
+    required: false
+  - name: report_identifier_issuer
+    logicalType: string
+    description: Report identifier. Optional authority which issues the kind of id used in the id field of this object.
+    required: false
+  - name: report_identifier_assigner
+    logicalType: string
+    description: Report identifier. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: report_identifier_type
+    logicalType: string
+    description: Report identifier. Optional identifier type, such as prescription , or Social Security Number . One day a
+      controlled vocabulary might be possible for this.
+    required: false
+  quality:
+  - id: requester_order_identifier_id_id
+    description: 'Requester order identifier: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE requester_order_identifier_id IS NULL AND (requester_order_identifier_issuer
+      IS NOT NULL OR requester_order_identifier_assigner IS NOT NULL OR requester_order_identifier_type IS NOT NULL)
+    mustBe: 0
+  - id: receiver_order_identifier_id_id
+    description: 'Receiver order identifier: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE receiver_order_identifier_id IS NULL AND (receiver_order_identifier_issuer
+      IS NOT NULL OR receiver_order_identifier_assigner IS NOT NULL OR receiver_order_identifier_type IS NOT NULL)
+    mustBe: 0
+  - id: report_identifier_id_id
+    description: 'Report identifier: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE report_identifier_id IS NULL AND (report_identifier_issuer IS NOT NULL OR report_identifier_assigner
+      IS NOT NULL OR report_identifier_type IS NOT NULL)
+    mustBe: 0
+- name: imaging_examination_result_examination_request_details_e_2f2700
+  logicalType: object
+  description: Identification of imaging examination or procedure requested, where the examination requested differs from
+    the examination actually performed.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: imaging_examination_result_examination_request_details_id
+    logicalType: string
+    description: The imaging_examination_result_examination_request_details row that this row belongs to (openEHR on SQL,
+      section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: imaging_examination_result_examination_request_details.id
+  - name: examination_requested_name
+    logicalType: string
+    description: 'Examination requested name: Identification of imaging examination or procedure requested, where the examination
+      requested differs from the examination actually performed.'
+    required: true
+- name: imaging_examination_result_examination_request_details_r_7cb965
+  logicalType: object
+  description: Images referred to, or provided, to assist clinical understanding of the examination. If attached image is
+    in DICOM format, all the fields below should be populated so the values are available to software that does not process
+    DICOM images.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: imaging_examination_result_examination_request_details_id
+    logicalType: string
+    description: The imaging_examination_result_examination_request_details row that this row belongs to (openEHR on SQL,
+      section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: imaging_examination_result_examination_request_details.id
+  - name: image_identifier_id
+    logicalType: string
+    description: 'Image identifier: Unique identifier of this image allocated by the imaging service (often the DICOM image
+      instance UID).'
+    required: false
+  - name: image_identifier_issuer
+    logicalType: string
+    description: Image identifier. Optional authority which issues the kind of id used in the id field of this object.
+    required: false
+  - name: image_identifier_assigner
+    logicalType: string
+    description: Image identifier. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: image_identifier_type
+    logicalType: string
+    description: Image identifier. Optional identifier type, such as prescription , or Social Security Number . One day a
+      controlled vocabulary might be possible for this.
+    required: false
+  - name: dicom_series_identifier_id
+    logicalType: string
+    description: 'DICOM series identifier: Unique identifier of this series allocated by the imaging service.'
+    required: false
+  - name: dicom_series_identifier_issuer
+    logicalType: string
+    description: DICOM series identifier. Optional authority which issues the kind of id used in the id field of this object.
+    required: false
+  - name: dicom_series_identifier_assigner
+    logicalType: string
+    description: DICOM series identifier. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: dicom_series_identifier_type
+    logicalType: string
+    description: DICOM series identifier. Optional identifier type, such as prescription , or Social Security Number . One
+      day a controlled vocabulary might be possible for this.
+    required: false
+  - name: view
+    logicalType: string
+    description: 'View: The name of the imaging view e.g Lateral or Antero-posterior (AP). Coding using a terminology is desirable,
+      where possible.'
+    required: false
+  - name: position
+    logicalType: string
+    description: 'Position: Description of the subject of care''s positon when the image was performed.'
+    required: false
+  - name: image_datetime
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Image DateTime: Specific date/time the imaging examination was performed.'
+    required: false
+  - name: image_uri
+    logicalType: string
+    logicalTypeOptions:
+      format: uri
+    description: 'Image: An attached or referenced image of a current view.'
+    required: false
+  - name: image_media_type
+    logicalType: string
+    description: Image. Data media type coded from openEHR code set media types (interface for the IANA MIME types code set).
+    required: false
+  - name: image_size
+    logicalType: integer
+    logicalTypeOptions:
+      format: i32
+    description: Image. Original size in bytes of unencoded encapsulated data. I.e. encodings such as base64, hexadecimal
+      etc do not change the value of this attribute.
+    required: false
+  - name: image_alternate_text
+    logicalType: string
+    description: Image. Text to display in lieu of multimedia display/replay.
+    required: false
+  quality:
+  - id: image_identifier_id_id
+    description: 'Image identifier: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE image_identifier_id IS NULL AND (image_identifier_issuer IS NOT NULL OR image_identifier_assigner
+      IS NOT NULL OR image_identifier_type IS NOT NULL)
+    mustBe: 0
+  - id: dicom_series_identifier_id_id
+    description: 'DICOM series identifier: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE dicom_series_identifier_id IS NULL AND (dicom_series_identifier_issuer IS NOT
+      NULL OR dicom_series_identifier_assigner IS NOT NULL OR dicom_series_identifier_type IS NOT NULL)
+    mustBe: 0
+  - id: image_uri_set_together
+    description: 'Image: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((image_uri IS NULL AND image_media_type IS NULL AND image_size IS NULL)
+      OR (image_uri IS NOT NULL AND image_media_type IS NOT NULL AND image_size IS NOT NULL))
+    mustBe: 0
+- name: reason_for_encounter
+  logicalType: object
+  description: The reason for initiation of any healthcare encounter or contact by the individual who is the subject of care.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+- name: reason_for_encounter_contact_type
+  logicalType: object
+  description: Identification of the type, or administrative category, of healthcare sought or required by the subject of
+    care.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: reason_for_encounter_id
+    logicalType: string
+    description: The reason_for_encounter row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: reason_for_encounter.id
+  - name: contact_type
+    logicalType: string
+    description: 'Contact type: Identification of the type, or administrative category, of healthcare sought or required by
+      the subject of care.'
+    required: true
+- name: reason_for_encounter_presenting_problem
+  logicalType: object
+  description: Identification of the clinical or social problem motivating the subject of care to seeking healthcare.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: reason_for_encounter_id
+    logicalType: string
+    description: The reason_for_encounter row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: reason_for_encounter.id
+  - name: presenting_problem
+    logicalType: string
+    description: 'Presenting problem: Identification of the clinical or social problem motivating the subject of care to seeking
+      healthcare.'
+    required: true

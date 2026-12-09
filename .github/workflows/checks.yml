@@ -1,0 +1,47 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run pytest
+
+  integration:
+    # Both data sources (DuckDB, PostgreSQL) and both CDRs (EHRbase, FerroEHR), with nothing skipped.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: ./tests/cdr/up.sh
+      - run: uv run pytest
+        env:
+          OPENEHR_ON_SQL_TEST_POSTGRES: postgresql://lake:lake@localhost:55432/lake
+          EHRBASE_URL: http://localhost:8081/ehrbase/rest/openehr/v1
+          FERROEHR_URL: http://ferroehr:ferroehr@localhost:8080/ferroehr/rest/openehr/v1
+          REQUIRE_SERVICES: "1"
+
+  spec-changes-with-code:
+    # The code is the reference implementation: a change to src/ comes with a change to the specification.
+    if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'no-spec-change')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The specification changes when the code does
+        run: |
+          changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          if echo "$changed" | grep -q '^src/' && ! echo "$changed" | grep -q '^docs/specification.md$'; then
+            echo "src/ changed but docs/specification.md did not."
+            echo "Change the relevant section of the specification, or add the label no-spec-change if behaviour is unchanged."
+            exit 1
+          fi

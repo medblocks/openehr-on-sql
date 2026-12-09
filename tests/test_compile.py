@@ -1,0 +1,356 @@
+"""Section 8.1: a template compiles into an ODCS contract."""
+
+import os
+from pathlib import Path
+
+import pytest
+import yaml
+
+from lxml import etree
+
+from openehr_on_sql.compile import TemplateError, compile_template
+from openehr_on_sql.odcs import dump
+from openehr_on_sql.opt import read_template
+from support import NAMES, TEMPLATES, contract_for
+
+CONTRACTS = Path(__file__).parent / "contracts"
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_contract_matches_the_committed_one(name):
+    """The committed contracts show what each template compiles to. UPDATE_CONTRACTS=1 rewrites them."""
+    text = dump(contract_for(name))
+    path = CONTRACTS / f"{name}.yaml"
+    if os.environ.get("UPDATE_CONTRACTS") or not path.exists():
+        CONTRACTS.mkdir(exist_ok=True)
+        path.write_text(text)
+    assert text == path.read_text()
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_compiling_is_a_pure_function(name):
+    assert dump(contract_for(name)) == dump(contract_for(name))
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_every_contract_has_ehr_and_composition(name):
+    doc = yaml.safe_load(dump(contract_for(name)))
+    assert doc["apiVersion"] == "v3.2.0"
+    tables = {s["name"]: s for s in doc["schema"]}
+    assert [p["name"] for p in tables["ehr"]["properties"]] == ["ehr_id", "subject_id", "subject_namespace"]
+    assert [p["name"] for p in tables["composition"]["properties"]][:5] == [
+        "id", "ehr_id", "start_time", "end_time", "composer_name"]
+    assert "customProperties" not in dump(contract_for(name))
+
+
+def test_growth_chart_tables():
+    c = contract_for("growth_chart")
+    assert [t.name for t in c.tables] == [
+        "ehr", "composition", "body_weight", "body_weight_confounding_factors", "height_length",
+        "body_mass_index", "head_circumference", "head_circumference_confounding_factors"]
+    bw = c.table("body_weight")
+    # HISTORY.events is not ordered in the template, so there is no position (section 9.3).
+    assert [col.name for col in bw.columns] == [
+        "id", "composition_id", "event_type", "time", "weight_magnitude", "weight_units", "comment", "state_of_dress"]
+    assert bw.column("event_type").valid_values == ["Any event", "Birth"]
+    assert bw.column("weight_magnitude").required
+    assert bw.column("weight_units").valid_values == ["kg", "[lb_av]", "g"]
+    assert bw.single_entry
+
+
+def test_position_only_where_the_template_orders():
+    c = contract_for("growth_chart")
+    assert c.table("body_weight_confounding_factors").position_column == "position"  # ITEM_TREE items ordered
+    assert c.table("head_circumference_confounding_factors").position_column is None  # not ordered
+    assert c.table("body_weight").position_column is None
+    assert all(t.position_column is None for t in contract_for("blood_pressure").tables)
+
+
+def test_an_element_named_position_keeps_its_name():
+    hl = contract_for("growth_chart").table("height_length")
+    assert "position" in [c.name for c in hl.columns]
+    assert hl.position_column is None
+
+
+def test_a_column_of_the_specification_gives_its_name_to_the_template():
+    """Section 9.10: an element named Time takes `time`, and the event's time becomes `oe_time`."""
+    xml = _edit("blood_pressure", lambda doc: _rename_term(doc, "at0033", "Time"))  # "Comment"
+    bp = _compile(xml).table("blood_pressure")
+    assert bp.time_column == "oe_time"
+    names = [c.name for c in bp.columns]
+    assert "oe_time" in names and "time" in names
+
+
+def test_local_codes_are_held_by_their_text():
+    bp = contract_for("blood_pressure").table("blood_pressure")
+    position = bp.column("position")
+    assert position.valid_values == ["Standing", "Sitting", "Reclining", "Lying", "Lying with tilt to left"]
+    assert bp.column("position_code") is None and bp.column("position_terminology") is None
+
+
+def test_one_unit_is_not_a_column():
+    bp = contract_for("blood_pressure").table("blood_pressure")
+    assert bp.column("systolic").logical_type == "number"
+    assert bp.column("systolic").description.startswith("Systolic, in mm[Hg]: ")
+    assert bp.column("systolic_units") is None
+    binding = next(b for b in bp.bindings.values() if b.element.name == "Systolic")
+    assert binding.groups[0].fixed == {"units": "mm[Hg]"}
+
+
+def test_interval_events_take_width_and_math_function_from_the_template():
+    bp = contract_for("blood_pressure").table("blood_pressure")
+    names = [c.name for c in bp.columns]
+    assert "width" not in names and not any(n.startswith("math_function") for n in names)  # PT24H and mean are fixed
+    pulse = contract_for("news2").table("pulse_heart_beat")
+    assert pulse.width_column == "width" and not pulse.column("width").required  # Maximum leaves the width open
+    rule = next(r for r in pulse.rules if r.id == "pulse_heart_beat_width")
+    assert "(event_type = 'Maximum' AND width IS NULL)" in rule.query
+
+
+def test_the_generic_event_is_the_default():
+    bp = contract_for("blood_pressure").table("blood_pressure")
+    assert bp.default_event == 0 and not bp.column("event_type").required
+    assert contract_for("growth_chart").table("body_weight").default_event == 0
+
+
+def test_an_open_math_function_is_refused():
+    def drop_codes(doc):
+        for attr in doc.iter(f"{{{NS}}}attributes"):
+            if attr.findtext(f"{{{NS}}}rm_attribute_name") == "math_function":
+                for code in attr.iter(f"{{{NS}}}code_list"):
+                    code.getparent().remove(code)
+    with pytest.raises(TemplateError, match="math function"):
+        _compile(_edit("blood_pressure", drop_codes))
+
+
+def test_codes_of_other_terminologies_are_checked_as_pairs():
+    xml = _edit("blood_pressure", lambda doc: _set_terminology(doc, "at1001", "SNOMED-CT"))  # Position
+    bp = _compile(xml).table("blood_pressure")
+    assert bp.column("position_code") is not None
+    rule = next(r for r in bp.rules if r.id == "position_code")
+    assert "(position_terminology = 'SNOMED-CT' AND position_code = 'at1001')" in rule.query
+
+
+def test_ordinals_have_their_pairs():
+    news2 = contract_for("news2").table("national_early_warning_score_2_news2")
+    rule = next(r for r in news2.rules if r.id == "respiration_rate_pairs")
+    assert "(respiration_rate = 3 AND respiration_rate_symbol = '≥25')" in rule.query
+    assert news2.column("respiration_rate_code") is None
+
+
+def test_descriptions_come_from_openehr():
+    c = contract_for("blood_pressure")
+    assert c.table("ehr").description.startswith("The EHR object is the root object and access point of an EHR")
+    assert c.table("composition").column("start_time").description.startswith("Start time of the clinical session")
+    assert c.table("blood_pressure").column("time").description.startswith("Time of this event.")
+
+
+def test_codes_of_a_fhir_value_set_are_checked_against_it():
+    c = contract_for("kds_diagnose")
+    diagnose = c.table("diagnose")
+    url = "http://hl7.org/fhir/ValueSet/condition-severity"
+    assert diagnose.column("schweregrad_code").value_set == url
+    rule = next(r for r in diagnose.rules if r.id == "schweregrad_value_set")
+    assert f"m.value_set = '{url}' AND m.system = r.schweregrad_terminology" in rule.query
+    assert "FROM value_set_member AS m" in rule.query
+    # lebensphase-de binds two elements; the contract names it once.
+    assert len(c.value_sets) == 6 and c.value_sets[0] == url
+    members = c.tables[-1]
+    assert members.name == "value_set_member"
+    assert [col.name for col in members.columns] == [
+        "value_set", "system", "version", "code", "display"]
+    assert [r.id for r in members.rules] == ["value_set_member_key", "value_set_member_loaded"]
+    doc = yaml.safe_load(dump(c))
+    prop = next(p for s in doc["schema"] if s["name"] == "diagnose" for p in s["properties"]
+                if p["name"] == "schweregrad_code")
+    assert prop["authoritativeDefinitions"] == [{"type": "valueSet", "url": url}]
+
+
+def test_a_contract_without_value_sets_has_no_value_set_table():
+    assert "value_set_member" not in [t.name for t in contract_for("blood_pressure").tables]
+
+
+def test_a_template_table_gives_up_the_name_of_the_value_set_table():
+    xml = _edit("blood_pressure", lambda doc: _rename_term(doc, "at0000", "Value set member"))
+    names = [t.name for t in _compile(xml).tables]
+    assert "value_set_member" not in names
+    assert any(n.startswith("value_set_member_") for n in names)
+
+
+SEVERITY = "terminology://fhir.hl7.org/ValueSet/$expand?url=http://hl7.org/fhir/ValueSet/condition-severity"
+
+
+def test_a_version_is_part_of_the_canonical_url():
+    def pin(doc):
+        for el in doc.iter(f"{{{NS}}}referenceSetUri"):
+            if el.text == SEVERITY:
+                el.text = SEVERITY + "|4.0.1"
+    c = _compile(_edit("kds_diagnose", pin))
+    url = "http://hl7.org/fhir/ValueSet/condition-severity|4.0.1"
+    assert c.value_sets[0] == url
+    rule = next(r for r in c.table("diagnose").rules if r.id == "schweregrad_value_set")
+    assert f"m.value_set = '{url}'" in rule.query
+
+
+@pytest.mark.parametrize("uri", [
+    SEVERITY + "&displayLanguage=de",                      # a further parameter
+    SEVERITY.replace("ValueSet/$expand", "valueset/$expand"),  # another case
+    " " + SEVERITY,                                        # white space
+    "terminology://fhir.hl7.org/ValueSet/$expand?url=",   # no canonical URL
+    "terminology://fhir.hl7.org/ValueSet/$expand?url=http%3A%2F%2Fhl7.org%2Ffhir%2FValueSet%2Fcondition-severity",
+    "terminology://snomed.info/ecl/<<272741003",           # another form
+])
+def test_a_reference_set_uri_of_another_form_is_not_checked(uri):
+    def other(doc):
+        for el in doc.iter(f"{{{NS}}}referenceSetUri"):
+            if el.text == SEVERITY:
+                el.text = uri
+    c = _compile(_edit("kds_diagnose", other))
+    assert "http://hl7.org/fhir/ValueSet/condition-severity" not in c.value_sets
+    assert len(c.value_sets) == 5
+    assert not any(r.id == "schweregrad_value_set" for r in c.table("diagnose").rules)
+    assert any("does not have the form" in w and "section 12.4" in w for w in c.warnings)
+
+
+def test_an_instruction_holds_one_activity_in_its_row():
+    c = contract_for("medication_order")
+    order = c.table("medication_order")
+    assert order.rm_type == "INSTRUCTION" and order.activity.node_id == "at0001"
+    # The activity's description merges into the row; narrative, expiry_time and timing have no column.
+    assert [col.name for col in order.columns][:3] == ["id", "composition_id", "medication_item"]
+    assert not {"narrative", "expiry_time", "timing"} & {col.name for col in order.columns}
+    assert "medication_order_dosage" in [t.name for t in c.tables]
+
+
+def _activity_attribute(doc):
+    return next(a for a in doc.iter(f"{{{NS}}}attributes") if a.findtext(f"{{{NS}}}rm_attribute_name") == "activities")
+
+
+def test_an_instruction_with_two_kinds_of_activity_is_refused():
+    import copy
+
+    def second(doc):
+        attr = _activity_attribute(doc)
+        activity = copy.deepcopy(attr.find(f"{{{NS}}}children"))
+        activity.find(f"{{{NS}}}node_id").text = "at9001"
+        attr.append(activity)
+    with pytest.raises(TemplateError, match="2 kinds of activity"):
+        _compile(_edit("medication_order", second))
+
+
+@pytest.mark.parametrize("attribute", ["narrative", "timing"])
+def test_an_instruction_that_requires_what_a_contract_leaves_out_is_refused(attribute):
+    def require(doc):
+        owner = _activity_attribute(doc).getparent()  # the INSTRUCTION
+        if attribute == "timing":
+            owner = _activity_attribute(doc).find(f"{{{NS}}}children")  # the ACTIVITY
+        attr = etree.SubElement(owner, f"{{{NS}}}attributes")
+        attr.set("{http://www.w3.org/2001/XMLSchema-instance}type", "C_SINGLE_ATTRIBUTE")
+        etree.SubElement(attr, f"{{{NS}}}rm_attribute_name").text = attribute
+        existence = etree.SubElement(attr, f"{{{NS}}}existence")
+        for tag, text in (("lower_included", "true"), ("upper_included", "true"), ("lower_unbounded", "false"),
+                          ("upper_unbounded", "false"), ("lower", "1"), ("upper", "1")):
+            etree.SubElement(existence, f"{{{NS}}}{tag}").text = text
+        etree.SubElement(attr, f"{{{NS}}}match_negated").text = "false"
+    with pytest.raises(TemplateError, match="a contract leaves out"):
+        _compile(_edit("medication_order", require))
+
+
+def _allow_text(doc, coded):
+    """Adds DV_TEXT next to the DV_CODED_TEXT `coded` in ELEMENT.value: coded text with a fallback to text."""
+    value = coded.getparent()
+    text = etree.SubElement(value, f"{{{NS}}}children")
+    text.set("{http://www.w3.org/2001/XMLSchema-instance}type", "C_COMPLEX_OBJECT")
+    etree.SubElement(text, f"{{{NS}}}rm_type_name").text = "DV_TEXT"
+    occurrences = etree.SubElement(text, f"{{{NS}}}occurrences")
+    for tag, t in (("lower_included", "true"), ("upper_included", "true"), ("lower_unbounded", "false"),
+                   ("upper_unbounded", "false"), ("lower", "1"), ("upper", "1")):
+        etree.SubElement(occurrences, f"{{{NS}}}{tag}").text = t
+    etree.SubElement(text, f"{{{NS}}}node_id")
+
+
+def _coded_with(doc, find):
+    """The DV_CODED_TEXT whose defining_code holds `find`, a code or a referenceSetUri."""
+    for el in doc.iter(f"{{{NS}}}code_list", f"{{{NS}}}referenceSetUri"):
+        if el.text == find:
+            node = el.getparent()
+            while node.findtext(f"{{{NS}}}rm_type_name") != "DV_CODED_TEXT":
+                node = node.getparent()
+            return node
+    raise AssertionError(find)
+
+
+def test_a_text_holds_text_only():
+    """Section 12.2: a DV_TEXT element is one column, and is never exported as a coded text."""
+    from openehr_on_sql.export import _value
+
+    bp = contract_for("blood_pressure").table("blood_pressure")
+    binding = next(b for b in bp.bindings.values() if b.element.name == "Comment")
+    assert [g.rm_type for g in binding.groups] == ["DV_TEXT"] and not binding.loose_coded
+    assert bp.column("comment_code") is None
+    assert _value(binding.groups[0], {"comment": "Cuff too small"}) == {"_type": "DV_TEXT", "value": "Cuff too small"}
+
+
+def test_coded_text_with_a_fallback_to_text_for_local_codes():
+    from openehr_on_sql.export import _value
+
+    bp = _compile(_edit("blood_pressure", lambda doc: _allow_text(doc, _coded_with(doc, "at1001")))).table("blood_pressure")
+    binding = next(b for b in bp.bindings.values() if b.element.name == "Position")
+    assert binding.loose_coded
+    # Local codes are held by their text, and any other text is allowed (section 12.2).
+    assert bp.column("position").valid_values is None and bp.column("position_code") is None
+    g = binding.groups[0]
+    assert _value(g, {"position": "Sitting"})["defining_code"]["code_string"] == "at1001"
+    assert _value(g, {"position": "Kneeling"}) == {"_type": "DV_TEXT", "value": "Kneeling"}
+
+
+def test_coded_text_with_a_fallback_to_text_for_a_value_set():
+    from openehr_on_sql.export import _value
+
+    diagnose = _compile(_edit("kds_diagnose", lambda doc: _allow_text(doc, _coded_with(doc, SEVERITY)))) \
+        .table("diagnose")
+    binding = next(b for b in diagnose.bindings.values() if b.element.name == "Schweregrad")
+    assert binding.loose_coded
+    rules = {r.id for r in diagnose.rules}
+    # A code has its terminology and its text, and is a code of the value set; text alone is allowed.
+    assert {"schweregrad_coded", "schweregrad_value_set"} <= rules
+    assert "schweregrad_set_together" not in rules
+    g = binding.groups[0]
+    assert _value(g, {"schweregrad": "Quite bad"}) == {"_type": "DV_TEXT", "value": "Quite bad"}
+    coded = _value(g, {"schweregrad": "Severe", "schweregrad_code": "24484000",
+                       "schweregrad_terminology": "http://snomed.info/sct"})
+    assert coded["_type"] == "DV_CODED_TEXT" and coded["defining_code"]["code_string"] == "24484000"
+
+
+# Templates edited for one test ----------------------------------------------------
+
+NS = "http://schemas.openehr.org/v1"
+
+
+def _edit(name, change):
+    doc = etree.fromstring((TEMPLATES / f"{name}.opt").read_bytes())
+    change(doc)
+    return etree.tostring(doc)
+
+
+def _compile(xml: bytes):
+    import tempfile
+
+    with tempfile.NamedTemporaryFile(suffix=".opt") as f:
+        f.write(xml)
+        f.flush()
+        return compile_template(read_template(f.name))
+
+
+def _rename_term(doc, code, text):
+    for td in doc.iter(f"{{{NS}}}term_definitions"):
+        if td.get("code") == code:
+            for item in td.findall(f"{{{NS}}}items"):
+                if item.get("id") == "text":
+                    item.text = text
+
+
+def _set_terminology(doc, code, terminology):
+    for phrase in doc.iter(f"{{{NS}}}children"):
+        if code in [c.text for c in phrase.findall(f"{{{NS}}}code_list")]:
+            phrase.find(f"{{{NS}}}terminology_id/{{{NS}}}value").text = terminology

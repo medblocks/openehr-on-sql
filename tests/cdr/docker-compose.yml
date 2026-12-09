@@ -1,0 +1,37 @@
+# The services for the full test run: a PostgreSQL data source and EHRbase.
+# FerroEHR runs from its own release file: see ferroehr.sh. Start everything with ./tests/cdr/up.sh.
+name: openehr-on-sql-cdr
+services:
+  lake:
+    # The second data source, next to DuckDB.
+    image: postgres:18
+    environment:
+      POSTGRES_USER: lake
+      POSTGRES_PASSWORD: lake
+      POSTGRES_DB: lake
+    ports:
+      - "55432:5432"
+  ehrbase-db:
+    image: ehrbase/ehrbase-v2-postgres:16.2
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      EHRBASE_USER_ADMIN: ehrbase
+      EHRBASE_PASSWORD_ADMIN: ehrbase
+      EHRBASE_USER: ehrbase_restricted
+      EHRBASE_PASSWORD: ehrbase_restricted
+  ehrbase:
+    image: ehrbase/ehrbase:2.11.0
+    depends_on:
+      - ehrbase-db
+    # EHRbase exits when its database is not ready yet; try again.
+    restart: on-failure
+    environment:
+      DB_URL: jdbc:postgresql://ehrbase-db:5432/ehrbase
+      DB_USER_ADMIN: ehrbase
+      DB_PASS_ADMIN: ehrbase
+      DB_USER: ehrbase_restricted
+      DB_PASS: ehrbase_restricted
+    ports:
+      # FerroEHR's quickstart takes 8080.
+      - "8081:8080"

@@ -1,0 +1,1751 @@
+{
+ "ACCESS_CONTROL_SETTINGS": {
+  "ancestors": [],
+  "attributes": {},
+  "doc": "Access Control Settings for the EHR and components. Intended to support multiple access control schemes. Currently implementation dependent."
+ },
+ "ACCESS_GROUP_REF": {
+  "ancestors": [
+   "OBJECT_REF"
+  ],
+  "attributes": {},
+  "doc": "Reference to access group in an access control service."
+ },
+ "ACTION": {
+  "ancestors": [
+   "CARE_ENTRY"
+  ],
+  "attributes": {
+   "description": "Description of the action that has been performed, in the form of an archetyped structure.",
+   "instruction_details": "Details of the Instruction that caused this Action to be performed, if there was one.",
+   "ism_transition": "Details of transition in the Instruction state machine caused by this Action.",
+   "time": "Point in time at which this action completed."
+  },
+  "doc": "Used to record a clinical action that has been performed, which may have been ad hoc, or due to the execution of an Activity in an Instruction workflow. Every Action corresponds to a careflow step of some kind or another."
+ },
+ "ACTIVITY": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {
+   "action_archetype_id": "Perl-compliant regular expression pattern, enclosed in '//' delimiters, indicating the valid identifiers of archetypes for Actions corresponding to this Activity specification.",
+   "description": "Description of the activity, in the form of an archetyped structure.",
+   "timing": "Timing of the activity, in the form of a parsable string. If used, the preferred syntax is ISO8601 'R' format, but other formats may be used including HL7 GTS."
+  },
+  "doc": "Defines a single activity within an Instruction, such as a medication administration."
+ },
+ "ACTOR": {
+  "ancestors": [
+   "PARTY"
+  ],
+  "attributes": {
+   "languages": "Languages which can be used to communicate with this actor, in preferred order of use (if known, else order irrelevant).",
+   "roles": "Identifiers of the Version container for each Role played by this Party."
+  },
+  "doc": "Ancestor of all real-world types, including people and organisations. An actor is any real-world entity capable of taking on a role."
+ },
+ "ADDRESS": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {
+   "details": "Archetypable structured address."
+  },
+  "doc": "Address of contact, which may be electronic or geographic."
+ },
+ "ADDRESSED_MESSAGE": {
+  "ancestors": [],
+  "attributes": {
+   "addressees": "Intended recipients, in the form of internet addresses.",
+   "message": "The content of the message.",
+   "sender": "Party sending the message.",
+   "sender_reference": "Identification of message used by sender. This will be the same no matter how many times this message is sent to these recipients.",
+   "urgency": "Urgency with which destination should deal with message:"
+  },
+  "doc": "The concept of a message addressed to nominated recipients."
+ },
+ "ADMIN_ENTRY": {
+  "ancestors": [
+   "ENTRY"
+  ],
+  "attributes": {
+   "data": "Content of the Admin Entry."
+  },
+  "doc": "Entry subtype for administrative information, i.e. information about setting up the clinical process, but not itself clinically relevant. Archetypes will define contained information."
+ },
+ "AGENT": {
+  "ancestors": [
+   "ACTOR"
+  ],
+  "attributes": {},
+  "doc": "Generic concept of any kind of agent, including devices, software systems, but not humans or organisations."
+ },
+ "ARCHETYPED": {
+  "ancestors": [],
+  "attributes": {
+   "archetype_id": "Globally unique archetype identifier.",
+   "rm_version": "Version of the openEHR reference model used to create this object. Expressed in terms of the release version string, e.g. 1.0 , 1.2.4 .",
+   "template_id": "Globally unique template identifier, if a template was active at this point in the structure. Normally, a template would only be used at the top of a top-level structure, but the possibility exists for templates at lower levels."
+  },
+  "doc": "Archetypes act as the configuration basis for the particular structures of instances defined by the reference model. To enable archetypes to be used to create valid data, key classes in the reference model act as root points for archetyping; accordingly, these classes have the archetype_details attribute set."
+ },
+ "ARCHETYPE_ID": {
+  "ancestors": [
+   "OBJECT_ID"
+  ],
+  "attributes": {},
+  "doc": "Identifier for archetypes. Ideally these would identify globally unique archetypes."
+ },
+ "ATTESTATION": {
+  "ancestors": [
+   "AUDIT_DETAILS"
+  ],
+  "attributes": {
+   "attested_view": "Optional visual representation of content attested e.g. screen image.",
+   "is_pending": "True if this attestation is outstanding; False means it has been completed.",
+   "items": "Items attested, expressed as fully qualified runtime paths to the items in question. Although not recommended, these may include fine-grained items which have been attested in some other system. Otherwise it is assumed to be for the entire VERSION with which it is associated.",
+   "proof": "Proof of attestation.",
+   "reason": "Reason of this attestation. Optionally coded by the openEHR Terminology group attestation reason ; includes values like authorisation , witness etc."
+  },
+  "doc": "Record an attestation of a party (the committer) to item(s) of record content."
+ },
+ "AUDIT_DETAILS": {
+  "ancestors": [],
+  "attributes": {
+   "change_type": "Type of change. Coded using the openEHR Terminology audit change type group.",
+   "committer": "Identity and optional reference into identity management service, of user who committed the item.",
+   "description": "Reason for committal. This may be used to qualify the value in the change_type field. For example, if the change affects only the EHR directory, this field might be used to indicate 'Folder \"episode 2018-02-16\" added' or similar.",
+   "system_id": "Identifier of the logical EHR system where the change was committed. This is almost always owned by the organisation legally responsible for the EHR, and is distinct from any application, or any hosting infrastructure.",
+   "time_committed": "Time of committal of the item."
+  },
+  "doc": "The set of attributes required to document the committal of an information item to a repository."
+ },
+ "AUTHORED_RESOURCE": {
+  "ancestors": [],
+  "attributes": {
+   "description": "Description and lifecycle information of the resource.",
+   "is_controlled": "True if this resource is under any kind of change control (even file copying), in which case revision history is created.",
+   "original_language": "Language in which this resource was initially authored. Although there is no language primacy of resources overall, the language of original authoring is required to ensure natural language translations can preserve quality. Language is relevant in both the description and ontology sections.",
+   "revision_history": "The revision history of the resource. Only required if is_controlled_ = True (avoids large revision histories for informal or private editing situations).",
+   "translations": "List of details for each natural-language translation made of this resource, keyed by language. For each translation listed here, there must be corresponding sections in all language-dependent parts of the resource. The original_language does not appear in this list."
+  },
+  "doc": "Abstract idea of an online resource created by a human author."
+ },
+ "BASIC_DEFINITIONS": {
+  "ancestors": [],
+  "attributes": {},
+  "doc": "Defines globally used constant values."
+ },
+ "CAPABILITY": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {
+   "credentials": "The qualifications of the performer of the role for this capability. This might include professional qualifications and official identifications such as provider numbers etc.",
+   "time_validity": "Valid time interval for the credentials of this capability."
+  },
+  "doc": "Capability of a role, such as ehr modifier , health care provider . Capability should be backed up by credentials."
+ },
+ "CARE_ENTRY": {
+  "ancestors": [
+   "ENTRY"
+  ],
+  "attributes": {
+   "guideline_id": "Optional external identifier of guideline creating this Entry if relevant.",
+   "protocol": "Description of the method (i.e. how) the information in this entry was arrived at. For OBSERVATIONs, this is a description of the method or instrument used. For EVALUATIONs, how the evaluation was arrived at. For INSTRUCTIONs, how to execute the Instruction. This may take the form of references to guidelines, including manually followed and executable; knowledge references such as a paper in Medline; clinical reasons within a larger care process."
+  },
+  "doc": "The abstract parent of all clinical ENTRY subtypes. A CARE_ENTRY defines protocol and guideline attributes for all clinical Entry subtypes."
+ },
+ "CITATION": {
+  "ancestors": [
+   "VIEW_ENTRY"
+  ],
+  "attributes": {
+   "resolved": "Resolved form.",
+   "source_parent_ref": "Reference to target's owning object.",
+   "source_ref": "Reference to original object.",
+   "source_type": ""
+  },
+  "doc": ""
+ },
+ "CLUSTER": {
+  "ancestors": [
+   "ITEM"
+  ],
+  "attributes": {
+   "items": "Ordered list of items - CLUSTER or ELEMENT objects - under this CLUSTER."
+  },
+  "doc": "The grouping variant of ITEM, which may contain further instances of ITEM, in an ordered list."
+ },
+ "CODE_PHRASE": {
+  "ancestors": [],
+  "attributes": {
+   "code_string": "The key used by the terminology service to identify a concept or coordination of concepts. This string is most likely parsable inside the terminology service, but nothing can be assumed about its syntax outside that context.",
+   "preferred_term": "Optional attribute to carry preferred term corresponding to the code or expression in code_string. Typical use in integration situations which create mappings, and representing data for which both a (non-preferred) actual term and a preferred term are both required.",
+   "terminology_id": "Identifier of the distinct terminology from which the code_string (or its elements) was extracted."
+  },
+  "doc": "A fully coordinated (i.e. all coordination has been performed) term from a terminology service (as distinct from a particular terminology)."
+ },
+ "CODE_SET_ACCESS": {
+  "ancestors": [],
+  "attributes": {},
+  "doc": "Defines an object providing proxy access to a code_set."
+ },
+ "COMPOSITION": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {
+   "category": "Temporal category of this Composition, i.e.",
+   "composer": "The person primarily responsible for the content of the Composition (but not necessarily its committal into the EHR system). This is the identifier which should appear on the screen. It may or may not be the person who entered the data. When it is the patient, the special self instance of PARTY_PROXY will be used.",
+   "content": "The content of this Composition.",
+   "context": "The clinical session context of this Composition, i.e. the contextual attributes of the clinical session.",
+   "language": "Mandatory indicator of the localised language in which this Composition is written. Coded from openEHR Code Set languages. The language of an Entry if different from the Composition is indicated in ENTRY._language.",
+   "territory": "Name of territory in which this Composition was written. Coded from openEHR countries code set, which is an expression of the ISO 3166 standard."
+  },
+  "doc": "Content of one version in a VERSIONED_COMPOSITION. A Composition is considered the unit of modification of the record, the unit of transmission in record Extracts, and the unit of attestation by authorising clinicians. In this latter sense, it may be considered equivalent to a signed document."
+ },
+ "CONSUMABLE_USE": {
+  "ancestors": [
+   "RESOURCE_USE"
+  ],
+  "attributes": {
+   "amount": ""
+  },
+  "doc": ""
+ },
+ "CONTACT": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {
+   "addresses": "A set of address alternatives for this contact purpose and time validity combination.",
+   "time_validity": "Valid time interval for this contact descriptor."
+  },
+  "doc": "Description of a means of contact of a Party. Actual structure is archetyped."
+ },
+ "CONTENT_ITEM": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {},
+  "doc": "Abstract ancestor of all concrete content types."
+ },
+ "CONTRIBUTION": {
+  "ancestors": [],
+  "attributes": {
+   "audit": "Audit trail corresponding to the committal of this Contribution.",
+   "uid": "Unique identifier for this Contribution.",
+   "versions": "Set of references to Versions causing changes to this EHR. Each contribution contains a list of versions, which may include paths pointing to any number of versionable items, i.e. items of types such as COMPOSITION and FOLDER."
+  },
+  "doc": "Documents a Contribution (change set) of one or more versions added to a change-controlled repository."
+ },
+ "Comparable": {
+  "ancestors": [],
+  "attributes": {},
+  "doc": ""
+ },
+ "DATA_STRUCTURE": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {},
+  "doc": "Abstract parent class of all data structure types. Includes the as_hierarchy function which can generate the equivalent CEN EN13606 single hierarchy for each subtype's physical representation. For example, the physical representation of an ITEM_LIST is List<ELEMENT>; its implementation of as_hierarchy will generate a CLUSTER containing the set of ELEMENT nodes from the list."
+ },
+ "DATA_VALUE": {
+  "ancestors": [
+   "OPENEHR_DEFINITIONS"
+  ],
+  "attributes": {},
+  "doc": "Abstract parent of all DV data value types."
+ },
+ "DV_ABSOLUTE_QUANTITY": {
+  "ancestors": [
+   "DV_QUANTIFIED"
+  ],
+  "attributes": {
+   "accuracy": ""
+  },
+  "doc": "Abstract class defining the concept of quantified entities whose values are absolute with respect to an origin. Dates and Times are the main example."
+ },
+ "DV_AMOUNT": {
+  "ancestors": [
+   "DV_QUANTIFIED"
+  ],
+  "attributes": {
+   "accuracy": "Accuracy of measurement, expressed either as a half-range percent value (accuracy_is_percent = True) or a half-range quantity. A value of 0 means that accuracy is 100%, i.e. no error.",
+   "accuracy_is_percent": "If True, indicates that when this object was created, accuracy was recorded as a percent value; if False, as an absolute quantity value."
+  },
+  "doc": "Abstract class defining the concept of relative quantified 'amounts'. For relative quantities, the + and - operators are defined (unlike descendants of DV_ABSOLUTE_QUANTITY, such as the date/time types)."
+ },
+ "DV_BOOLEAN": {
+  "ancestors": [
+   "DATA_VALUE"
+  ],
+  "attributes": {
+   "value": "Boolean value of this item. Actual values may be language or implementation dependent."
+  },
+  "doc": "Items which are truly boolean data, such as true/false or yes/no answers. For such data, it is important to devise the meanings (usually questions in subjective data) carefully, so that the only allowed results are in fact true or false."
+ },
+ "DV_CODED_TEXT": {
+  "ancestors": [
+   "DV_TEXT"
+  ],
+  "attributes": {
+   "defining_code": "The term of which the value attribute is the textual rendition (i.e. rubric)."
+  },
+  "doc": "A text item whose value must be the rubric from a controlled terminology, the key (i.e. the 'code') of which is the defining_code attribute. In other words: a DV_CODED_TEXT is a combination of a CODE_PHRASE (effectively a code) and the rubric of that term, from a terminology service, in the language in which the data were authored."
+ },
+ "DV_COUNT": {
+  "ancestors": [
+   "DV_AMOUNT"
+  ],
+  "attributes": {
+   "magnitude": "",
+   "normal_range": "Optional normal range.",
+   "other_reference_ranges": "Optional tagged other reference ranges for this value in its particular measurement context."
+  },
+  "doc": "Countable quantities. Used for countable types such as pregnancies and steps (taken by a physiotherapy patient), number of cigarettes smoked in a day."
+ },
+ "DV_DATE": {
+  "ancestors": [
+   "DV_TEMPORAL",
+   "Iso8601_date"
+  ],
+  "attributes": {
+   "value": "ISO8601 date string."
+  },
+  "doc": "Represents an absolute point in time, as measured on the Gregorian calendar, and specified only to the day. Semantics defined by ISO 8601. Used for recording dates in real world time. The partial form is used for approximate birth dates, dates of death, etc."
+ },
+ "DV_DATE_TIME": {
+  "ancestors": [
+   "DV_TEMPORAL",
+   "Iso8601_date_time"
+  ],
+  "attributes": {
+   "value": "ISO8601 date/time string."
+  },
+  "doc": "Represents an absolute point in time, specified to the second. Semantics defined by ISO 8601."
+ },
+ "DV_DURATION": {
+  "ancestors": [
+   "DV_AMOUNT",
+   "Iso8601_duration"
+  ],
+  "attributes": {
+   "value": "ISO8601 duration string, including described deviations to support negative values and weeks."
+  },
+  "doc": "Represents a period of time with respect to a notional point in time, which is not specified. A sign may be used to indicate the duration is backwards in time rather than forwards."
+ },
+ "DV_EHR_URI": {
+  "ancestors": [
+   "DV_URI"
+  ],
+  "attributes": {},
+  "doc": "A DV_EHR_URI is a DV_URI which has the scheme name 'ehr', and which can only reference items in EHRs."
+ },
+ "DV_ENCAPSULATED": {
+  "ancestors": [
+   "DATA_VALUE"
+  ],
+  "attributes": {
+   "charset": "Name of character encoding scheme in which this value is encoded. Coded from openEHR Code Set character sets . Unicode is the default assumption in openEHR, with UTF-8 being the assumed encoding. This attribute allows for variations from these assumptions.",
+   "language": "Optional indicator of the localised language in which the data is written, if relevant. Coded from openEHR Code Set languages."
+  },
+  "doc": "Abstract class defining the common meta-data of all types of encapsulated data."
+ },
+ "DV_GENERAL_TIME_SPECIFICATION": {
+  "ancestors": [
+   "DV_TIME_SPECIFICATION"
+  ],
+  "attributes": {},
+  "doc": "Specifies points in time in a general syntax. Based on the HL7v3 GTS data type."
+ },
+ "DV_IDENTIFIER": {
+  "ancestors": [
+   "DATA_VALUE"
+  ],
+  "attributes": {
+   "assigner": "Optional organisation that assigned the id to the item being identified.",
+   "id": "The identifier value. Often structured, according to the definition of the issuing authority's rules.",
+   "issuer": "Optional authority which issues the kind of id used in the id field of this object.",
+   "type": "Optional identifier type, such as prescription , or Social Security Number . One day a controlled vocabulary might be possible for this."
+  },
+  "doc": "Type for representing identifiers of real-world entities. Typical identifiers include drivers licence number, social security number, veterans affairs number, prescription id, order id, and so on."
+ },
+ "DV_INTERVAL": {
+  "ancestors": [
+   "DATA_VALUE",
+   "Interval"
+  ],
+  "attributes": {},
+  "doc": "Generic class defining an interval (i.e. range) of a comparable type. An interval is a contiguous subrange of a comparable base type. Used to define intervals of dates, times, quantities (whose units match) and so on. The type parameter, T, must be a descendant of the type DV_ORDERED, which is necessary (but not sufficient) for instances to be compared (strictly_comparable is also needed)."
+ },
+ "DV_MULTIMEDIA": {
+  "ancestors": [
+   "DV_ENCAPSULATED"
+  ],
+  "attributes": {
+   "alternate_text": "Text to display in lieu of multimedia display/replay.",
+   "compression_algorithm": "Compression type, a coded value from the openEHR Integrity check code set. Void means no compression.",
+   "data": "The actual data found at uri, if supplied inline.",
+   "integrity_check": "Binary cryptographic integrity checksum.",
+   "integrity_check_algorithm": "Type of integrity check, a coded value from the openEHR Integrity check code set.",
+   "media_type": "Data media type coded from openEHR code set media types (interface for the IANA MIME types code set).",
+   "size": "Original size in bytes of unencoded encapsulated data. I.e. encodings such as base64, hexadecimal etc do not change the value of this attribute.",
+   "thumbnail": "The thumbnail for this item, if one exists; mainly for graphics formats.",
+   "uri": "URI reference to electronic information stored outside the record as a file, database entry etc, if supplied as a reference."
+  },
+  "doc": "A specialisation of DV_ENCAPSULATED for audiovisual and bio-signal types. Includes further metadata relating to multimedia types which are not applicable to other subtypes of DV_ENCAPSULATED."
+ },
+ "DV_ORDERED": {
+  "ancestors": [
+   "DATA_VALUE",
+   "Ordered"
+  ],
+  "attributes": {
+   "normal_range": "Optional normal range.",
+   "normal_status": "Optional normal status indicator of value with respect to normal range for this value. Often included by lab, even if the normal range itself is not included. Coded by ordinals in series HHH, HH, H, (nothing), L, LL, LLL; see openEHR terminology group normal_status.",
+   "other_reference_ranges": "Optional tagged other reference ranges for this value in its particular measurement context."
+  },
+  "doc": "Abstract class defining the concept of ordered values, which includes ordinals as well as true quantities. It defines the functions < and is_strictly_comparable_to(), the latter of which must evaluate to True for instances being compared with the < function, or used as limits in the DV_INTERVAL<T> class."
+ },
+ "DV_ORDINAL": {
+  "ancestors": [
+   "DV_ORDERED"
+  ],
+  "attributes": {
+   "symbol": "Coded textual representation of this value in the enumeration, which may be strings made from + symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the values, e.g. 1, 2, 3.",
+   "value": "Value in ordered enumeration of values. Any integer value can be used."
+  },
+  "doc": "A data type that represents integral score values, e.g."
+ },
+ "DV_PARAGRAPH": {
+  "ancestors": [
+   "DATA_VALUE"
+  ],
+  "attributes": {
+   "items": "Items making up the paragraph, each of which is a text item (which may have its own formatting, and/or have hyperlinks)."
+  },
+  "doc": "DEPRECATED: use markdown formatted DV_TEXT instead."
+ },
+ "DV_PARSABLE": {
+  "ancestors": [
+   "DV_ENCAPSULATED"
+  ],
+  "attributes": {
+   "formalism": "Name of the formalism, e.g. GLIF 1.0 , Proforma etc.",
+   "value": "The string, which may validly be empty in some syntaxes."
+  },
+  "doc": "Encapsulated data expressed as a parsable String. The internal model of the data item is not described in the openEHR model in common with other encapsulated types, but in this case, the form of the data is assumed to be plaintext, rather than compressed or other types of large binary data."
+ },
+ "DV_PERIODIC_TIME_SPECIFICATION": {
+  "ancestors": [
+   "DV_TIME_SPECIFICATION"
+  ],
+  "attributes": {},
+  "doc": "Specifies periodic points in time, linked to the calendar (phase-linked), or a real world repeating event, such as breakfast (event-linked). Based on the HL7v3 data types PIVL<T> and EIVL<T>."
+ },
+ "DV_PROPORTION": {
+  "ancestors": [
+   "PROPORTION_KIND",
+   "DV_AMOUNT"
+  ],
+  "attributes": {
+   "denominator": "Denominator of ratio.",
+   "normal_range": "Optional normal range.",
+   "numerator": "Numerator of ratio",
+   "other_reference_ranges": "Optional tagged other reference ranges for this value in its particular measurement context.",
+   "precision": "Precision to which the numerator and denominator values of the proportion are expressed, in terms of number of decimal places. The value 0 implies an integral quantity. The value -1 implies no limit, i.e. any number of decimal places.",
+   "type": "Indicates semantic type of proportion, including percent, unitary etc."
+  },
+  "doc": "Models a ratio of values, i.e. where the numerator and denominator are both pure numbers. The valid_proportion_kind property of the PROPORTION_KIND class is used to control the type attribute to be one of a defined set."
+ },
+ "DV_QUANTIFIED": {
+  "ancestors": [
+   "DV_ORDERED"
+  ],
+  "attributes": {
+   "accuracy": "Accuracy of measurement. Exact form of expression determined in descendants.",
+   "magnitude_status": "Optional status of magnitude with values:"
+  },
+  "doc": "Abstract class defining the concept of true quantified values, i.e. values which are not only ordered, but which have a precise magnitude."
+ },
+ "DV_QUANTITY": {
+  "ancestors": [
+   "DV_AMOUNT"
+  ],
+  "attributes": {
+   "magnitude": "Numeric magnitude of the quantity.",
+   "normal_range": "Optional normal range.",
+   "other_reference_ranges": "Optional tagged other reference ranges for this value in its particular measurement context.",
+   "precision": "Precision to which the value of the quantity is expressed, in terms of number of decimal places. The value 0 implies an integral quantity. The value -1 implies no limit, i.e. any number of decimal places.",
+   "units": "Quantity units, expressed as a code or syntax string from either UCUM (the default) or the units system specified in units_system, when set.",
+   "units_display_name": "Optional field containing the displayable form of the units field, e.g. '°C'.",
+   "units_system": "Optional field used to specify a units system from which codes in units are defined. Value is a URI identifying a terminology containing units concepts from the (HL7 FHIR terminologies list)."
+  },
+  "doc": "Quantitified type representing scientific quantities, i.e. quantities expressed as a magnitude and units. Units are expressed in the UCUM syntax (Unified Code for Units of Measure (UCUM), by Gunther Schadow and Clement J. McDonald of The Regenstrief Institute) (case-sensitive form) by default, or another system if units_system is set."
+ },
+ "DV_SCALE": {
+  "ancestors": [
+   "DV_ORDERED"
+  ],
+  "attributes": {
+   "symbol": "Coded textual representation of this value in the scale range, which may be strings made from symbols or other enumerations of terms such as no breathlessness, very very slight, slight breathlessness. Codes come from archetypes.",
+   "value": "Real number value of Scale item."
+  },
+  "doc": "A data type that represents scale values, where there is:"
+ },
+ "DV_STATE": {
+  "ancestors": [
+   "DATA_VALUE"
+  ],
+  "attributes": {
+   "is_terminal": "Indicates whether this state is a terminal state, such as \"aborted\", \"completed\" etc. from which no further transitions are possible.",
+   "value": "The state name. State names are determined by a state/event table defined in archetypes, and coded using openEHR Terminology or local archetype terms, as specified by the archetype."
+  },
+  "doc": "For representing state values which obey a defined state machine, such as a variable representing the states of an instruction or care process."
+ },
+ "DV_TEMPORAL": {
+  "ancestors": [
+   "DV_ABSOLUTE_QUANTITY"
+  ],
+  "attributes": {
+   "accuracy": "Time accuracy, expressed as a duration."
+  },
+  "doc": "Specialised temporal variant of DV_ABSOLUTE_QUANTITY whose diff type is DV_DURATION."
+ },
+ "DV_TEXT": {
+  "ancestors": [
+   "DATA_VALUE"
+  ],
+  "attributes": {
+   "encoding": "Name of character encoding scheme in which this value is encoded. Coded from openEHR Code Set character sets . Unicode is the default assumption in openEHR, with UTF-8 being the assumed encoding. This attribute allows for variations from these assumptions.",
+   "formatting": "If set, contains one of the following values:",
+   "hyperlink": "DEPRECATED: this field is deprecated; use markdown link/text in the value attribute, and \"markdown\" as the value of the formatting field.",
+   "language": "Optional indicator of the localised language in which the value is written. Coded from openEHR Code Set languages . Only used when either the text object is in a different language from the enclosing ENTRY, or else the text object is being used outside of an ENTRY or other enclosing structure which indicates the language.",
+   "mappings": "Terms from other terminologies most closely matching this term, typically used where the originator (e.g. pathology lab) of information uses a local terminology but also supplies one or more equivalents from well known terminologies (e.g. LOINC).",
+   "value": "Displayable rendition of the item, regardless of its underlying structure. For DV_CODED_TEXT, this is the rubric of the complete term as provided by the terminology service."
+  },
+  "doc": "A text item, which may contain any amount of legal characters arranged as e.g. words, sentences etc (i.e. one DV_TEXT may be more than one word). Visual formatting and hyperlinks may be included via markdown."
+ },
+ "DV_TIME": {
+  "ancestors": [
+   "DV_TEMPORAL",
+   "Iso8601_time"
+  ],
+  "attributes": {
+   "value": "ISO8601 time string"
+  },
+  "doc": "Represents an absolute point in time from an origin usually interpreted as meaning the start of the current day, specified to a fraction of a second. Semantics defined by ISO 8601."
+ },
+ "DV_TIME_SPECIFICATION": {
+  "ancestors": [
+   "DATA_VALUE"
+  ],
+  "attributes": {
+   "value": "The specification, in the HL7v3 syntax for PIVL or EIVL types."
+  },
+  "doc": "This is an abstract class of which all timing specifications are specialisations. Specifies points in time, possibly linked to the calendar, or a real world repeating event, such as breakfast."
+ },
+ "DV_URI": {
+  "ancestors": [
+   "DATA_VALUE"
+  ],
+  "attributes": {
+   "value": "Value of URI as a String. 'Plain-text' URIs are allowed, enabling better readability, but must be RFC-3986 encoded in use."
+  },
+  "doc": "A reference to an object which structurally conforms to the Universal Resource Identifier (URI) RFC-3986 standard. The reference is contained in the value attribute, which is a String. So-called 'plain-text URIs' that contain RFC-3986 forbidden characters such as spaces etc, are allowed on the basis that they need to be RFC-3986 encoded prior to use in e.g. REST APIs or other contexts relying on machine-level conformance."
+ },
+ "EHR": {
+  "ancestors": [],
+  "attributes": {
+   "compositions": "Master list of all Versioned Composition references in this EHR.",
+   "contributions": "List of contributions causing changes to this EHR. Each contribution contains a list of versions, which may include references to any number of VERSION instances, i.e. items of type VERSIONED_COMPOSITION and VERSIONED_FOLDER.",
+   "directory": "Optional directory structure for this EHR. If present, this is a reference to the first member of folders.",
+   "ehr_access": "Reference to EHR_ACCESS object for this EHR.",
+   "ehr_id": "The unique identifier of this EHR.",
+   "ehr_status": "Reference to EHR_STATUS object for this EHR.",
+   "folders": "Optional additional Folder structures for this EHR. If set, the directory attribute refers to the first member.",
+   "system_id": "The identifier of the logical EHR management system in which this EHR was created.",
+   "time_created": "Time of creation of the EHR."
+  },
+  "doc": "The EHR object is the root object and access point of an EHR for a subject of care."
+ },
+ "EHR_ACCESS": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {
+   "settings": "Access control settings for the EHR. Instance is a subtype of the type ACCESS_CONTROL_SETTINGS, allowing for the use of different access control schemes."
+  },
+  "doc": "EHR-wide access control object. All access decisions to data in the EHR must be made in accordance with the policies and rules in this object."
+ },
+ "EHR_STATUS": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {
+   "is_modifiable": "True if the EHR, other than the EHR_STATUS object, is allowed to be written to. The EHR_STATUS object itself can always be written to.",
+   "is_queryable": "True if this EHR should be included in population queries, i.e. if this EHR is considered active in the population.",
+   "other_details": "Any other details of the EHR summary object, in the form of an archetyped ITEM_STRUCTURE.",
+   "subject": "The subject of this EHR. The external_ref attribute can be used to contain a direct reference to the subject in a demographic or identity service. Alternatively, the association between patients and their records may be done elsewhere for security reasons."
+  },
+  "doc": "Single object per EHR containing various EHR-wide status flags and settings, including whether this EHR can be queried, modified etc. This object is always modifiable, in order to change the status of the EHR as a whole."
+ },
+ "ELEMENT": {
+  "ancestors": [
+   "ITEM"
+  ],
+  "attributes": {
+   "null_flavour": "Flavour of null value, e.g. 253|unknown|, 271|no information|, 272|masked|, and 273|not applicable|.",
+   "null_reason": "Optional specific reason for null value; if set, null_flavour must be set. Null reason may apply only to a minority of clinical data, commonly needed in reporting contexts.",
+   "value": "Property representing leaf value object of ELEMENT. In real data, any concrete subtype of DATA_VALUE can be used."
+  },
+  "doc": "The leaf variant of ITEM, to which a DATA_VALUE instance is attached."
+ },
+ "ENTRY": {
+  "ancestors": [
+   "CONTENT_ITEM"
+  ],
+  "attributes": {
+   "encoding": "Name of character set in which text values in this Entry are encoded. Coded from openEHR Code Set character sets.",
+   "language": "Mandatory indicator of the localised language in which this Entry is written. Coded from openEHR Code Set languages .",
+   "other_participations": "Other participations at ENTRY level.",
+   "provider": "Optional identification of provider of the information in this ENTRY, which might be:",
+   "subject": "Id of human subject of this ENTRY, e.g.:",
+   "workflow_id": "Identifier of externally held workflow engine data for this workflow execution, for this subject of care."
+  },
+  "doc": "The abstract parent of all ENTRY subtypes. An ENTRY is the root of a logical item of hard clinical information created in the clinical statement context, within a clinical session. There can be numerous such contexts in a clinical session. Observations and other Entry types only ever document information captured/created in the event documented by the enclosing Composition."
+ },
+ "EVALUATION": {
+  "ancestors": [
+   "CARE_ENTRY"
+  ],
+  "attributes": {
+   "data": "The data of this evaluation, in the form of a spatial data structure."
+  },
+  "doc": "Entry type for evaluation statements. Used for all kinds of statements which evaluate other information, such as interpretations of observations, diagnoses, differential diagnoses, hypotheses, risk assessments, goals and plans."
+ },
+ "EVENT": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {
+   "data": "The data of this event.",
+   "state": "Optional state data for this event.",
+   "time": "Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event."
+  },
+  "doc": "Defines the abstract notion of a single event in a series. This class is generic, allowing types to be generated which are locked to particular spatial types, such as EVENT<ITEM_LIST>. Subtypes express point or intveral data."
+ },
+ "EVENT_CONTEXT": {
+  "ancestors": [
+   "PATHABLE"
+  ],
+  "attributes": {
+   "end_time": "Optional end time of the clinical session.",
+   "health_care_facility": "The health care facility under whose care the event took place. This is the most specific workgroup or delivery unit within a care delivery enterprise that has an official identifier in the health system, and can be used to ensure medico-legal accountability.",
+   "location": "The actual location where the session occurred, e.g. 'microbiology lab 2', 'home', 'ward A3' and so on.",
+   "other_context": "Other optional context which will be archetyped.",
+   "participations": "Parties involved in the healthcare event. These would normally include the physician(s) and often the patient (but not the latter if the clinical session is a pathology test for example).",
+   "setting": "The setting in which the clinical session took place. Coded using the openEHR Terminology, setting group.",
+   "start_time": "Start time of the clinical session or other kind of event during which a provider performs a service of any kind for the patient."
+  },
+  "doc": "Documents the context information of a healthcare event involving the subject of care and the health system. The context information recorded here are independent of the attributes recorded in the version audit, which document the system interaction context, i.e. the context of a user interacting with the health record system. Healthcare events include patient contacts, and any other business activity, such as pathology investigations which take place on behalf of the patient."
+ },
+ "EXTERNAL_ENVIRONMENT_ACCESS": {
+  "ancestors": [
+   "TERMINOLOGY_SERVICE",
+   "MEASUREMENT_SERVICE"
+  ],
+  "attributes": {},
+  "doc": "A mixin class providing access to services in the external environment."
+ },
+ "EXTRACT": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {
+   "chapters": "The content extracted and serialised from the source repository for this Extract.",
+   "participations": "Participations relevant to the creation of this Extract.",
+   "request_id": "Reference to causing Request, if any.",
+   "sequence_nr": "Number of this Extract response in sequence of responses to Extract request identified by request_id. If this is the sole response, or there was no request, value is 1.",
+   "specification": "The specification that this Extract actually conforms to; might not be identical with the specification of the corresponding request.",
+   "system_id": "Identifier of creating system.",
+   "time_created": "Creation time of this Extract"
+  },
+  "doc": "Generic model of an Extract of some information from a repository."
+ },
+ "EXTRACT_ACTION_REQUEST": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {
+   "action": "Requested action: cancel | resend | send new. Coded by openEHR Terminology group 'extract action type'.",
+   "request_id": "Identifier of previous EXTRACT_REQUEST.",
+   "uid": ""
+  },
+  "doc": "Generic model of a Request for an Extract, containing an Extract specification."
+ },
+ "EXTRACT_CHAPTER": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {
+   "items": "The information content of this chapter."
+  },
+  "doc": "One content chapter of an Extract; contains information relating to only one entity."
+ },
+ "EXTRACT_CONTENT_ITEM": {
+  "ancestors": [
+   "EXTRACT_ITEM"
+  ],
+  "attributes": {
+   "is_changed": "True if the content item carried in this container is any kind of change since last send, in repeat sending situations.",
+   "is_masked": "True if the content of this item has not been included due to insufficient access rights of requestor.",
+   "is_primary": "True if the content item carried in this container was part of the primary set for the Extract, i.e. not added due to link-following.",
+   "item": "Content object."
+  },
+  "doc": "Abstract model of a wrapper for one content item in an Extract, containing various meta-data. Indicates whether it was part of the primary set and what its original path was. Intended to be subtyped for wrappers of specific types of content."
+ },
+ "EXTRACT_ENTITY_CHAPTER": {
+  "ancestors": [
+   "EXTRACT_CHAPTER"
+  ],
+  "attributes": {
+   "extract_id_key": "Reference to entity, usually a demographic entity such as a patient that the content of this chapter relates to."
+  },
+  "doc": "Type of chapter that contains information relating to a single demographic entity."
+ },
+ "EXTRACT_ENTITY_MANIFEST": {
+  "ancestors": [],
+  "attributes": {
+   "ehr_id": "EHR / EMR identifier for the entity at the target system.",
+   "extract_id_key": "Identifier by which this entity is known in the Extract. May be one of the other identifiers, e.g. ehr_id or subject_id, or it may be something else, including a simple integer.",
+   "item_list": "List of Uids of items to be included in the Extract, in cases where individual items are being requested by id. More typically, this attribute is not used, and the EXTRACT_SPEC._criteria query defines the Extract contents. If set, for openEHR data, these are Uids identifying the version containers.",
+   "other_ids": "Other identifiers that may be used to find the entity at the target system, keyed by type. May include medicare numbers, drivers license number, tax number etc.",
+   "subject_id": "Subject (i.e. patient or similar) identifier for the entity at the target system."
+  },
+  "doc": "The manifest for one entity (e.g. EHR subject), identifying the entity and optionally specifying top-level items to be included in the Extract. The list actually included may be modified by the version_spec part of the specification, and also by the link_depth attribute. In repeat (standing order) requests, the final inclusion may be modified by the send_changes_only value for EXTRACT_UPDATE_SPEC._update_method."
+ },
+ "EXTRACT_ERROR": {
+  "ancestors": [],
+  "attributes": {
+   "reason": "",
+   "request_id": ""
+  },
+  "doc": ""
+ },
+ "EXTRACT_FOLDER": {
+  "ancestors": [
+   "EXTRACT_ITEM"
+  ],
+  "attributes": {
+   "items": "List of Folders and content items in this Folder."
+  },
+  "doc": "Folder in local Folder structure in an Extract. Empty Folders are allowed."
+ },
+ "EXTRACT_ITEM": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {},
+  "doc": "Abstract parent of Extract Folder and Content types."
+ },
+ "EXTRACT_MANIFEST": {
+  "ancestors": [],
+  "attributes": {
+   "entities": "List of entity manifests uids of items included in the Extract; for openEHR data, these are uids identifying the version containers."
+  },
+  "doc": "Specification of the candidate entities and optionally top-level items (e.g. Compositions) to be included in the Extract."
+ },
+ "EXTRACT_PARTICIPATION": {
+  "ancestors": [],
+  "attributes": {
+   "function": "The function of the Party in this participation (note that a given party might participate in more than one way in a particular activity). This attribute should be coded, but cannot be limited to the HL7v3:ParticipationFunction vocabulary, since it is too limited and hospital-oriented.",
+   "mode": "The mode of the performer / activity interaction, e.g. present, by telephone, by email etc.",
+   "performer": "Uid of demographic entity within Extract who performed this participation.",
+   "time": "The time interval during which the participation took place, if it is used in an observational context (i.e. recording facts about the past); or the intended time interval of the participation when used in future contexts, such as EHR Instructions."
+  },
+  "doc": "Model of a participation of a Party (any Actor or Role) in an activity. Used to represent any participation of a Party in some activity, which is not explicitly in the model, e.g. assisting nurse. Can be used to record past or future participations."
+ },
+ "EXTRACT_REQUEST": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {
+   "extract_spec": "Specification details of the request.",
+   "uid": "Identifier of this Request, generated by requestor.",
+   "update_spec": "Update details of the request."
+  },
+  "doc": "Generic model of a Request for an Extract, containing an Extract specification."
+ },
+ "EXTRACT_SPEC": {
+  "ancestors": [],
+  "attributes": {
+   "criteria": "Queries specifying the contents of this Extract.",
+   "extract_type": "Coded term indicating the type of content required, e.g.",
+   "include_multimedia": "Indicates whether in-line instances of DV_MULTIMEDIA in the source data are included or not.",
+   "link_depth": "Degree of links to follow emanating from content items specified for inclusion. The kind of links to follow is dependent on the type of Extract.",
+   "manifest": "Specification of entities (e.g. records) to include in the Extract.",
+   "other_details": "Other specification items. Archetypable.",
+   "priority": "Requested priority of this request to be handled by server. Priority schemes are likely to be local, and use values agreed by both ends.",
+   "version_spec": "Specification of which versions of information items to include in the Extract. If Void, the default is latest versions only (which is reasonable for non-versioning systems as well)."
+  },
+  "doc": "Specification of an Extract's contents. Subtypes can be used to add details specific to the type of Extract. The specification consists of attributes specifying the directory, and two further groups of attributes in their own classes, namely a version specfication (which versions of information items are to be included) and a manifest (which entities are to be included in the extract)."
+ },
+ "EXTRACT_UPDATE_SPEC": {
+  "ancestors": [],
+  "attributes": {
+   "persist_in_server": "If True, this Request is persisted in the server until further notice.",
+   "repeat_period": "Period for resending update Extracts in response to original Request.",
+   "trigger_events": "Set of Event names that will cause sending of update Extracts.",
+   "update_method": "Indicate mode of update. Can be: send only items that are changed (including logical deletions) or new since last send. For persist_in_server Requests only."
+  },
+  "doc": "Specification of the how the request should be processed by server. The request can be persisted in the server, meaning that a) it can be re-activated by the requesting system simply by indicating Request id, and b) that a changes-only pattern of Extract updates can be set up. To achieve this, the server has to remember what was sent in the previous response."
+ },
+ "EXTRACT_VERSION_SPEC": {
+  "ancestors": [],
+  "attributes": {
+   "commit_time_interval": "Specifies commit time interval of items to source repository to include in Extract. By default, only latest versions whose commit times fall in the range are included. If include_all_versions is True, then the range includes all versions committed within the interval.",
+   "include_all_versions": "True if all versions of each item in the Extract are included.",
+   "include_data": "True if the data of items matched by the content spec should be included. This is the default. If False, only revision history is included in serialised versions. Turning this option on in openEHR systems causes X_VERSIONED_OBJECTs to have revision_history set, but versions Void. Useful for interrogating a server without having to look at any content data. In other systems it may or may not have a sensible meaning.",
+   "include_revision_history": "True if revision histories of the items in the Extract are included. If included, it is always the full revision history."
+  },
+  "doc": "Specification of what versions should be included in an Extract. By default, only latest versions are included in the Extract, in which case this part of the Extract specification is not needed at all. The attributes include_all_versions and commit_time_interval are used to modify this; the former forces all versions to be included; the latter limits the versions to be those latest versions committed in the time interval, or if include_all_versions is True, all versions committed in the time interval."
+ },
+ "Env": {
+  "ancestors": [],
+  "attributes": {},
+  "doc": "Class representing the real-world environment, providing basic information like current time, date, etc."
+ },
+ "FEEDER_AUDIT": {
+  "ancestors": [],
+  "attributes": {
+   "feeder_system_audit": "Any audit information for the information item from the feeder system, if different from the originating system.",
+   "feeder_system_item_ids": "Identifiers used for the item in the feeder system, where the feeder system is distinct from the originating system.",
+   "original_content": "Optional inline inclusion of or reference to original content corresponding to the openEHR content at this node. Typically a URI reference to a document or message in a persistent store associated with the EHR.",
+   "originating_system_audit": "Any audit information for the information item from the originating system.",
+   "originating_system_item_ids": "Identifiers used for the item in the originating system, e.g. filler and placer ids."
+  },
+  "doc": "The FEEDER_AUDIT class defines the semantics of an audit trail which is constructed to describe the origin of data that have been transformed into openEHR form and committed to the system."
+ },
+ "FEEDER_AUDIT_DETAILS": {
+  "ancestors": [],
+  "attributes": {
+   "location": "Identifier of the particular site/facility within an organisation which handled the item. For computability, this identifier needs to be e.g. a PKI identifier which can be included in the identifier list of the PARTY_IDENTIFIED object.",
+   "other_details": "Optional attribute to carry any custom meta-data. May be archetyped.",
+   "provider": "Optional provider(s) who created, committed, forwarded or otherwise handled the item.",
+   "subject": "Identifiers for subject of the received information item.",
+   "system_id": "Identifier of the system which handled the information item. This is the IT system owned by the organisation legally responsible for handling the data, and at which the data were previously created or passed by an earlier system.",
+   "time": "Time of handling the item. For an originating system, this will be time of creation, for an intermediate feeder system, this will be a time of accession or other time of handling, where available.",
+   "version_id": "Any identifier used in the system such as \"interim\" , \"final\" , or numeric versions if available."
+  },
+  "doc": "Audit details for any system in a feeder system chain. Audit details here means the general notion of who/where/when the information item to which the audit is attached was created. None of the attributes is defined as mandatory, however, in different scenarios, various combinations of attributes will usually be mandatory. This can be controlled by specifying feeder audit details in legacy archetypes."
+ },
+ "FOLDER": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {
+   "details": "Archetypable meta-data for FOLDER.",
+   "folders": "Sub-folders of this FOLDER.",
+   "items": "The list of references to other (usually) versioned objects logically in this folder."
+  },
+  "doc": "The concept of a named folder."
+ },
+ "FUNCTION": {
+  "ancestors": [
+   "ROUTINE"
+  ],
+  "attributes": {},
+  "doc": "Type representing a function with a return type and 0 or more arguments represented as a TUPLE."
+ },
+ "GENERIC_CONTENT_ITEM": {
+  "ancestors": [
+   "EXTRACT_CONTENT_ITEM"
+  ],
+  "attributes": {
+   "author": "Reference to a demographic entity elsewhere in this Extract representing the author of the item version. The reference should be a UID corresponding to the UID of a GENERIC_CONTENT_ITEM containing the demographic information.",
+   "authorisation_time": "Time of authorisation of this item version on the original system where relevant.",
+   "authoriser": "Reference to a demographic entity elsewhere in this Extract representing an authoriser of the item version, if relevant. The reference should be a UID corresponding to the UID of a GENERIC_CONTENT_ITEM containing the demographic information.",
+   "creation_time": "Time of creation of this item version on the original system. This may be an earlier commit time, or it may be the time at which the item was created during the Extract generation process.",
+   "item": "Content object.",
+   "item_status": "Coded lifecycle status of the item.",
+   "item_type": "Identifier of model or schema used to create the content.",
+   "item_type_version": "Version of model or schema used to create the content item.",
+   "other_details": "Other details about the content item.",
+   "system_id": "Identifier of EMR or other system from which the item was created / extracted. Typically in the form of a domain name.",
+   "version_id": "Version id of this item in original system.",
+   "version_set_id": "Version set id of this item in original system, where applicable."
+  },
+  "doc": "Single item in generic extract, designed for 13606 and CDA data."
+ },
+ "GENERIC_ENTRY": {
+  "ancestors": [
+   "CONTENT_ITEM"
+  ],
+  "attributes": {
+   "data": "The ‘data’ from the source message or record."
+  },
+  "doc": "This class is used to create intermediate representations of data from sources not otherwise conforming to openEHR classes, such as HL7 messages, relational databases and so on."
+ },
+ "GENERIC_ID": {
+  "ancestors": [
+   "OBJECT_ID"
+  ],
+  "attributes": {
+   "scheme": "Name of the scheme to which this identifier conforms. Ideally this name will be recognisable globally but realistically it may be a local ad hoc scheme whose name is not controlled or standardised in any way."
+  },
+  "doc": "Generic identifier type for identifiers whose format is otherwise unknown to openEHR. Includes an attribute for naming the identification scheme (which may well be local)."
+ },
+ "GROUP": {
+  "ancestors": [
+   "ACTOR"
+  ],
+  "attributes": {},
+  "doc": "A group is a real world group of parties which is created by another party, usually an organisation, for some specific purpose. A typical clinical example is that of the specialist care team, e.g. cardiology team . The members of the group usually work together."
+ },
+ "HIER_OBJECT_ID": {
+  "ancestors": [
+   "UID_BASED_ID"
+  ],
+  "attributes": {},
+  "doc": "Concrete type corresponding to hierarchical identifiers of the form defined by UID_BASED_ID."
+ },
+ "HISTORY": {
+  "ancestors": [
+   "DATA_STRUCTURE"
+  ],
+  "attributes": {
+   "duration": "Duration of the entire History; either corresponds to the duration of all the events, and/or the duration represented by the summary, if it exists.",
+   "events": "The events in the series. This attribute is of a generic type whose parameter must be a descendant of ITEM_SUTRUCTURE.",
+   "origin": "Time origin of this event history. The first event is not necessarily at the origin point.",
+   "period": "Period between samples in this segment if periodic.",
+   "summary": "Optional summary data that aggregates, organizes, reduces and transforms the event series. This may be a text or image that presents a graphical presentation, or some data that assists with the interpretation of the data."
+  },
+  "doc": "Root object of a linear history, i.e. time series structure. This is a generic class whose type parameter must be a descendant of ITEM_STRUCTURE, ensuring that each Event in the events of a given instance is of the same structural type, i.e. ITEM_TREE, ITEM_LIST etc."
+ },
+ "IMPORTED_VERSION": {
+  "ancestors": [
+   "VERSION"
+  ],
+  "attributes": {
+   "item": "The ORIGINAL_VERSION object that was imported."
+  },
+  "doc": "Versions whose content is an ORIGINAL_VERSION copied from another location; this class inherits commit_audit and contribution from VERSION<T>, providing imported versions with their own audit trail and Contribution, distinct from those of the imported ORIGINAL_VERSION."
+ },
+ "INSTRUCTION": {
+  "ancestors": [
+   "CARE_ENTRY"
+  ],
+  "attributes": {
+   "activities": "List of all activities in Instruction.",
+   "expiry_time": "Optional expiry date/time to assist determination of when an Instruction can be assumed to have expired. This helps prevent false listing of Instructions as Active when they clearly must have been terminated in some way or other.",
+   "narrative": "Mandatory human-readable version of what the Instruction is about.",
+   "wf_definition": "Optional workflow engine executable expression of the Instruction."
+  },
+  "doc": "Used to specify actions in the future. Enables simple and complex specifications to be expressed, including in a fully-computable workflow form. Used for any actionable statement such as medication and therapeutic orders, monitoring, recall and review. Enough details must be provided for the specification to be directly executed by an actor, either human or machine."
+ },
+ "INSTRUCTION_DETAILS": {
+  "ancestors": [
+   "PATHABLE"
+  ],
+  "attributes": {
+   "activity_id": "Identifier of Activity within Instruction, in the form of its archetype path.",
+   "instruction_id": "Reference to causing Instruction.",
+   "wf_details": "Various workflow engine state details, potentially including such things as:"
+  },
+  "doc": "Used to record details of the Instruction causing an Action."
+ },
+ "INTERNET_ID": {
+  "ancestors": [
+   "UID"
+  ],
+  "attributes": {},
+  "doc": "Model of a reverse internet domain, as used to uniquely identify an internet domain. In the form of a dot-separated string in the reverse order of a domain name, specified by IETF RFC 1034^."
+ },
+ "INTERVAL_EVENT": {
+  "ancestors": [
+   "EVENT"
+  ],
+  "attributes": {
+   "math_function": "Mathematical function of the data of this event, e.g. maximum, mean etc. Coded using openEHR vocabulary event math function. Default value 640|actual|, meaning 'actual value'.",
+   "sample_count": "Optional count of original samples to which this event corresponds.",
+   "width": "Duration of the time interval during which the values recorded under data are true and, if set, the values recorded under state are true. Void if an instantaneous event."
+  },
+  "doc": "Defines a single interval event in a series."
+ },
+ "ISM_TRANSITION": {
+  "ancestors": [
+   "PATHABLE"
+  ],
+  "attributes": {
+   "careflow_step": "The step in the careflow process which occurred as part of generating this action, e.g. dispense , start_administration. This attribute represents the clinical label for the activity, as opposed to current_state which represents the state machine (ISM) computable form. Defined in archetype.",
+   "current_state": "The ISM current state. Coded by openEHR terminology group Instruction states.",
+   "reason": "Optional possibility of adding one or more reasons for this careflow step having been taken. Multiple reasons may occur in medication management for example.",
+   "transition": "The ISM transition which occurred to arrive in the current_state. Coded by openEHR terminology group Instruction transitions."
+  },
+  "doc": "Model of a transition in the Instruction State Machine, caused by a careflow step. The attributes document the careflow step as well as the ISM transition."
+ },
+ "ISO_OID": {
+  "ancestors": [
+   "UID"
+  ],
+  "attributes": {},
+  "doc": "Model of ISO's Object Identifier (oid) as defined by the standard ISO/IEC 8824. Oids are formed from integers separated by dots. Each non-leaf node in an Oid starting from the left corresponds to an assigning authority, and identifies that authority's namespace, inside which the remaining part of the identifier is locally unique."
+ },
+ "ITEM": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {},
+  "doc": "The abstract parent of CLUSTER and ELEMENT representation classes."
+ },
+ "ITEM_LIST": {
+  "ancestors": [
+   "ITEM_STRUCTURE"
+  ],
+  "attributes": {
+   "items": "Physical representation of the list."
+  },
+  "doc": "Logical list data structure, where each item has a value and can be referred to by a name and a positional index in the list. The list may be empty."
+ },
+ "ITEM_SINGLE": {
+  "ancestors": [
+   "ITEM_STRUCTURE"
+  ],
+  "attributes": {
+   "item": ""
+  },
+  "doc": "Logical single value data structure. Used to represent any data which is logically a single value, such as a person's height or weight."
+ },
+ "ITEM_STRUCTURE": {
+  "ancestors": [
+   "DATA_STRUCTURE"
+  ],
+  "attributes": {},
+  "doc": "Abstract parent class of all spatial data types."
+ },
+ "ITEM_TABLE": {
+  "ancestors": [
+   "ITEM_STRUCTURE"
+  ],
+  "attributes": {
+   "rows": "Physical representation of the table as a list of CLUSTERs, each containing the data of one row of the table."
+  },
+  "doc": "Logical relational database style table data structure, in which columns are named and ordered with respect to each other. Implemented using Cluster-per-row encoding. Each row Cluster must have an identical number of Elements, each of which in turn must have identical names and value types in the corresponding positions in each row."
+ },
+ "ITEM_TAG": {
+  "ancestors": [],
+  "attributes": {
+   "key": "The tag key. May not be empty or contain leading or trailing whitespace.",
+   "owner_id": "Identifier of owner object, such as EHR.",
+   "target": "Identifier of target, which may be a VERSIONED_OBJECT<T> or a VERSION<T>.",
+   "target_path": "Optional archetype (i.e. AQL) or RM path within target, in order to tag a fine-grained element.",
+   "value": "The value. If set, may not be empty."
+  },
+  "doc": "A tag with optional value that is associated with a target information entity identified by a UID."
+ },
+ "ITEM_TREE": {
+  "ancestors": [
+   "ITEM_STRUCTURE"
+  ],
+  "attributes": {
+   "items": "The items comprising the ITEM_TREE. Can include 0 or more CLUSTERs and/or 0 or more individual ELEMENTs."
+  },
+  "doc": "Logical tree data structure. The tree may be empty. Used for representing data which are logically a tree such as audiology results, microbiology results, biochemistry results."
+ },
+ "Iso8601_timezone": {
+  "ancestors": [
+   "Iso8601_type"
+  ],
+  "attributes": {},
+  "doc": "ISO8601 timezone string, in format:"
+ },
+ "LINK": {
+  "ancestors": [],
+  "attributes": {
+   "meaning": "Used to describe the relationship, usually in clinical terms, such as in response to (the relationship between test results and an order), follow-up to and so on. Such relationships can represent any clinically meaningful connection between pieces of information. Values for meaning include those described in Annex C, ENV 13606 pt 2 under the categories of generic , documenting and reporting , organisational , clinical , circumstancial , and view management .",
+   "target": "The logical to object in the link relation, as per the linguistic sense of the meaning attribute.",
+   "type": "The type attribute is used to indicate a clinical or domain-level meaning for the kind of link, for example problem or issue . If type values are designed appropriately, they can be used by the requestor of EHR extracts to categorise links which must be followed and which can be broken when the extract is created."
+  },
+  "doc": "The LINK type defines a logical relationship between two items, such as two ENTRYs or an ENTRY and a COMPOSITION. Links can be used across compositions, and across EHRs. Links can potentially be used between interior (i.e. non archetype root) nodes, although this probably should be prevented in archetypes. Multiple LINKs can be attached to the root object of any archetyped structure to give the effect of a 1->N link."
+ },
+ "LOCATABLE": {
+  "ancestors": [
+   "PATHABLE"
+  ],
+  "attributes": {
+   "archetype_details": "Details of archetyping used on this node.",
+   "archetype_node_id": "Design-time archetype identifier of this node taken from its generating archetype; used to build archetype paths. Always in the form of an at-code, e.g. at0005. This value enables a 'standardised' name for this node to be generated, by referring to the generating archetype local terminology.",
+   "feeder_audit": "Audit trail from non-openEHR system of original commit of information forming the content of this node, or from a conversion gateway which has synthesised this node.",
+   "links": "Links to other archetyped structures (data whose root object inherits from ARCHETYPED, such as ENTRY, SECTION and so on). Links may be to structures in other compositions.",
+   "name": "Runtime name of this fragment, used to build runtime paths. This is the term provided via a clinical application or batch process to name this EHR construct: its retention in the EHR faithfully preserves the original label by which this entry was known to end users.",
+   "uid": "Optional globally unique object identifier for root points of archetyped structures."
+  },
+  "doc": "Root class of all information model classes that can be archetyped. Most classes in the openEHR reference model inherit from the LOCATABLE class, which defines the idea of locatability in an archetyped structure. LOCATABLE defines a runtime name and an archetype_node_id."
+ },
+ "LOCATABLE_REF": {
+  "ancestors": [
+   "OBJECT_REF"
+  ],
+  "attributes": {
+   "id": "Globally unique id of an object, regardless of where it is stored.",
+   "path": "The path to an instance in question, as an absolute path with respect to the object found at VERSION._data. An empty path means that the object referred to by id being specified."
+  },
+  "doc": "Purpose Reference to a LOCATABLE instance inside the top-level content structure inside a VERSION<T>; the path attribute is applied to the object that VERSION._data points to."
+ },
+ "Locale": {
+  "ancestors": [],
+  "attributes": {},
+  "doc": "Class representing current Locale."
+ },
+ "MEASUREMENT_SERVICE": {
+  "ancestors": [],
+  "attributes": {},
+  "doc": "Defines an object providing proxy access to a measurement information service."
+ },
+ "MESSAGE": {
+  "ancestors": [],
+  "attributes": {
+   "audit": "Details of who actually created the message and when. This is the person who entered the data or otherwise caused the message to be created, or might be a piece of software.",
+   "author": "Party responsible for the message content, who may or may not be technically responsible for its creation (e.g. by data entry etc).",
+   "content": "Content of the message.",
+   "signature": "Optional signature by the author of message content in openPGP format. The signature is created as a Hash and optional signing of the serialisation of this message object with this signature field Void."
+  },
+  "doc": "A “message” is an authored, possibly signed, piece of content intended for one or more recipients. Since the recipient may or may not be known directly, recipients are specified in the ADDRESSED_MESSAGE class."
+ },
+ "MESSAGE_CONTENT": {
+  "ancestors": [],
+  "attributes": {},
+  "doc": "Abstract parent of message payload types."
+ },
+ "Math": {
+  "ancestors": [],
+  "attributes": {},
+  "doc": "Mathematical computation."
+ },
+ "OBJECT_ID": {
+  "ancestors": [],
+  "attributes": {
+   "value": "The value of the id in the form defined below."
+  },
+  "doc": "Ancestor class of identifiers of informational objects. Ids may be completely meaningless, in which case their only job is to refer to something, or may carry some information to do with the identified object."
+ },
+ "OBJECT_REF": {
+  "ancestors": [],
+  "attributes": {
+   "id": "Globally unique id of an object, regardless of where it is stored.",
+   "namespace": "Namespace to which this identifier belongs in the local system context (and possibly in any other openEHR compliant environment) e.g. terminology , demographic . These names are not yet standardised.",
+   "type": "Name of the class (concrete or abstract) of object to which this identifier type refers, e.g. PARTY, PERSON, GUIDELINE etc. These class names are from the relevant reference model. The type name ANY can be used to indicate that any type is accepted (e.g. if the type is unknown)."
+  },
+  "doc": "Class describing a reference to another object, which may exist locally or be maintained outside the current namespace, e.g. in another service. Services are usually external, e.g. available in a LAN (including on the same host) or the internet via Corba, SOAP, or some other distributed protocol. However, in small systems they may be part of the same executable as the data containing the Id."
+ },
+ "OBJECT_VERSION_ID": {
+  "ancestors": [
+   "UID_BASED_ID"
+  ],
+  "attributes": {},
+  "doc": "Globally unique identifier for one version of a versioned object; lexical form: object_id '::' creating_system_id '::' version_tree_id."
+ },
+ "OBSERVATION": {
+  "ancestors": [
+   "CARE_ENTRY"
+  ],
+  "attributes": {
+   "data": "The data of this observation, in the form of a history of values which may be of any complexity.",
+   "state": "Optional recording of the state of subject of this observation during the observation process, in the form of a separate history of values which may be of any complexity. State may also be recorded within the History of the data attribute."
+  },
+  "doc": "Entry subtype for all clinical data in the past or present, i.e. which (by the time it is recorded) has already occurred. OBSERVATION data is expressed using the class HISTORY<T>, which guarantees that it is situated in time. OBSERVATION is used for all notionally objective (i.e. measured in some way) observations of phenomena, and patient-reported phenomena, e.g. pain."
+ },
+ "OPENEHR_CODE_SET_IDENTIFIERS": {
+  "ancestors": [],
+  "attributes": {},
+  "doc": "List of identifiers for code sets in the openEHR terminology."
+ },
+ "OPENEHR_CONTENT_ITEM": {
+  "ancestors": [
+   "EXTRACT_CONTENT_ITEM"
+  ],
+  "attributes": {
+   "item": "Content object."
+  },
+  "doc": "Form of EHR EXTRACT_ITEM containing openEHR serialised VERSIONED_OBJECTs."
+ },
+ "OPENEHR_DEFINITIONS": {
+  "ancestors": [
+   "BASIC_DEFINITIONS"
+  ],
+  "attributes": {},
+  "doc": "Inheritance class to provide access to constants defined in other packages."
+ },
+ "OPENEHR_TERMINOLOGY_GROUP_IDENTIFIERS": {
+  "ancestors": [],
+  "attributes": {},
+  "doc": "List of identifiers for groups in the openEHR terminology."
+ },
+ "ORGANISATION": {
+  "ancestors": [
+   "ACTOR"
+  ],
+  "attributes": {},
+  "doc": "Generic description of organisations. An organisation is a legally constituted body whose existence (in general) outlives the existence of parties considered to be part of it."
+ },
+ "ORIGINAL_VERSION": {
+  "ancestors": [
+   "VERSION"
+  ],
+  "attributes": {
+   "attestations": "Set of attestations relating to this version.",
+   "data": "Data content of this Version.",
+   "lifecycle_state": "Lifecycle state of the content item in this version; coded by openEHR vocabulary version lifecycle state.",
+   "other_input_version_uids": "Identifiers of other versions whose content was merged into this version, if any.",
+   "preceding_version_uid": "Stored version of inheritance precursor.",
+   "uid": "Stored version of inheritance precursor."
+  },
+  "doc": "A Version containing locally created content and optional attestations."
+ },
+ "PARTICIPATION": {
+  "ancestors": [],
+  "attributes": {
+   "function": "The function of the Party in this participation (note that a given party might participate in more than one way in a particular activity). This attribute should be coded, but cannot be limited to the HL7v3:ParticipationFunction vocabulary, since it is too limited and hospital-oriented.",
+   "mode": "Optional field for recording the 'mode' of the performer / activity interaction, e.g. present, by telephone, by email etc.",
+   "performer": "The id and possibly demographic system link of the party participating in the activity.",
+   "time": "The time interval during which the participation took place, if it is used in an observational context (i.e. recording facts about the past); or the intended time interval of the participation when used in future contexts, such as EHR Instructions."
+  },
+  "doc": "Model of a participation of a Party (any Actor or Role) in an activity. Used to represent any participation of a Party in some activity, which is not explicitly in the model, e.g. assisting nurse. Can be used to record past or future participations."
+ },
+ "PARTY": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {
+   "contacts": "Contacts for this party.",
+   "details": "All other details for this Party.",
+   "identities": "Identities used by the party to identify itself, such as legal name, stage names, aliases, nicknames and so on.",
+   "relationships": "Relationships in which this Party takes part as source.",
+   "reverse_relationships": "References to relationships in which this Party takes part as target."
+  },
+  "doc": "Ancestor of all Party types, including real world entities and their roles. A Party is any entity which can participate in an activity. The name attribute inherited from LOCATABLE is used to indicate the actual type of party (note that the actual names, i.e. identities of parties are indicated in the identities attribute, not the name attribute)."
+ },
+ "PARTY_IDENTIFIED": {
+  "ancestors": [
+   "PARTY_PROXY"
+  ],
+  "attributes": {
+   "identifiers": "One or more formal identifiers (possibly computable).",
+   "name": "Optional human-readable name (in String form)."
+  },
+  "doc": "Proxy data for an identified party other than the subject of the record, minimally consisting of human-readable identifier(s), such as name, formal (and possibly computable) identifiers such as NHS number, and an optional link to external data. There must be at least one of name, identifier or external_ref present."
+ },
+ "PARTY_IDENTITY": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {
+   "details": "The value of the identity. This will often taken the form of a parseable string or a small structure of strings."
+  },
+  "doc": "An identity owned by a Party, such as a person name or company name, and which is used by the Party to identify itself. Actual structure is archetyped."
+ },
+ "PARTY_PROXY": {
+  "ancestors": [],
+  "attributes": {
+   "external_ref": "Optional reference to more detailed demographic or identification information for this party, in an external system."
+  },
+  "doc": "Abstract concept of a proxy description of a party, including an optional link to data for this party in a demographic or other identity management system. Sub- typed into PARTY_IDENTIFIED and PARTY_SELF."
+ },
+ "PARTY_REF": {
+  "ancestors": [
+   "OBJECT_REF"
+  ],
+  "attributes": {},
+  "doc": "Identifier for parties in a demographic or identity service. There are typically a number of subtypes of the PARTY class, including PERSON, ORGANISATION, etc. Abstract supertypes are allowed if the referenced object is of a type not known by the current implementation of this class (in other words, if the demographic model is changed by the addition of a new PARTY or ACTOR subtypes, valid PARTY_REFs can still be constructed to them)."
+ },
+ "PARTY_RELATED": {
+  "ancestors": [
+   "PARTY_IDENTIFIED"
+  ],
+  "attributes": {
+   "relationship": "Relationship of subject of this ENTRY to the subject of the record. May be coded. If it is the patient, coded as self."
+  },
+  "doc": "Proxy type for identifying a party and its relationship to the subject of the record. Use where the relationship between the party and the subject of the record must be known."
+ },
+ "PARTY_RELATIONSHIP": {
+  "ancestors": [
+   "LOCATABLE"
+  ],
+  "attributes": {
+   "details": "The detailed description of the relationship.",
+   "source": "Source of relationship.",
+   "target": "Target of relationship.",
+   "time_validity": "Valid time interval for this relationship."
+  },
+  "doc": "Generic description of a relationship between parties."
+ },
+ "PARTY_SELF": {
+  "ancestors": [
+   "PARTY_PROXY"
+  ],
+  "attributes": {},
+  "doc": "Party proxy representing the subject of the record. Used to indicate that the party is the owner of the record. May or may not have external_ref set."
+ },
+ "PATHABLE": {
+  "ancestors": [
+   "Any"
+  ],
+  "attributes": {},
+  "doc": "The PATHABLE class defines the pathing capabilities used by nearly all classes in the openEHR reference model, mostly via inheritance of LOCATABLE. The defining characteristics of PATHABLE objects are that they can locate child objects using paths, and they know their parent object in a compositional hierarchy. The parent feature is defined as abstract in the model, and may be implemented in any way convenient."
+ },
+ "PERSON": {
+  "ancestors": [
+   "ACTOR"
+  ],
+  "attributes": {},
+  "doc": "Generic description of persons. Provides a dedicated type to which Person archetypes can be targeted."
+ },
+ "POINT_EVENT": {
+  "ancestors": [
+   "EVENT"
+  ],
+  "attributes": {},
+  "doc": "Defines a single point event in a series."
+ },
+ "PROCEDURE": {
+  "ancestors": [
+   "ROUTINE"
+  ],
+  "attributes": {},
+  "doc": "Type representing a procedure with 0 or more arguments represented as a TUPLE."
+ },
+ "PROPORTION_KIND": {
+  "ancestors": [
+   "Integer"
+  ],
+  "attributes": {},
+  "doc": "Class of enumeration constants defining types of proportion for the DV_PROPORTION class."
+ },
+ "Point_interval": {
+  "ancestors": [
+   "Interval"
+  ],
+  "attributes": {
+   "lower_included": "Lower boundary value included in range if not lower_unbounded.",
+   "lower_unbounded": "Lower boundary open (i.e. = -infinity).",
+   "upper_included": "Upper boundary value included in range if not upper_unbounded.",
+   "upper_unbounded": "Upper boundary open (i.e. = +infinity)."
+  },
+  "doc": "Type representing an Interval that happens to be a point value. Provides an efficient representation that is substitutable for Interval<T> where needed."
+ },
+ "Proper_interval": {
+  "ancestors": [
+   "Interval"
+  ],
+  "attributes": {},
+  "doc": "Type representing a 'proper' Interval, i.e. any two-sided or one-sided interval."
+ },
+ "Quantity_converter": {
+  "ancestors": [],
+  "attributes": {},
+  "doc": "Quantity conversion."
+ },
+ "REFERENCE_RANGE": {
+  "ancestors": [],
+  "attributes": {
+   "meaning": "Term whose value indicates the meaning of this range, e.g. normal, critical, therapeutic etc.",
+   "range": "The data range for this meaning, e.g. critical etc."
+  },
+  "doc": "Defines a named range to be associated with any DV_ORDERED datum. Each such range is particular to the patient and context, e.g. sex, age, and any other factor which affects ranges. May be used to represent normal, therapeutic, dangerous, critical etc ranges."
+ },
+ "RESOURCE_ANNOTATIONS": {
+  "ancestors": [],
+  "attributes": {
+   "documentation": "Documentary annotations in a multi-level keyed structure."
+  },
+  "doc": "Object representing annotations on an archetype. These can be of various forms, with a documentation form defined so far, which has a multi-level tabular structure [ [ [String value, String key], path key], language key]. Example instance, showing the documentation structure."
+ },
+ "RESOURCE_DESCRIPTION": {
+  "ancestors": [],
+  "attributes": {
+   "details": "Details of all parts of resource description that are natural language-dependent, keyed by language code.",
+   "lifecycle_state": "Lifecycle state of the resource, typically including states such as: initial | submitted | experimental | awaiting_approval | approved | superseded | obsolete.",
+   "original_author": "Original author of this resource, with all relevant details, including organisation.",
+   "other_contributors": "Other contributors to the resource, probably listed in 'name <email>' form.",
+   "other_details": "Additional non language-sensitive resource meta-data, as a list of name/value pairs.",
+   "parent_resource": "Reference to owning resource.",
+   "resource_package_uri": "URI of package to which this resource belongs."
+  },
+  "doc": "Defines the descriptive meta-data of a resource."
+ },
+ "RESOURCE_DESCRIPTION_ITEM": {
+  "ancestors": [],
+  "attributes": {
+   "copyright": "Optional copyright statement for the resource as a knowledge resource.",
+   "keywords": "Keywords which characterise this resource, used e.g. for indexing and searching.",
+   "language": "The localised language in which the items in this description item are written. Coded from openEHR code set languages.",
+   "misuse": "Description of any misuses of the resource, i.e. contexts in which it should not be used.",
+   "original_resource_uri": "URIs of original clinical document(s) or description of which resource is a formalisation, in the language of this description item; keyed by meaning.",
+   "other_details": "Additional language-sensitive resource metadata, as a list of name/value pairs.",
+   "purpose": "Purpose of the resource.",
+   "use": "Description of the uses of the resource, i.e. contexts in which it could be used."
+  },
+  "doc": "Language-specific detail of resource description. When a resource is translated for use in another language environment, each RESOURCE_DESCRIPTION_ITEM needs to be copied and translated into the new language."
+ },
+ "RESOURCE_USAGE": {
+  "ancestors": [],
+  "attributes": {
+   "actual": "",
+   "description": "",
+   "prospective": "",
+   "reference": "",
+   "type": ""
+  },
+  "doc": ""
+ },
+ "RESOURCE_USE": {
+  "ancestors": [],
+  "attributes": {
+   "cost_data": ""
+  },
+  "doc": ""
+ },
+ "REVISION_HISTORY": {
+  "ancestors": [],
+  "attributes": {
+   "items": "The items in this history in most-recent-last order."
+  },
+  "doc": "Purpose Defines the notion of a revision history of audit items, each associated with the version for which that audit was committed. The list is in most-recent-first order."
+ },
+ "REVISION_HISTORY_ITEM": {
+  "ancestors": [],
+  "attributes": {
+   "audits": "The audits for this revision; there will always be at least one commit audit (which may itself be an ATTESTATION), there may also be further attestations.",
+   "version_id": "Version identifier for this revision."
+  },
+  "doc": "An entry in a revision history, corresponding to a version from a versioned container. Consists of AUDIT_DETAILS instances with revision identifier of the revision to which the AUDIT_DETAILS instance belongs."
+ },
+ "ROLE": {
+  "ancestors": [
+   "PARTY"
+  ],
+  "attributes": {
+   "capabilities": "The capabilities of this role.",
+   "performer": "Reference to Version container of Actor playing the role.",
+   "time_validity": "Valid time interval for this role."
+  },
+  "doc": "Generic description of a role performed by an Actor. The role corresponds to a competency of the Party. Roles are used to define the responsibilities undertaken by a Party for a purpose. Roles should have credentials qualifying the performer to perform the role."
+ },
+ "ROUTINE": {
+  "ancestors": [],
+  "attributes": {},
+  "doc": "Type representing a function with a return type and 0 or more arguments represented as a TUPLE."
+ },
+ "SECTION": {
+  "ancestors": [
+   "CONTENT_ITEM"
+  ],
+  "attributes": {
+   "items": "Ordered list of content items under this section, which may include:"
+  },
+  "doc": "Represents a heading in a heading structure, or section tree. Created according to archetyped structures for typical headings such as SOAP, physical examination, but also pathology result heading structures. Should not be used instead of ENTRY hierarchical structures."
+ },
+ "SERVICE_USE": {
+  "ancestors": [
+   "RESOURCE_USE"
+  ],
+  "attributes": {
+   "duration": "",
+   "identifier": "",
+   "start_time": ""
+  },
+  "doc": ""
+ },
+ "SYNC_EXTRACT": {
+  "ancestors": [
+   "MESSAGE_CONTENT"
+  ],
+  "attributes": {
+   "items": "Content, in the form of a serialised Contributions.",
+   "specification": "Details of specification of this Extract."
+  },
+  "doc": ""
+ },
+ "SYNC_EXTRACT_REQUEST": {
+  "ancestors": [
+   "MESSAGE_CONTENT"
+  ],
+  "attributes": {
+   "specification": "Details of specification of synchronisation request."
+  },
+  "doc": "Type of request designed for synchronisation of Contributions between openEHR servers."
+ },
+ "SYNC_EXTRACT_SPEC": {
+  "ancestors": [],
+  "attributes": {
+   "all_contributions": "True if all Contributions in the record are included.",
+   "contribution_list": "List of Contributions to include / that are included in the Extract.",
+   "contributions_since": "Specify Contributions included in Extract by threshold date.",
+   "includes_versions": "True if the Versions from the Contribution are included; False if just the Contribution and its Audit are included."
+  },
+  "doc": "Details of specification of Extract, used in a request to specify an Extract, or in a response, to describe what is actually in the Extract."
+ },
+ "Statistical_evaluator": {
+  "ancestors": [],
+  "attributes": {},
+  "doc": "A basic statistical evaluator class providing common functions on collections of numbers."
+ },
+ "TEMPLATE_ID": {
+  "ancestors": [
+   "OBJECT_ID"
+  ],
+  "attributes": {},
+  "doc": "Identifier for templates. Lexical form to be determined."
+ },
+ "TERMINOLOGY_ACCESS": {
+  "ancestors": [],
+  "attributes": {},
+  "doc": "Defines an object providing proxy access to a terminology."
+ },
+ "TERMINOLOGY_ID": {
+  "ancestors": [
+   "OBJECT_ID"
+  ],
+  "attributes": {},
+  "doc": "Identifier for terminologies such as accessed via a terminology query service. In this class, the value attribute identifies the Terminology in the terminology service, e.g. SNOMED-CT . A terminology is assumed to be in a particular language, which must be explicitly specified."
+ },
+ "TERMINOLOGY_SERVICE": {
+  "ancestors": [
+   "OPENEHR_TERMINOLOGY_GROUP_IDENTIFIERS",
+   "OPENEHR_CODE_SET_IDENTIFIERS"
+  ],
+  "attributes": {},
+  "doc": "Defines an object providing proxy access to a terminology service."
+ },
+ "TERM_MAPPING": {
+  "ancestors": [],
+  "attributes": {
+   "match": "The relative match of the target term with respect to the mapped text item.",
+   "purpose": "Purpose of the mapping e.g. 'automated data mining', 'billing', 'interoperability'.",
+   "target": "The target term of the mapping."
+  },
+  "doc": "Represents a coded term mapped to a DV_TEXT, and the relative match of the target term with respect to the mapped item. Plain or coded text items may appear in the EHR for which one or mappings in alternative terminologies are required. Mappings are only used to enable computer processing, so they can only be instances of DV_CODED_TEXT."
+ },
+ "TRANSLATION_DETAILS": {
+  "ancestors": [],
+  "attributes": {
+   "accreditaton": "Accreditation of translator, usually a national translator's registration or association membership id.",
+   "author": "Translator name and other demographic details.",
+   "language": "Language of the translation.",
+   "other_details": "Any other meta-data."
+  },
+  "doc": "Class providing details of a natural language translation."
+ },
+ "TUPLE": {
+  "ancestors": [],
+  "attributes": {},
+  "doc": "Parent type of all TUPLE types."
+ },
+ "TUPLE1": {
+  "ancestors": [
+   "TUPLE"
+  ],
+  "attributes": {},
+  "doc": "A Tuple type used, among other things, for representing a single typed argument within a Routine signature."
+ },
+ "TUPLE2": {
+  "ancestors": [
+   "TUPLE"
+  ],
+  "attributes": {},
+  "doc": "A Tuple type used, among other things, for representing two typed arguments within a Routine signature."
+ },
+ "Time_Definitions": {
+  "ancestors": [],
+  "attributes": {},
+  "doc": "Definitions for date/time classes. Note that the timezone limits are set by where the international dateline is. Thus, time in New Zealand is quoted using +12:00, not -12:00."
+ },
+ "UID": {
+  "ancestors": [],
+  "attributes": {
+   "value": "The value of the id."
+  },
+  "doc": "Abstract parent of classes representing unique identifiers which identify information entities in a durable way. UIDs only ever identify one IE in time or space and are never re-used."
+ },
+ "UID_BASED_ID": {
+  "ancestors": [
+   "OBJECT_ID"
+  ],
+  "attributes": {},
+  "doc": "Abstract model of UID-based identifiers consisting of a root part and an optional extension; lexical form: root '::' extension."
+ },
+ "UUID": {
+  "ancestors": [
+   "UID"
+  ],
+  "attributes": {},
+  "doc": "Model of the DCE Universal Unique Identifier or UUID which takes the form of hexadecimal integers separated by hyphens, following the pattern 8-4-4-4-12 as defined by the Open Group, CDE 1.1 Remote Procedure Call specification, Appendix A. Also known as a GUID."
+ },
+ "VALIDITY_KIND": {
+  "ancestors": [
+   "String"
+  ],
+  "attributes": {},
+  "doc": "An enumeration of three values that may commonly occur in constraint models."
+ },
+ "VERSION": {
+  "ancestors": [],
+  "attributes": {
+   "commit_audit": "Audit trail corresponding to the committal of this version to the VERSIONED_OBJECT.",
+   "contribution": "Contribution in which this version was added.",
+   "signature": "OpenPGP digital signature or digest of content committed in this Version."
+  },
+  "doc": "Abstract model of one Version within a Version container, containing data, commit audit trail, and the identifier of its Contribution."
+ },
+ "VERSIONED_COMPOSITION": {
+  "ancestors": [
+   "VERSIONED_OBJECT"
+  ],
+  "attributes": {},
+  "doc": "Version-controlled composition abstraction, defined by inheriting VERSIONED_OBJECT<COMPOSITION>."
+ },
+ "VERSIONED_EHR_ACCESS": {
+  "ancestors": [
+   "VERSIONED_OBJECT"
+  ],
+  "attributes": {},
+  "doc": "Version container for EHR_ACCESS instance."
+ },
+ "VERSIONED_EHR_STATUS": {
+  "ancestors": [
+   "VERSIONED_OBJECT"
+  ],
+  "attributes": {},
+  "doc": "Version container for EHR_STATUS instance."
+ },
+ "VERSIONED_FOLDER": {
+  "ancestors": [
+   "VERSIONED_OBJECT"
+  ],
+  "attributes": {},
+  "doc": "A version-controlled hierarchy of FOLDERs giving the effect of a directory."
+ },
+ "VERSIONED_OBJECT": {
+  "ancestors": [],
+  "attributes": {
+   "owner_id": "Reference to object to which this version container belongs, e.g. the id of the containing EHR or other relevant owning entity.",
+   "time_created": "Time of initial creation of this versioned object.",
+   "uid": "Unique identifier of this version container in the form of a UID with no extension. This id will be the same in all instances of the same container in a distributed environment, meaning that it can be understood as the uid of the virtual version tree."
+  },
+  "doc": "Version control abstraction, defining semantics for versioning one complex object."
+ },
+ "VERSIONED_PARTY": {
+  "ancestors": [
+   "VERSIONED_OBJECT"
+  ],
+  "attributes": {},
+  "doc": "Static type formed by binding generic parameter of VERSIONED_OBJECT<T> to PARTY."
+ },
+ "VERSION_STATUS": {
+  "ancestors": [
+   "String"
+  ],
+  "attributes": {},
+  "doc": "Status of a versioned artefact, as one of a number of possible values: uncontrolled, prerelease, release, build."
+ },
+ "VERSION_TREE_ID": {
+  "ancestors": [],
+  "attributes": {
+   "value": "String form of this identifier."
+  },
+  "doc": "Version tree identifier for one version."
+ },
+ "VIEW_ENTRY": {
+  "ancestors": [
+   "VIEW_ITEM"
+  ],
+  "attributes": {},
+  "doc": ""
+ },
+ "VIEW_ITEM": {
+  "ancestors": [
+   "CONTENT_ITEM"
+  ],
+  "attributes": {
+   "meta_data": ""
+  },
+  "doc": ""
+ },
+ "VIEW_SECTION": {
+  "ancestors": [
+   "VIEW_ITEM"
+  ],
+  "attributes": {
+   "items": ""
+  },
+  "doc": ""
+ },
+ "VIEW_STATUS": {
+  "ancestors": [
+   "String"
+  ],
+  "attributes": {},
+  "doc": ""
+ },
+ "X_CONTRIBUTION": {
+  "ancestors": [],
+  "attributes": {
+   "audit": "Audit of Contribution in source system.",
+   "uid": "Uid of Contribution in source system.",
+   "versions": "Serialised Versions from Contribution in source system."
+  },
+  "doc": "Serialised form of Contribution for an Extract."
+ },
+ "X_VERSIONED_COMPOSITION": {
+  "ancestors": [
+   "X_VERSIONED_OBJECT"
+  ],
+  "attributes": {},
+  "doc": "Form of X_VERSIONED_OBJECT for COMPOSITION EHR object."
+ },
+ "X_VERSIONED_EHR_ACCESS": {
+  "ancestors": [
+   "X_VERSIONED_OBJECT"
+  ],
+  "attributes": {},
+  "doc": "Form of X_VERSIONED_OBJECT for EHR_ACCESS EHR object."
+ },
+ "X_VERSIONED_EHR_STATUS": {
+  "ancestors": [
+   "X_VERSIONED_OBJECT"
+  ],
+  "attributes": {},
+  "doc": "Form of X_VERSIONED_OBJECT for EHR_STATUS EHR object."
+ },
+ "X_VERSIONED_FOLDER": {
+  "ancestors": [
+   "X_VERSIONED_OBJECT"
+  ],
+  "attributes": {},
+  "doc": "Form of X_VERSIONED_OBJECT for FOLDER EHR object."
+ },
+ "X_VERSIONED_OBJECT": {
+  "ancestors": [],
+  "attributes": {
+   "extract_version_count": "The number of Versions in this extract for this Versioned object, i.e. the count of items in the versions attribute. May be 0 if only revision history is requested.",
+   "owner_id": "Owner_id from original VERSIONED_OBJECT, which identifies source EHR.",
+   "revision_history": "Optional revision history of the original VERSIONED_OBJECT. If included, it is the complete revision history.",
+   "time_created": "Creation time of original VERSIONED_OBJECT.",
+   "total_version_count": "Total number of versions in original VERSIONED_OBJECT at time of creation of this X_VERSIONED_OBJECT.",
+   "uid": "Uid of original VERSIONED_OBJECT.",
+   "versions": "0 or more Versions from the original VERSIONED_OBJECT, according to the Extract specification."
+  },
+  "doc": "Variety of Extract content that consists is a sharable data-oriented version of VERSIONED_OBJECT<T>."
+ },
+ "X_VERSIONED_PARTY": {
+  "ancestors": [
+   "X_VERSIONED_OBJECT"
+  ],
+  "attributes": {},
+  "doc": "Form of X_VERSIONED_OBJECT for PARTY demographic object."
+ }
+}
