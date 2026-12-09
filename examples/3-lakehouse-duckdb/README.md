@@ -15,11 +15,12 @@ This example uses DuckDB, with one schema for each layer in `lake.duckdb`. The S
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/), git and, for the export only, Docker.
 
 ```sh
-curl -sL https://github.com/medblocks/openehr-on-sql/archive/refs/heads/main.tar.gz \
-  | tar xz --strip-components=2 openehr-on-sql-main/examples/3-lakehouse-duckdb
-cd 3-lakehouse-duckdb
-alias ehrsql='uvx --from git+https://github.com/medblocks/openehr-on-sql ehrsql'
+uv tool install git+https://github.com/medblocks/openehr-on-sql
+git clone https://github.com/medblocks/openehr-on-sql
+cd openehr-on-sql/examples/3-lakehouse-duckdb
 ```
+
+If `ehrsql` is installed and the repository cloned already, from the [quickstart](../../README.md#install), only the `cd` is needed.
 
 ## 1. Build the lake
 
