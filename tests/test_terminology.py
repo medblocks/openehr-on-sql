@@ -162,7 +162,7 @@ def test_the_csv_loads_and_the_data_passes(tx, tmp_path, source):
     rule = next(q for q in table["quality"] if q["id"] == "value_set_member_loaded")
     assert "exactly the codes of its pinned expansion" in rule["description"]
     severe = [m for m in _members(data) if m["code"] == "24484000"]
-    assert severe and {m["version"] for m in severe} == {None}
+    assert len(severe) == 6 and {m["display"] for m in severe} == {"Severe"}  # once in each value set
 
 
 @pytest.mark.parametrize("source", SOURCES)
@@ -204,7 +204,7 @@ def test_a_file_of_another_shape_is_refused(tmp_path):
 def test_a_row_without_a_code_is_refused(tmp_path):
     data = load("kds_diagnose", tmp_path)
     bad = tmp_path / "bad.csv"
-    bad.write_text(",".join(COLUMNS) + "\nhttp://x," + SNOMED + ",,,\n")
+    bad.write_text(",".join(COLUMNS) + "\nhttp://x," + SNOMED + ",,\n")
     r = _load(bad, data)
     assert r.exit_code == 2
     assert "1 rows have no code" in r.output

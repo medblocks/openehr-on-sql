@@ -39,9 +39,9 @@ uv run ehrsql value-sets expand kds_diagnose.yaml other.yaml --tx https://tx.fhi
 The file has one row for each code of each value set:
 
 ```csv
-value_set,system,version,code,display
-http://hl7.org/fhir/ValueSet/condition-severity,http://snomed.info/sct,,255604002,Mild
-http://hl7.org/fhir/ValueSet/condition-severity,http://snomed.info/sct,,6736007,Moderate
+value_set,system,code,display
+http://hl7.org/fhir/ValueSet/condition-severity,http://snomed.info/sct,255604002,Mild
+http://hl7.org/fhir/ValueSet/condition-severity,http://snomed.info/sct,6736007,Moderate
 ```
 
 It also pins the codes of each value set in the contracts: their number and a hash (section 12.4 of the specification). Publish the contracts and the file together. The test stops when a contract has no pins, or when the table holds other codes than the pins say, so a producer cannot pass by adding codes of its own. Run it again after each compile, which removes the pins. `tests/contracts/kds_diagnose.pinned.yaml` shows a contract after `expand`; compare it with `kds_diagnose.yaml`, which is the same contract as compiled.
@@ -67,7 +67,7 @@ On Snowflake and Databricks it suggests clustering on `value_set`, and on BigQue
 The file can also be loaded with any other tool. For example, in DuckDB:
 
 ```sql
-CREATE TABLE value_set_member (value_set VARCHAR NOT NULL, system VARCHAR NOT NULL, version VARCHAR,
+CREATE TABLE value_set_member (value_set VARCHAR NOT NULL, system VARCHAR NOT NULL,
   code VARCHAR NOT NULL, display VARCHAR);
 COPY value_set_member FROM 'value_set_member.csv' (HEADER);
 ```

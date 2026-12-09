@@ -516,10 +516,6 @@ schema:
     logicalType: string
     description: The code system of the code (SQL on FHIR, Terminology in SQL).
     required: true
-  - name: version
-    logicalType: string
-    description: The version of the code system (SQL on FHIR, Terminology in SQL).
-    required: false
   - name: code
     logicalType: string
     description: The code (SQL on FHIR, Terminology in SQL).
@@ -530,10 +526,10 @@ schema:
     required: false
   quality:
   - id: value_set_member_key
-    description: A value set has each code of a code system version once.
+    description: A value set has each code of a code system once.
     type: sql
-    query: SELECT COUNT(*) FROM (SELECT value_set, system, version, code FROM {object} GROUP BY value_set, system, version,
-      code HAVING COUNT(*) > 1) AS x
+    query: SELECT COUNT(*) FROM (SELECT value_set, system, code FROM {object} GROUP BY value_set, system, code HAVING COUNT(*)
+      > 1) AS x
     mustBe: 0
   - id: value_set_member_loaded
     description: Every value set of this contract has exactly the codes of its pinned expansion, by number.

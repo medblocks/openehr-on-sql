@@ -940,11 +940,10 @@ A `referenceSetUri` that does not have this form gives no rule, and the compiler
 |---|---|---|---|
 | `value_set` | string | yes | the canonical URL of the value set, as the template gives it, with its version when it has one |
 | `system` | string | yes | the code system of the code |
-| `version` | string | no | the version of the code system |
 | `code` | string | yes | the code |
 | `display` | string | no | the display of the code |
 
-The rows of a value set are the entries of its expansion (`expansion.contains`), at any depth, except an entry marked `abstract`, which only groups other entries. A code that the expansion lists twice is one row. An inactive code is a code of the value set, as in SQL on FHIR. The relation of SQL on FHIR also has the column `inactive`. The table leaves it out, because no rule reads it: an inactive code is a member like any other. `version` stays, because one value set can hold the same code in two versions of its code system, and `display` stays, because it is what a person reads to find a code.
+The rows of a value set are the entries of its expansion (`expansion.contains`), at any depth, except an entry marked `abstract`, which only groups other entries. A code that the expansion lists twice is one row. An inactive code is a code of the value set, as in SQL on FHIR. A code that the expansion lists under two versions of its code system is one row too. The relation of SQL on FHIR also has the columns `version` and `inactive`. The table leaves them out, because no rule reads them. A code in openEHR has no version of its code system, and which version of a value set the rows hold is decided by its canonical URL. An inactive code is a member like any other. `display` stays, because it is what a person reads to find a code.
 
 There is one table for all value sets, not one table for each. In SQL on FHIR a value set is an input that one query names and binds. A place that holds data loads the codes once, for every contract that uses them. One table needs no name for each value set, so two value sets cannot collide by name: they are two URLs. It is one load and one set of rules, and a new value set needs no new table. This follows the second test of section 3.3: the table is an ordinary table that any tool can load and join. A SQL on FHIR runner can still use each value set as its relation, by selecting the rows of one `value_set`. A lookup in the table is as fast as in a table of its own when it is indexed, sorted or clustered on `value_set`.
 
@@ -965,9 +964,9 @@ The table is the same in every contract that has it, and one table serves every 
   mustBe: 0
 ```
 
-The rule does not read the column `version`, because a code in openEHR has no version of its code system. Which version of a value set the rows hold is decided by its canonical URL. The table `value_set_member` has two rules of its own:
+The table `value_set_member` has two rules of its own:
 
-- `value_set_member_key`: a value set has each code of a code system version once.
+- `value_set_member_key`: a value set has each code of a code system once.
 - `value_set_member_loaded`: every value set of the contract has rows. Once the codes are pinned (below), every value set has exactly the number of distinct (`system`, `code`) pairs that its pin gives.
 
 **Pinned codes.** The table `value_set_member` is in the place that holds the data, and the producer can write to it. A producer that adds a code of its own to a value set, loads another version of it, or keeps only part of it, would then pass every rule against codes the contract never allowed. A contract that names a value set but accepts whatever codes the table holds says nothing about the codes. So the contract pins the codes of each value set it binds, when they are expanded (section 8.4). The pins are a custom property of the table `value_set_member`, named `valueSetExpansions`, with one entry for each value set:
@@ -982,7 +981,7 @@ The rule does not read the column `version`, because a code in openEHR has no ve
       sha256: 5b0c…
 ```
 
-`codes` is the number of distinct (`system`, `code`) pairs of the expansion. `sha256` is the SHA-256, in lowercase hexadecimal, of those pairs, each written as one line `system`, tab, `code`, line feed, in UTF-8, sorted by Unicode code point. A system URI and a code hold no tab or line feed, so the lines cannot be read two ways. The display, the version and the inactive flag are left out, because the rules of this section do not read them. A new display text of a code does not change the pin.
+`codes` is the number of distinct (`system`, `code`) pairs of the expansion. `sha256` is the SHA-256, in lowercase hexadecimal, of those pairs, each written as one line `system`, tab, `code`, line feed, in UTF-8, sorted by Unicode code point. A system URI and a code hold no tab or line feed, so the lines cannot be read two ways. The display is left out, because the rules of this section do not read it. A new display text of a code does not change the pin.
 
 The two are checked in different ways:
 

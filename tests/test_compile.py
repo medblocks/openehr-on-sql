@@ -158,7 +158,7 @@ def test_codes_of_a_fhir_value_set_are_checked_against_it():
     members = c.tables[-1]
     assert members.name == "value_set_member"
     assert [col.name for col in members.columns] == [
-        "value_set", "system", "version", "code", "display"]
+        "value_set", "system", "code", "display"]
     assert [r.id for r in members.rules] == ["value_set_member_key", "value_set_member_loaded"]
     doc = yaml.safe_load(dump(c))
     prop = next(p for s in doc["schema"] if s["name"] == "diagnose" for p in s["properties"]

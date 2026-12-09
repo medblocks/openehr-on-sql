@@ -78,14 +78,13 @@ def value_set_table(urls: list[str]) -> Table:
         Column("value_set", "string", "The canonical URL of the value set, as the template gives it, with its "
                "version when it has one (openEHR on SQL, section 12.4).", required=True),
         Column("system", "string", f"The code system of the code {sof}.", required=True),
-        Column("version", "string", f"The version of the code system {sof}."),
         Column("code", "string", f"The code {sof}.", required=True),
         Column("display", "string", f"The display of the code {sof}."),
     ]
     t.rules = [
-        Rule(f"{VALUE_SET_TABLE}_key", "A value set has each code of a code system version once.",
-             "SELECT COUNT(*) FROM (SELECT value_set, system, version, code FROM {object} "
-             "GROUP BY value_set, system, version, code HAVING COUNT(*) > 1) AS x"),
+        Rule(f"{VALUE_SET_TABLE}_key", "A value set has each code of a code system once.",
+             "SELECT COUNT(*) FROM (SELECT value_set, system, code FROM {object} "
+             "GROUP BY value_set, system, code HAVING COUNT(*) > 1) AS x"),
     ]
     t.rules.append(loaded_rule(urls))
     return t

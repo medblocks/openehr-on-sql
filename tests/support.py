@@ -178,7 +178,7 @@ def sample_rows(contract: Contract, compositions: int = 2) -> dict[str, list[dic
                 below(child, row["id"])
 
     if contract.value_sets:
-        rows["value_set_member"] = [dict(MEMBER, value_set=url, version=None)
+        rows["value_set_member"] = [dict(MEMBER, value_set=url)
                                     for url in contract.value_sets]
     comp_table = contract.table("composition")
     for k in range(compositions):

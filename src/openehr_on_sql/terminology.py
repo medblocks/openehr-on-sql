@@ -19,7 +19,7 @@ import yaml
 
 from .compile import VALUE_SET_TABLE, loaded_rule
 
-COLUMNS = ["value_set", "system", "version", "code", "display"]
+COLUMNS = ["value_set", "system", "code", "display"]
 PAGE = 1000
 
 
@@ -51,7 +51,6 @@ def read_value_sets(paths: Iterable[str | Path]) -> list[str]:
 class Member:
     value_set: str
     system: str
-    version: str | None
     code: str
     display: str | None
 
@@ -106,8 +105,8 @@ class TerminologyServer:
         for e in _members(entries):
             if not e.get("system") or not e.get("code"):
                 raise TerminologyError(f"{url}: an entry of the expansion has no system or no code")
-            key = (e["system"], e.get("version"), e["code"])
-            members.setdefault(key, Member(url, e["system"], e.get("version"), e["code"], e.get("display")))
+            # A code listed under two versions of its code system is one member: openEHR codes have no version.
+            members.setdefault((e["system"], e["code"]), Member(url, e["system"], e["code"], e.get("display")))
         return list(members.values())
 
 
@@ -138,7 +137,7 @@ def write_csv(members: list[Member], path: str | Path) -> None:
         w = csv.writer(f)
         w.writerow(COLUMNS)
         for m in members:
-            w.writerow([m.value_set, m.system, m.version or "", m.code, m.display or ""])
+            w.writerow([m.value_set, m.system, m.code, m.display or ""])
 
 
 # Pinning (section 12.4) ---------------------------------------------------------------------
@@ -149,7 +148,7 @@ PIN = "valueSetExpansions"
 def fingerprint(pairs: Iterable[tuple[str, str]]) -> tuple[int, str]:
     """The number of distinct (system, code) pairs, and the SHA-256 of them, one `system TAB code LF` line each,
     in UTF-8, sorted by Unicode code point. A code and a system URI hold no tab or line feed, so the lines are
-    unambiguous; display and version are left out, because membership does not depend on them."""
+    unambiguous; display is left out, because membership does not depend on it."""
     unique = sorted(set(pairs))
     h = hashlib.sha256()
     for system, code in unique:
