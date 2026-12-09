@@ -127,7 +127,9 @@ failed  blood_pressure.position: Check that field position has invalid_count = 0
 failed: 87 of 88 checks passed
 ```
 
-Any tool that runs the rules of an ODCS contract can run the same test. Set the position back to `Sitting` before going on.
+Set the position back to `Sitting` before going on.
+
+Any tool that runs the rules of an ODCS contract can run the same test. The [Data Contract CLI](https://cli.datacontract.com/testing), which `ehrsql` tests with, runs them in these SQL engines: [Amazon Athena](https://cli.datacontract.com/testing/athena), [Amazon Redshift](https://cli.datacontract.com/testing/redshift), [Apache Hive](https://cli.datacontract.com/testing/hive), [Apache Impala](https://cli.datacontract.com/testing/impala), [ClickHouse](https://cli.datacontract.com/testing/clickhouse), [Databricks](https://cli.datacontract.com/testing/databricks), [Dremio](https://cli.datacontract.com/testing/dremio), [DuckDB](https://cli.datacontract.com/testing/duckdb), [Exasol](https://cli.datacontract.com/testing/exasol), [Google BigQuery](https://cli.datacontract.com/testing/bigquery), [Microsoft SQL Server](https://cli.datacontract.com/testing/sqlserver), [MySQL](https://cli.datacontract.com/testing/mysql), [Oracle](https://cli.datacontract.com/testing/oracle), [PostgreSQL](https://cli.datacontract.com/testing/postgres), [SAP HANA](https://cli.datacontract.com/testing/hana), [Snowflake](https://cli.datacontract.com/testing/snowflake) and [Trino](https://cli.datacontract.com/testing/trino). `ehrsql` comes with the drivers for DuckDB and PostgreSQL, the two it is tested on; [the command line](CLI.md#where-the-data-is) says how to add another.
 
 ## 5. Export
 
