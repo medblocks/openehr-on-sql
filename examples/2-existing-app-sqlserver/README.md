@@ -9,9 +9,10 @@ So the application stays as it is. A few views at its edge present its data in t
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/), git, Docker, and [Microsoft ODBC Driver 18 for SQL Server](https://learn.microsoft.com/sql/connect/odbc/microsoft-odbc-driver-for-sql-server), through which the test reads SQL Server.
 
 ```sh
-uv tool install --force git+https://github.com/medblocks/openehr-on-sql --with 'datacontract-cli[sqlserver]'
 git clone https://github.com/medblocks/openehr-on-sql
-cd openehr-on-sql/examples/2-existing-app-sqlserver
+cd openehr-on-sql
+uv tool install --force . --with 'datacontract-cli[sqlserver]'
+cd examples/2-existing-app-sqlserver
 ```
 
 `--with 'datacontract-cli[sqlserver]'` adds the SQL Server driver of the Data Contract CLI, which `ehrsql` reads the data through. `--force` reinstalls `ehrsql` with it if you installed it already. If you cloned the repository already, skip the `git clone`.

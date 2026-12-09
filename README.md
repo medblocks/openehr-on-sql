@@ -10,9 +10,10 @@ The rest of this page follows one template from start to finish: the openEHR **B
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and git.
 
 ```sh
-uv tool install git+https://github.com/medblocks/openehr-on-sql   # puts ehrsql on your PATH
 git clone https://github.com/medblocks/openehr-on-sql
-cd openehr-on-sql/examples/quickstart
+cd openehr-on-sql
+uv tool install .   # puts ehrsql on your PATH
+cd examples/quickstart
 ```
 
 ## 1. The template

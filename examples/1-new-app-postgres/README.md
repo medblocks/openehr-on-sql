@@ -9,12 +9,13 @@ So the app stores its data in the tables of the openEHR **Growth chart** templat
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/), git and Docker.
 
 ```sh
-uv tool install git+https://github.com/medblocks/openehr-on-sql
 git clone https://github.com/medblocks/openehr-on-sql
-cd openehr-on-sql/examples/1-new-app-postgres
+cd openehr-on-sql
+uv tool install .
+cd examples/1-new-app-postgres
 ```
 
-If `ehrsql` is installed and the repository cloned already, from the [quickstart](../../README.md#install), only the `cd` is needed.
+If you followed the [quickstart](../../README.md#install), `ehrsql` is installed and the repository cloned already: only go to this folder.
 
 ## 1. Start PostgreSQL and a CDR
 
