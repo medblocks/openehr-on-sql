@@ -488,3 +488,12 @@ def test_a_state_is_its_coded_text(terminal):
     assert state["_type"] == "DV_STATE" and state["is_terminal"] is bool(terminal)
     assert state["value"]["defining_code"]["code_string"] == "at1001"
     assert _value(g, {"position": None}) is None
+
+
+def test_a_paragraph_is_left_out_as_deprecated():
+    """Section 12.1: DV_PARAGRAPH is deprecated in the Reference Model, so the element has no columns for it."""
+    def paragraph(doc):
+        node = next(n for n in doc.iter(f"{{{NS}}}rm_type_name") if n.text == "DV_TEXT")
+        node.text = "DV_PARAGRAPH"
+    c = _compile(_edit("admin_test", paragraph))
+    assert any("DV_PARAGRAPH is deprecated" in w for w in c.warnings)

@@ -775,7 +775,10 @@ class Compiler:
         supported = [v for v in types if _spec(v.rm_type.split("<")[0], v) or v.rm_type.startswith("DV_INTERVAL")
                      or v.rm_type == "DV_STATE"]
         for v in types:
-            if v not in supported:
+            if v not in supported and v.rm_type == "DV_PARAGRAPH":
+                self.warnings.append(f"{path}: DV_PARAGRAPH is deprecated in the Reference Model; use DV_TEXT formatted "
+                                     "as Markdown. The element has no columns for it.")
+            elif v not in supported:
                 self.warnings.append(f"{path}: {v.rm_type} is not supported; the element has no columns for it.")
         choice = len(supported) > 1
         for v in supported:

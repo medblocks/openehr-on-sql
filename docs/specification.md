@@ -887,7 +887,7 @@ The data types are defined in the [Data Types Information Model](https://specifi
 | DV_STATE | as DV_CODED_TEXT: `<x>`, `<x>_code`, `<x>_terminology`; or `<x>` alone for local codes | string | as DV_CODED_TEXT (section 12.5) |
 | DV_INTERVAL&lt;T&gt; | the columns of T, as `<x>_lower_…` and `<x>_upper_…` | as T | section 10.4 |
 | DV_GENERAL_TIME_SPECIFICATION, DV_PERIODIC_TIME_SPECIFICATION | `<x>`, `<x>_formalism` | string | set together |
-| DV_PARAGRAPH | | | not supported |
+| DV_PARAGRAPH | | | left out: deprecated in the Reference Model, which says to use DV_TEXT formatted as Markdown |
 
 "Set together" means that the columns of the group are all null or all set. These are the attributes that the Reference Model makes mandatory in the type. A required element makes them all required.
 
@@ -1615,7 +1615,7 @@ Inherits from `DATA_VALUE`.
 
 | attribute | from | occurrences | type | treatment | columns | reason |
 |---|---|---|---|---|---|---|
-| `items` |  | 1..* | `List<DV_TEXT>` | left out |  | Not supported. A template that needs a paragraph can use DV_TEXT. |
+| `items` |  | 1..* | `List<DV_TEXT>` | left out |  | Deprecated in the Reference Model, which says to use a DV_TEXT formatted as Markdown instead. |
 
 #### DV_ORDERED (abstract)
 
