@@ -33,6 +33,7 @@ class Group:
     codes: dict[str, str] | None = None  # local codes held by their text (section 12.1): text -> code
     value_set: str | None = None  # the canonical URL of a FHIR value set that the codes come from (section 12.4)
     state: CObject | None = None  # DV_STATE: the template's constraint, for is_terminal (section 12.5)
+    bounds: dict[str, CObject] = field(default_factory=dict)  # DV_INTERVAL: the constraint on each bound (section 10.4)
 
 
 @dataclass

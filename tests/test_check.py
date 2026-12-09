@@ -46,6 +46,20 @@ BREAKS = [
     # A structured name, when present, has its family name (section 9.2).
     ("ereferral", "referral_request_referred_to_personal_name_personal_name",
      {"name_type": None, "structured_name_given_name": "Ann"}, None),
+    # An interval's lower bound is not greater than its upper bound, and two quantities have the same units (section 10.4).
+    ("international_patient_summary", "medication_statement_dosage",
+     {"dose_amount_quantity": None, "dose_amount_interval_lower_magnitude": 10.0, "dose_amount_interval_lower_units": "mg",
+      "dose_amount_interval_upper_magnitude": 5.0, "dose_amount_interval_upper_units": "mg"}, None),
+    ("international_patient_summary", "medication_statement_dosage",
+     {"dose_amount_quantity": None, "dose_amount_interval_lower_magnitude": 5.0, "dose_amount_interval_lower_units": "mg",
+      "dose_amount_interval_upper_magnitude": 10.0, "dose_amount_interval_upper_units": "g"}, None),
+    # A bound is set whole: a magnitude has its units (section 10.4).
+    ("international_patient_summary", "medication_statement_dosage",
+     {"dose_amount_quantity": None, "dose_amount_interval_upper_magnitude": 10.0}, None),
+    # An interval with only its upper bound is a value of the element, so the quantity cannot be set too (section 12.3).
+    ("international_patient_summary", "medication_statement_dosage",
+     {"dose_amount_interval_lower_magnitude": None, "dose_amount_interval_lower_units": None,
+      "dose_amount_interval_upper_magnitude": 10.0, "dose_amount_interval_upper_units": "mg"}, None),
 ]
 
 

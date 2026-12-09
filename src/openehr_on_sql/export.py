@@ -172,7 +172,8 @@ def _value(g: Group, row: dict, prefix: str = "") -> dict | None:
             upper = _value(g, row, "upper_")
             if lower is None and upper is None:
                 return None
-            out = {"_type": f"DV_INTERVAL<{g.inner}>"}
+            # The generic parameter is not part of the type name in canonical JSON; FerroEHR refuses it.
+            out = {"_type": "DV_INTERVAL"}
             if lower is not None:
                 out["lower"] = lower
             if upper is not None:

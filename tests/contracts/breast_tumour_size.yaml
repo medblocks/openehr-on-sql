@@ -162,6 +162,18 @@ schema:
       timezone: true
     description: 'Collection date/time: The date and time that collection has been ordered to take place or has taken place.'
     required: false
+  - name: collection_date_time_interval_lower
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Collection date/time: The date and time that collection has been ordered to take place or has taken place.'
+    required: false
+  - name: collection_date_time_interval_upper
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Collection date/time, the upper bound
+    required: false
   quality:
   - id: laboratory_specimen_identifier_id_id
     description: 'Laboratory specimen identifier: the id is set when any other part is.'
@@ -169,11 +181,17 @@ schema:
     query: SELECT COUNT(*) FROM {object} WHERE laboratory_specimen_identifier_id IS NULL AND (laboratory_specimen_identifier_issuer
       IS NOT NULL OR laboratory_specimen_identifier_assigner IS NOT NULL OR laboratory_specimen_identifier_type IS NOT NULL)
     mustBe: 0
+  - id: collection_date_time_interval_order
+    description: 'Collection date/time: the lower bound is not greater than the upper bound.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE collection_date_time_interval_lower > collection_date_time_interval_upper
+    mustBe: 0
   - id: collection_date_time_one_type
     description: 'Collection date/time: at most one of its types has a value.'
     type: sql
-    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN collection_date_time_date_time IS NOT NULL THEN 1 ELSE 0 END) >
-      1
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN collection_date_time_date_time IS NOT NULL THEN 1 ELSE 0 END + CASE
+      WHEN (collection_date_time_interval_lower IS NOT NULL OR collection_date_time_interval_upper IS NOT NULL) THEN 1 ELSE
+      0 END) > 1
     mustBe: 0
 - name: laboratory_test_result_macroscopic_examination
   logicalType: object

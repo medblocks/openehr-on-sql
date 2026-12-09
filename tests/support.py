@@ -10,7 +10,9 @@ import duckdb
 
 from openehr_on_sql.compile import compile_template
 from openehr_on_sql.model import Binding, Contract, Group, Table
-from openehr_on_sql.opt import read_template
+from dataclasses import replace
+
+from openehr_on_sql.opt import CObject, Interval, read_template
 
 TEMPLATES = Path(__file__).parent / "templates"
 NAMES = ["blood_pressure", "growth_chart", "news2", "kds_diagnose", "medication_order",
@@ -88,6 +90,20 @@ def group_values(t: Table, element, g: Group) -> dict:
     c, v = g.columns, g.constraint
     col = t.column
     kind = g.rm_type
+    if kind == "DV_INTERVAL":
+        # Both bounds the same value of the bound type: an interval of one point, which every rule allows.
+        out = {}
+        for b in ("lower", "upper"):
+            bound = g.bounds.get(b) or CObject("C_COMPLEX_OBJECT", g.inner, "", Interval(1, 1), parent=v, root=v.root)
+            cols = {role[len(b) + 1:]: name for role, name in c.items() if role.startswith(f"{b}_")}
+            out.update(group_values(t, element, replace(g, rm_type=g.inner, columns=cols, constraint=bound, inner=None)))
+        if g.inner == "DV_DURATION":
+            # Durations are not ordered by a rule (section 10.4): one value that both bounds allow, so lower <= upper.
+            names = [c["lower_value"], c["upper_value"]]
+            patterns = [col(n).options.get("pattern") for n in names]
+            d = next(d for d in ("PT1H", "P1D", "PT1S") if all(not p or re.match(p, d) for p in patterns))
+            out.update(dict.fromkeys(names, d))
+        return out
     if kind in ("DV_CODED_TEXT",):
         if g.codes is not None:
             return {c["value"]: next(iter(g.codes))}
@@ -158,9 +174,10 @@ def _bindings(t: Table) -> list[Binding]:
     return out
 
 
-def fill(t: Table, row: dict) -> dict:
+def fill(t: Table, row: dict, k: int = 0) -> dict:
+    """A row of the table. Composition k uses the k-th type of an element that allows more than one."""
     for b in _bindings(t):
-        row.update(group_values(t, b.element, b.groups[0]))
+        row.update(group_values(t, b.element, b.groups[k % len(b.groups)]))
     for column in t.name_columns.values():
         # The last name the template allows, so that the export cannot pass by using the first (section 9.7).
         row[column] = t.column(column).valid_values[-1]
@@ -184,7 +201,7 @@ def sample_rows(contract: Contract, compositions: int = 2) -> dict[str, list[dic
         counter[0] += 1
         return f"{prefix}-{counter[0]}"
 
-    def below(t: Table, parent_id: str, skip: set[str] = frozenset()) -> None:
+    def below(t: Table, parent_id: str, skip: set[str] = frozenset(), k: int = 0) -> None:
         for child in contract.children_of(t):
             if child.name in skip:
                 continue
@@ -193,8 +210,8 @@ def sample_rows(contract: Contract, compositions: int = 2) -> dict[str, list[dic
                 row = {"id": new_id(child.name), child.parent_column: parent_id}
                 if child.position_column:
                     row[child.position_column] = i
-                rows[child.name].append(fill(child, row))
-                below(child, row["id"], row.pop("__no_rows", set()))
+                rows[child.name].append(fill(child, row, k))
+                below(child, row["id"], row.pop("__no_rows", set()), k)
 
     if contract.value_sets:
         rows["value_set_member"] = [dict(MEMBER, value_set=url)
@@ -204,12 +221,12 @@ def sample_rows(contract: Contract, compositions: int = 2) -> dict[str, list[dic
         cid = new_id("composition")
         row = {"id": cid, "ehr_id": ehr_id, "start_time": dt.datetime(2026, 3, 1 + k, 9, 0, tzinfo=TZ),
                "end_time": None, "composer_name": "Dr. Example"}
-        rows["composition"].append(fill(comp_table, row))
+        rows["composition"].append(fill(comp_table, row, k))
         for entry in contract.children_of(comp_table):
             if entry.rm_type == "CLUSTER":
-                r = fill(entry, {"id": new_id(entry.name), "composition_id": cid})
+                r = fill(entry, {"id": new_id(entry.name), "composition_id": cid}, k)
                 rows[entry.name].append(r)
-                below(entry, r["id"], r.pop("__no_rows", set()))
+                below(entry, r["id"], r.pop("__no_rows", set()), k)
                 continue
             events = [e for e in entry.events] or [None]
             for i, ev in enumerate(events):
@@ -228,6 +245,6 @@ def sample_rows(contract: Contract, compositions: int = 2) -> dict[str, list[dic
                     from openehr_on_sql.compile import fixed_width
                     if not fixed_width(target):
                         r[entry.width_column] = "PT1H"
-                rows[entry.name].append(fill(entry, r))
-                below(entry, r["id"], r.pop("__no_rows", set()))
+                rows[entry.name].append(fill(entry, r, k))
+                below(entry, r["id"], r.pop("__no_rows", set()), k)
     return rows

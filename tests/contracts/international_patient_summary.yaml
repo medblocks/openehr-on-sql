@@ -368,6 +368,14 @@ schema:
     description: Dose amount, the lower bound. Quantity units, expressed as a code or syntax string from either UCUM (the
       default) or the units system specified in units_system, when set.
     required: false
+    quality:
+    - id: dose_amount_interval_lower_units_valid_values
+      description: dose_amount_interval_lower_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - '1'
+      mustBe: 0
   - name: dose_amount_interval_upper_magnitude
     logicalType: number
     description: Dose amount, the upper bound
@@ -377,6 +385,14 @@ schema:
     description: Dose amount, the upper bound. Quantity units, expressed as a code or syntax string from either UCUM (the
       default) or the units system specified in units_system, when set.
     required: false
+    quality:
+    - id: dose_amount_interval_upper_units_valid_values
+      description: dose_amount_interval_upper_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - '1'
+      mustBe: 0
   - name: dose_unit
     logicalType: string
     description: 'Dose unit: The unit which is associated with the Dose amount.'
@@ -406,11 +422,45 @@ schema:
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE (dose_amount_quantity < 0)
     mustBe: 0
+  - id: dose_amount_interval_lower_magnitude_range
+    description: 'Dose amount: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (dose_amount_interval_lower_units = '1' AND (dose_amount_interval_lower_magnitude
+      < 0))
+    mustBe: 0
+  - id: dose_amount_interval_lower_set_together
+    description: 'Dose amount: the columns of its lower bound are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((dose_amount_interval_lower_magnitude IS NULL AND dose_amount_interval_lower_units
+      IS NULL) OR (dose_amount_interval_lower_magnitude IS NOT NULL AND dose_amount_interval_lower_units IS NOT NULL))
+    mustBe: 0
+  - id: dose_amount_interval_upper_magnitude_range
+    description: 'Dose amount: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (dose_amount_interval_upper_units = '1' AND (dose_amount_interval_upper_magnitude
+      < 0))
+    mustBe: 0
+  - id: dose_amount_interval_upper_set_together
+    description: 'Dose amount: the columns of its upper bound are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((dose_amount_interval_upper_magnitude IS NULL AND dose_amount_interval_upper_units
+      IS NULL) OR (dose_amount_interval_upper_magnitude IS NOT NULL AND dose_amount_interval_upper_units IS NOT NULL))
+    mustBe: 0
+  - id: dose_amount_interval_order
+    description: 'Dose amount: the lower bound is not greater than the upper bound.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE dose_amount_interval_lower_magnitude > dose_amount_interval_upper_magnitude
+    mustBe: 0
+  - id: dose_amount_interval_same_units
+    description: 'Dose amount: both bounds have the same units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE dose_amount_interval_lower_units <> dose_amount_interval_upper_units
+    mustBe: 0
   - id: dose_amount_one_type
     description: 'Dose amount: at most one of its types has a value.'
     type: sql
-    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN dose_amount_quantity IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN dose_amount_interval_lower_magnitude
-      IS NOT NULL THEN 1 ELSE 0 END) > 1
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN dose_amount_quantity IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN (dose_amount_interval_lower_magnitude
+      IS NOT NULL OR dose_amount_interval_upper_magnitude IS NOT NULL) THEN 1 ELSE 0 END) > 1
     mustBe: 0
   - id: dose_formula_quantity_magnitude_set_together
     description: 'Dose formula: its columns are all set, or all null.'
@@ -473,6 +523,17 @@ schema:
     description: Frequency, the lower bound. Quantity units, expressed as a code or syntax string from either UCUM (the default)
       or the units system specified in units_system, when set.
     required: false
+    quality:
+    - id: frequency_interval_lower_units_valid_values
+      description: frequency_interval_lower_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 1/d
+        - 1/min
+        - 1/s
+        - 1/h
+      mustBe: 0
   - name: frequency_interval_upper_magnitude
     logicalType: number
     description: Frequency, the upper bound
@@ -482,6 +543,17 @@ schema:
     description: Frequency, the upper bound. Quantity units, expressed as a code or syntax string from either UCUM (the default)
       or the units system specified in units_system, when set.
     required: false
+    quality:
+    - id: frequency_interval_upper_units_valid_values
+      description: frequency_interval_upper_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 1/d
+        - 1/min
+        - 1/s
+        - 1/h
+      mustBe: 0
   - name: interval
     logicalType: string
     logicalTypeOptions:
@@ -521,11 +593,50 @@ schema:
       (frequency_quantity_units = '1/min' AND (frequency_quantity_magnitude < 1)) OR (frequency_quantity_units = '1/s' AND
       (frequency_quantity_magnitude < 1)) OR (frequency_quantity_units = '1/h' AND (frequency_quantity_magnitude < 1))
     mustBe: 0
+  - id: frequency_interval_lower_magnitude_range
+    description: 'Frequency: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (frequency_interval_lower_units = '1/d' AND (frequency_interval_lower_magnitude
+      < 1)) OR (frequency_interval_lower_units = '1/min' AND (frequency_interval_lower_magnitude < 1)) OR (frequency_interval_lower_units
+      = '1/s' AND (frequency_interval_lower_magnitude < 1)) OR (frequency_interval_lower_units = '1/h' AND (frequency_interval_lower_magnitude
+      < 1))
+    mustBe: 0
+  - id: frequency_interval_lower_set_together
+    description: 'Frequency: the columns of its lower bound are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((frequency_interval_lower_magnitude IS NULL AND frequency_interval_lower_units
+      IS NULL) OR (frequency_interval_lower_magnitude IS NOT NULL AND frequency_interval_lower_units IS NOT NULL))
+    mustBe: 0
+  - id: frequency_interval_upper_magnitude_range
+    description: 'Frequency: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (frequency_interval_upper_units = '1/d' AND (frequency_interval_upper_magnitude
+      < 1)) OR (frequency_interval_upper_units = '1/min' AND (frequency_interval_upper_magnitude < 1)) OR (frequency_interval_upper_units
+      = '1/s' AND (frequency_interval_upper_magnitude < 1)) OR (frequency_interval_upper_units = '1/h' AND (frequency_interval_upper_magnitude
+      < 1))
+    mustBe: 0
+  - id: frequency_interval_upper_set_together
+    description: 'Frequency: the columns of its upper bound are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((frequency_interval_upper_magnitude IS NULL AND frequency_interval_upper_units
+      IS NULL) OR (frequency_interval_upper_magnitude IS NOT NULL AND frequency_interval_upper_units IS NOT NULL))
+    mustBe: 0
+  - id: frequency_interval_order
+    description: 'Frequency: the lower bound is not greater than the upper bound.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE frequency_interval_lower_magnitude > frequency_interval_upper_magnitude
+    mustBe: 0
+  - id: frequency_interval_same_units
+    description: 'Frequency: both bounds have the same units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE frequency_interval_lower_units <> frequency_interval_upper_units
+    mustBe: 0
   - id: frequency_one_type
     description: 'Frequency: at most one of its types has a value.'
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN frequency_quantity_magnitude IS NOT NULL THEN 1 ELSE 0 END + CASE
-      WHEN frequency_interval_lower_magnitude IS NOT NULL THEN 1 ELSE 0 END) > 1
+      WHEN (frequency_interval_lower_magnitude IS NOT NULL OR frequency_interval_upper_magnitude IS NOT NULL) THEN 1 ELSE
+      0 END) > 1
     mustBe: 0
 - name: medication_statement_dosage_timing_daily_specific_time
   logicalType: object
@@ -564,11 +675,16 @@ schema:
     description: Specific time, the upper bound
     required: false
   quality:
+  - id: specific_time_interval_order
+    description: 'Specific time: the lower bound is not greater than the upper bound.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE specific_time_interval_lower > specific_time_interval_upper
+    mustBe: 0
   - id: specific_time_one_type
     description: 'Specific time: exactly one of its types has a value.'
     type: sql
-    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN specific_time_time IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN specific_time_interval_lower
-      IS NOT NULL THEN 1 ELSE 0 END) <> 1
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN specific_time_time IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN (specific_time_interval_lower
+      IS NOT NULL OR specific_time_interval_upper IS NOT NULL) THEN 1 ELSE 0 END) <> 1
     mustBe: 0
 - name: medication_statement_dosage_timing_daily_specific_event
   logicalType: object
@@ -699,6 +815,16 @@ schema:
     description: Frequency, the lower bound. Quantity units, expressed as a code or syntax string from either UCUM (the default)
       or the units system specified in units_system, when set.
     required: false
+    quality:
+    - id: frequency_interval_lower_units_valid_values
+      description: frequency_interval_lower_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 1/wk
+        - 1/mo
+        - 1/a
+      mustBe: 0
   - name: frequency_interval_upper_magnitude
     logicalType: number
     description: Frequency, the upper bound
@@ -708,6 +834,16 @@ schema:
     description: Frequency, the upper bound. Quantity units, expressed as a code or syntax string from either UCUM (the default)
       or the units system specified in units_system, when set.
     required: false
+    quality:
+    - id: frequency_interval_upper_units_valid_values
+      description: frequency_interval_upper_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 1/wk
+        - 1/mo
+        - 1/a
+      mustBe: 0
   - name: timing_description
     logicalType: string
     description: 'Timing description: Text description of the timing.'
@@ -747,11 +883,50 @@ schema:
       > 31)) OR (frequency_quantity_units = '1/a' AND (frequency_quantity_magnitude < 1 OR frequency_quantity_magnitude >
       366))
     mustBe: 0
+  - id: frequency_interval_lower_magnitude_range
+    description: 'Frequency: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (frequency_interval_lower_units = '1/wk' AND (frequency_interval_lower_magnitude
+      < 1 OR frequency_interval_lower_magnitude > 7)) OR (frequency_interval_lower_units = '1/mo' AND (frequency_interval_lower_magnitude
+      < 1 OR frequency_interval_lower_magnitude > 31)) OR (frequency_interval_lower_units = '1/a' AND (frequency_interval_lower_magnitude
+      < 1 OR frequency_interval_lower_magnitude > 366))
+    mustBe: 0
+  - id: frequency_interval_lower_set_together
+    description: 'Frequency: the columns of its lower bound are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((frequency_interval_lower_magnitude IS NULL AND frequency_interval_lower_units
+      IS NULL) OR (frequency_interval_lower_magnitude IS NOT NULL AND frequency_interval_lower_units IS NOT NULL))
+    mustBe: 0
+  - id: frequency_interval_upper_magnitude_range
+    description: 'Frequency: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (frequency_interval_upper_units = '1/wk' AND (frequency_interval_upper_magnitude
+      < 1 OR frequency_interval_upper_magnitude > 7)) OR (frequency_interval_upper_units = '1/mo' AND (frequency_interval_upper_magnitude
+      < 1 OR frequency_interval_upper_magnitude > 31)) OR (frequency_interval_upper_units = '1/a' AND (frequency_interval_upper_magnitude
+      < 1 OR frequency_interval_upper_magnitude > 366))
+    mustBe: 0
+  - id: frequency_interval_upper_set_together
+    description: 'Frequency: the columns of its upper bound are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((frequency_interval_upper_magnitude IS NULL AND frequency_interval_upper_units
+      IS NULL) OR (frequency_interval_upper_magnitude IS NOT NULL AND frequency_interval_upper_units IS NOT NULL))
+    mustBe: 0
+  - id: frequency_interval_order
+    description: 'Frequency: the lower bound is not greater than the upper bound.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE frequency_interval_lower_magnitude > frequency_interval_upper_magnitude
+    mustBe: 0
+  - id: frequency_interval_same_units
+    description: 'Frequency: both bounds have the same units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE frequency_interval_lower_units <> frequency_interval_upper_units
+    mustBe: 0
   - id: frequency_one_type
     description: 'Frequency: at most one of its types has a value.'
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN frequency_quantity_magnitude IS NOT NULL THEN 1 ELSE 0 END + CASE
-      WHEN frequency_interval_lower_magnitude IS NOT NULL THEN 1 ELSE 0 END) > 1
+      WHEN (frequency_interval_lower_magnitude IS NOT NULL OR frequency_interval_upper_magnitude IS NOT NULL) THEN 1 ELSE
+      0 END) > 1
     mustBe: 0
   - id: on_off_cycle_repetitions_magnitude_range
     description: 'Repetitions: the count is in its range.'
@@ -789,11 +964,16 @@ schema:
     description: Specific date, the upper bound
     required: false
   quality:
+  - id: specific_date_interval_order
+    description: 'Specific date: the lower bound is not greater than the upper bound.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE specific_date_interval_lower > specific_date_interval_upper
+    mustBe: 0
   - id: specific_date_one_type
     description: 'Specific date: exactly one of its types has a value.'
     type: sql
-    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN specific_date_date IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN specific_date_interval_lower
-      IS NOT NULL THEN 1 ELSE 0 END) <> 1
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN specific_date_date IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN (specific_date_interval_lower
+      IS NOT NULL OR specific_date_interval_upper IS NOT NULL) THEN 1 ELSE 0 END) <> 1
     mustBe: 0
 - name: medication_statement_timing_non_daily_specific_day_of_week
   logicalType: object
@@ -874,11 +1054,29 @@ schema:
     query: SELECT COUNT(*) FROM {object} WHERE specific_day_of_month_count_magnitude < 1 OR specific_day_of_month_count_magnitude
       > 31
     mustBe: 0
+  - id: specific_day_of_month_interval_lower_magnitude_range
+    description: 'Specific day of month: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE specific_day_of_month_interval_lower_magnitude < 1 OR specific_day_of_month_interval_lower_magnitude
+      > 31
+    mustBe: 0
+  - id: specific_day_of_month_interval_upper_magnitude_range
+    description: 'Specific day of month: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE specific_day_of_month_interval_upper_magnitude < 1 OR specific_day_of_month_interval_upper_magnitude
+      > 31
+    mustBe: 0
+  - id: specific_day_of_month_interval_order
+    description: 'Specific day of month: the lower bound is not greater than the upper bound.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE specific_day_of_month_interval_lower_magnitude > specific_day_of_month_interval_upper_magnitude
+    mustBe: 0
   - id: specific_day_of_month_one_type
     description: 'Specific day of month: exactly one of its types has a value.'
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN specific_day_of_month_count_magnitude IS NOT NULL THEN 1 ELSE 0
-      END + CASE WHEN specific_day_of_month_interval_lower_magnitude IS NOT NULL THEN 1 ELSE 0 END) <> 1
+      END + CASE WHEN (specific_day_of_month_interval_lower_magnitude IS NOT NULL OR specific_day_of_month_interval_upper_magnitude
+      IS NOT NULL) THEN 1 ELSE 0 END) <> 1
     mustBe: 0
 - name: medication_statement_timing_non_daily_specific_event
   logicalType: object
@@ -3685,12 +3883,17 @@ schema:
     description: 'Request status: The status of the request for service as indicated by the requester.'
     required: false
   quality:
+  - id: service_due_interval_order
+    description: 'Service due: the lower bound is not greater than the upper bound.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE service_due_interval_lower > service_due_interval_upper
+    mustBe: 0
   - id: service_due_one_type
     description: 'Service due: at most one of its types has a value.'
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN service_due_date_time IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN
-      service_due_interval_lower IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN service_due_text IS NOT NULL THEN 1 ELSE 0 END)
-      > 1
+      (service_due_interval_lower IS NOT NULL OR service_due_interval_upper IS NOT NULL) THEN 1 ELSE 0 END + CASE WHEN service_due_text
+      IS NOT NULL THEN 1 ELSE 0 END) > 1
     mustBe: 0
   - id: requester_order_identifier_identifier_id_id
     description: 'Requester order identifier: the id is set when any other part is.'

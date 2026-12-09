@@ -116,6 +116,29 @@ class TemplateError(ValueError):
     """The template has a choice that a contract template must close (section 5)."""
 
 
+def _has_value(g: Group) -> str:
+    """SQL that is true when a group has a value. An interval has a value when either bound has one."""
+    if g.rm_type == "DV_INTERVAL":
+        role = next(iter(g.columns)).removeprefix("lower_")
+        return f"({g.columns[f'lower_{role}']} IS NOT NULL OR {g.columns[f'upper_{role}']} IS NOT NULL)"
+    return f"{next(iter(g.columns.values()))} IS NOT NULL"
+
+
+# The types that DV_INTERVAL<T> can hold: the subtypes of DV_ORDERED that have columns.
+ORDERED = {"DV_QUANTITY", "DV_COUNT", "DV_PROPORTION", "DV_ORDINAL", "DV_SCALE",
+           "DV_DATE", "DV_DATE_TIME", "DV_TIME", "DV_DURATION"}
+
+
+def _bound_of_bare_interval(types: list[CObject]) -> CObject | None:
+    """Section 10.4: an element that allows a value or an interval, where the template writes a bare DV_INTERVAL,
+    means an interval of that value. The other type is returned when there is exactly one, and it is ordered."""
+    bare = [v for v in types if v.rm_type == "DV_INTERVAL" and not (v.children("lower") or v.children("upper"))]
+    others = [v for v in types if v.rm_type.split("<")[0] != "DV_INTERVAL"]
+    if len(bare) == 1 and len(others) == 1 and others[0].rm_type in ORDERED:
+        return others[0]
+    return None
+
+
 def _spec(rm_type: str, constraint: CObject | None) -> list[tuple[str, list[str], str, dict, bool]]:
     """Section 12.1: (role, name suffix, logical type, options, set together) for each column of a type."""
     match rm_type:
@@ -781,17 +804,18 @@ class Compiler:
             elif v not in supported:
                 self.warnings.append(f"{path}: {v.rm_type} is not supported; the element has no columns for it.")
         choice = len(supported) > 1
+        bound = _bound_of_bare_interval(supported)
         for v in supported:
             kind = v.rm_type.split("<")[0]
             gparts = parts + ([CHOICE_SUFFIX[kind]] if choice else [])
-            g = self._group(el, v, t, gparts, node_index, required and not choice, f"{path}/value", loose)
+            g = self._group(el, v, t, gparts, node_index, required and not choice, f"{path}/value", loose,
+                            bound if v.rm_type == "DV_INTERVAL" else None)
             if g:
                 groups.append(g)
         if not groups:
             return None
         if choice:
-            firsts = [next(iter(g.columns.values())) for g in groups]
-            count = " + ".join(f"CASE WHEN {c} IS NOT NULL THEN 1 ELSE 0 END" for c in firsts)
+            count = " + ".join(f"CASE WHEN {_has_value(g)} THEN 1 ELSE 0 END" for g in groups)
             label = "_".join(parts)
             if required:
                 t.rules.append(Rule(f"{label}_one_type", f"{el.name}: exactly one of its types has a value.",
@@ -824,7 +848,7 @@ class Compiler:
         return spec, {}, None, ""
 
     def _group(self, el: CObject, v: CObject, t: Table, parts: list[str], node_index: int, required: bool,
-               path: str, loose: bool) -> Group | None:
+               path: str, loose: bool, bound: CObject | None = None) -> Group | None:
         kind = v.rm_type.split("<")[0]
         if kind == "DV_STATE":
             # Section 12.5: a state is its coded text. is_terminal is written from the template, never a column.
@@ -842,7 +866,9 @@ class Compiler:
         inner = None
         fixed, codes, note = {}, None, ""
         if kind == "DV_INTERVAL":
-            bounds = v.children("lower") or v.children("upper")
+            # Section 10.4: the bounds are constrained, or the parameter is given, or the one other type of the
+            # element says what they hold.
+            bounds = v.children("lower") or v.children("upper") or ([bound] if bound is not None else [])
             inner = bounds[0].rm_type if bounds else (v.rm_type[len("DV_INTERVAL<"):-1] if "<" in v.rm_type else None)
             spec_inner = _spec(inner, bounds[0] if bounds else None) if inner else []
             if inner is None:
@@ -858,6 +884,9 @@ class Compiler:
         names = namer.group(parts, node_index, el.node_id, {role: suffix for role, suffix, *_ in spec})
         self._rename(t)
         g = Group(v.rm_type if kind != "DV_INTERVAL" else "DV_INTERVAL", names, v, inner, fixed, codes)
+        if kind == "DV_INTERVAL":
+            explicit = {b: v.children(b)[0] for b in ("lower", "upper") if v.children(b)}
+            g.bounds = explicit or ({"lower": bound, "upper": bound} if bound is not None else {})
         if kind == "DV_CODED_TEXT" and codes is None:
             g.value_set = value_set_of(v)
             for uri in _reference_sets(v) if g.value_set is None else []:
@@ -917,6 +946,37 @@ class Compiler:
             f"SELECT COUNT(*) FROM {{object}} AS r WHERE r.{code} IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "
             f"{VALUE_SET_TABLE} AS m WHERE m.value_set = {_sql(url)} AND m.system = r.{term} AND m.code = r.{code})"))
 
+    def _interval_rules(self, el: CObject, g: Group, t: Table) -> None:
+        """Section 10.4: each bound is set whole, the lower bound is not greater than the upper, and two
+        quantities have the same units."""
+        cols = g.columns
+        base = cols[next(iter(cols))].rsplit("_lower", 1)[0]
+        for b in ("lower", "upper"):
+            bound = [name for role, name in cols.items() if role.startswith(f"{b}_")]
+            if b in g.bounds:
+                # What the template says of the bound applies to its columns as to a value of its type.
+                sub = Group(g.inner, {role[len(b) + 1:]: name for role, name in cols.items() if role.startswith(f"{b}_")},
+                            g.bounds[b])
+                self._constraints(el, g.bounds[b], g.inner, sub, t, False, False, [])
+            if len(bound) > 1:
+                t.rules.append(Rule(f"{base}_{b}_set_together", f"{el.name}: the columns of its {b} bound are all "
+                                    "set, or all null.", f"SELECT COUNT(*) FROM {{object}} WHERE {_set_together(bound)}"))
+        key = {"DV_QUANTITY": "magnitude", "DV_COUNT": "magnitude", "DV_ORDINAL": "value", "DV_SCALE": "value",
+               "DV_DATE": "value", "DV_DATE_TIME": "value", "DV_TIME": "value"}.get(g.inner)
+        if key:
+            lower, upper = cols[f"lower_{key}"], cols[f"upper_{key}"]
+        elif g.inner == "DV_PROPORTION":
+            lower, upper = (f"{cols[f'{b}_numerator']} * 1.0 / NULLIF({cols[f'{b}_denominator']}, 0)"
+                            for b in ("lower", "upper"))
+        else:
+            lower = upper = None  # A duration is an ISO 8601 string, which SQL cannot order (section 10.4).
+        if lower:
+            t.rules.append(Rule(f"{base}_order", f"{el.name}: the lower bound is not greater than the upper bound.",
+                                f"SELECT COUNT(*) FROM {{object}} WHERE {lower} > {upper}"))
+        if g.inner == "DV_QUANTITY":
+            t.rules.append(Rule(f"{base}_same_units", f"{el.name}: both bounds have the same units.",
+                                f"SELECT COUNT(*) FROM {{object}} WHERE {cols['lower_units']} <> {cols['upper_units']}"))
+
     def _constraints(self, el: CObject, v: CObject, kind: str, g: Group, t: Table, required: bool, loose: bool,
                      together: list[str]) -> None:
         cols = g.columns
@@ -934,7 +994,9 @@ class Compiler:
             t.rules.append(Rule(f"{label}_set_together", f"{el.name}: its columns are all set, or all null.",
                                 f"SELECT COUNT(*) FROM {{object}} WHERE {_set_together(together)}"))
 
-        if kind == "DV_CODED_TEXT":
+        if kind == "DV_INTERVAL":
+            self._interval_rules(el, g, t)
+        elif kind == "DV_CODED_TEXT":
             if g.codes is not None:
                 if not loose:
                     col(cols["value"]).valid_values = list(g.codes)

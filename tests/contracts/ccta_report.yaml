@@ -2536,6 +2536,16 @@ schema:
     description: Binge drinking frequency, the lower bound. Quantity units, expressed as a code or syntax string from either
       UCUM (the default) or the units system specified in units_system, when set.
     required: false
+    quality:
+    - id: binge_drinking_frequency_interval_lower_units_valid_values
+      description: binge_drinking_frequency_interval_lower_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 1/wk
+        - 1/mo
+        - 1/a
+      mustBe: 0
   - name: binge_drinking_frequency_interval_upper_magnitude
     logicalType: number
     description: Binge drinking frequency, the upper bound
@@ -2545,6 +2555,16 @@ schema:
     description: Binge drinking frequency, the upper bound. Quantity units, expressed as a code or syntax string from either
       UCUM (the default) or the units system specified in units_system, when set.
     required: false
+    quality:
+    - id: binge_drinking_frequency_interval_upper_units_valid_values
+      description: binge_drinking_frequency_interval_upper_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 1/wk
+        - 1/mo
+        - 1/a
+      mustBe: 0
   - name: binge_drinking_description
     logicalType: string
     description: 'Binge drinking description: Narrative description about the individual''s typical pattern of binge drinking.'
@@ -2630,11 +2650,54 @@ schema:
       < 0 OR binge_drinking_frequency_quantity_magnitude > 31)) OR (binge_drinking_frequency_quantity_units = '1/a' AND (binge_drinking_frequency_quantity_magnitude
       < 0 OR binge_drinking_frequency_quantity_magnitude > 365))
     mustBe: 0
+  - id: binge_drinking_frequency_interval_lower_magnitude_range
+    description: 'Binge drinking frequency: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (binge_drinking_frequency_interval_lower_units = '1/wk' AND (binge_drinking_frequency_interval_lower_magnitude
+      < 0 OR binge_drinking_frequency_interval_lower_magnitude > 7)) OR (binge_drinking_frequency_interval_lower_units = '1/mo'
+      AND (binge_drinking_frequency_interval_lower_magnitude < 0 OR binge_drinking_frequency_interval_lower_magnitude > 31))
+      OR (binge_drinking_frequency_interval_lower_units = '1/a' AND (binge_drinking_frequency_interval_lower_magnitude < 0
+      OR binge_drinking_frequency_interval_lower_magnitude > 365))
+    mustBe: 0
+  - id: binge_drinking_frequency_interval_lower_set_together
+    description: 'Binge drinking frequency: the columns of its lower bound are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((binge_drinking_frequency_interval_lower_magnitude IS NULL AND binge_drinking_frequency_interval_lower_units
+      IS NULL) OR (binge_drinking_frequency_interval_lower_magnitude IS NOT NULL AND binge_drinking_frequency_interval_lower_units
+      IS NOT NULL))
+    mustBe: 0
+  - id: binge_drinking_frequency_interval_upper_magnitude_range
+    description: 'Binge drinking frequency: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (binge_drinking_frequency_interval_upper_units = '1/wk' AND (binge_drinking_frequency_interval_upper_magnitude
+      < 0 OR binge_drinking_frequency_interval_upper_magnitude > 7)) OR (binge_drinking_frequency_interval_upper_units = '1/mo'
+      AND (binge_drinking_frequency_interval_upper_magnitude < 0 OR binge_drinking_frequency_interval_upper_magnitude > 31))
+      OR (binge_drinking_frequency_interval_upper_units = '1/a' AND (binge_drinking_frequency_interval_upper_magnitude < 0
+      OR binge_drinking_frequency_interval_upper_magnitude > 365))
+    mustBe: 0
+  - id: binge_drinking_frequency_interval_upper_set_together
+    description: 'Binge drinking frequency: the columns of its upper bound are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((binge_drinking_frequency_interval_upper_magnitude IS NULL AND binge_drinking_frequency_interval_upper_units
+      IS NULL) OR (binge_drinking_frequency_interval_upper_magnitude IS NOT NULL AND binge_drinking_frequency_interval_upper_units
+      IS NOT NULL))
+    mustBe: 0
+  - id: binge_drinking_frequency_interval_order
+    description: 'Binge drinking frequency: the lower bound is not greater than the upper bound.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE binge_drinking_frequency_interval_lower_magnitude > binge_drinking_frequency_interval_upper_magnitude
+    mustBe: 0
+  - id: binge_drinking_frequency_interval_same_units
+    description: 'Binge drinking frequency: both bounds have the same units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE binge_drinking_frequency_interval_lower_units <> binge_drinking_frequency_interval_upper_units
+    mustBe: 0
   - id: binge_drinking_frequency_one_type
     description: 'Binge drinking frequency: at most one of its types has a value.'
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN binge_drinking_frequency_quantity_magnitude IS NOT NULL THEN 1 ELSE
-      0 END + CASE WHEN binge_drinking_frequency_interval_lower_magnitude IS NOT NULL THEN 1 ELSE 0 END) > 1
+      0 END + CASE WHEN (binge_drinking_frequency_interval_lower_magnitude IS NOT NULL OR binge_drinking_frequency_interval_upper_magnitude
+      IS NOT NULL) THEN 1 ELSE 0 END) > 1
     mustBe: 0
   - id: alcohol_free_days_magnitude_set_together
     description: 'Alcohol free days: its columns are all set, or all null.'
@@ -4936,6 +4999,14 @@ schema:
     description: RR-interval, the lower bound. Quantity units, expressed as a code or syntax string from either UCUM (the
       default) or the units system specified in units_system, when set.
     required: false
+    quality:
+    - id: ecg_pulsing_window_width_rr_interval_lower_units_valid_values
+      description: ecg_pulsing_window_width_rr_interval_lower_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - '%'
+      mustBe: 0
   - name: ecg_pulsing_window_width_rr_interval_upper_magnitude
     logicalType: number
     description: RR-interval, the upper bound
@@ -4945,6 +5016,14 @@ schema:
     description: RR-interval, the upper bound. Quantity units, expressed as a code or syntax string from either UCUM (the
       default) or the units system specified in units_system, when set.
     required: false
+    quality:
+    - id: ecg_pulsing_window_width_rr_interval_upper_units_valid_values
+      description: ecg_pulsing_window_width_rr_interval_upper_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - '%'
+      mustBe: 0
   - name: ecg_pulsing_window_width_after_r_wave_lower
     logicalType: string
     logicalTypeOptions:
@@ -4955,6 +5034,7 @@ schema:
     logicalType: string
     logicalTypeOptions:
       format: iso8601-duration
+      pattern: ^-?P(T(\d+(\.\d+)?S)?)?$
     description: After R-wave, the upper bound
     required: false
   - name: ecg_reconstruction_phase_rr_interval
@@ -4965,6 +5045,31 @@ schema:
     logicalType: number
     description: 'After R-wave, in ms: After R-wave'
     required: false
+  quality:
+  - id: ecg_pulsing_window_width_rr_interval_lower_set_together
+    description: 'RR-interval: the columns of its lower bound are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((ecg_pulsing_window_width_rr_interval_lower_magnitude IS NULL AND ecg_pulsing_window_width_rr_interval_lower_units
+      IS NULL) OR (ecg_pulsing_window_width_rr_interval_lower_magnitude IS NOT NULL AND ecg_pulsing_window_width_rr_interval_lower_units
+      IS NOT NULL))
+    mustBe: 0
+  - id: ecg_pulsing_window_width_rr_interval_upper_set_together
+    description: 'RR-interval: the columns of its upper bound are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((ecg_pulsing_window_width_rr_interval_upper_magnitude IS NULL AND ecg_pulsing_window_width_rr_interval_upper_units
+      IS NULL) OR (ecg_pulsing_window_width_rr_interval_upper_magnitude IS NOT NULL AND ecg_pulsing_window_width_rr_interval_upper_units
+      IS NOT NULL))
+    mustBe: 0
+  - id: ecg_pulsing_window_width_rr_interval_order
+    description: 'RR-interval: the lower bound is not greater than the upper bound.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE ecg_pulsing_window_width_rr_interval_lower_magnitude > ecg_pulsing_window_width_rr_interval_upper_magnitude
+    mustBe: 0
+  - id: ecg_pulsing_window_width_rr_interval_same_units
+    description: 'RR-interval: both bounds have the same units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE ecg_pulsing_window_width_rr_interval_lower_units <> ecg_pulsing_window_width_rr_interval_upper_units
+    mustBe: 0
 - name: imaging_examination_result_examination_request_details
   logicalType: object
   description: 'Details concerning a single examination requested. Note: Usually there is one examination request for each

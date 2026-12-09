@@ -497,3 +497,30 @@ def test_a_paragraph_is_left_out_as_deprecated():
         node.text = "DV_PARAGRAPH"
     c = _compile(_edit("admin_test", paragraph))
     assert any("DV_PARAGRAPH is deprecated" in w for w in c.warnings)
+
+
+def _bare_interval(doc):
+    """The children of the value of the specimen's collection time: DV_DATE_TIME and a bare DV_INTERVAL."""
+    node = next(n for n in doc.iter(f"{{{NS}}}rm_type_name") if n.text == "DV_INTERVAL")
+    return node.getparent().getparent()
+
+
+def test_a_bare_interval_takes_the_type_of_the_other_value():
+    """Section 10.4: a value or a bare DV_INTERVAL is a value or an interval of that value."""
+    c = contract_for("breast_tumour_size")
+    t = next(t for t in c.tables if any(col.name == "collection_date_time_interval_lower" for col in t.columns))
+    lower, upper = t.column("collection_date_time_interval_lower"), t.column("collection_date_time_interval_upper")
+    assert lower.logical_type == upper.logical_type == t.column("collection_date_time_date_time").logical_type
+    assert not any("collection" in w.lower() and "DV_INTERVAL" in w for w in c.warnings)
+
+
+def test_a_bare_interval_alone_has_no_columns():
+    """Section 10.4: with no other type, nothing in the template says what the bounds hold."""
+    def alone(doc):
+        attr = _bare_interval(doc)
+        for child in attr.findall(f"{{{NS}}}children"):
+            if child.findtext(f"{{{NS}}}rm_type_name") != "DV_INTERVAL":
+                attr.remove(child)
+    c = _compile(_edit("breast_tumour_size", alone))
+    assert any("does not say the type of the bounds" in w for w in c.warnings)
+    assert not any(col.name.startswith("collection_date_time") for t in c.tables for col in t.columns)

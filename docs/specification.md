@@ -835,9 +835,15 @@ An [`Interval<T>`](https://specifications.openehr.org/releases/BASE/Release-1.2.
 
 - Every bound is inclusive. `lower_included` and `upper_included` are always true.
 - A null bound is unbounded. `lower_unbounded` is true when the lower columns are null, and the same for upper.
-- The lower bound is not greater than the upper bound. Two quantities have the same units.
+- Each bound is set whole: the columns of a bound are all set, or all null.
+- What the template says of a bound, such as its units, its range or the pattern of a duration, applies to the bound's columns as it does to a value of that type (section 12).
+- The lower bound is not greater than the upper bound. Quantities and counts compare their magnitudes, ordinals and scales their values, proportions their numerator divided by the denominator, and dates and times their values. Durations are not compared, because a duration is an ISO 8601 string, which plain SQL cannot order.
+- The two bounds of a quantity have the same units. A unit could be converted to another, but that needs UCUM, which a rule in plain SQL does not have.
 
-The type of the bounds comes from the template: from `DV_INTERVAL<T>`, or from the constraints on `lower` and `upper`. Some exports of a template write a bare `DV_INTERVAL`, without its parameter and without bounds, even where the archetype says `DV_INTERVAL<DV_DATE_TIME>`. Such an interval has no columns, and the compiler warns, because nothing in the template says what its columns would hold. The contract template can fix it by constraining one of the bounds.
+The type of the bounds comes from the template: from `DV_INTERVAL<T>`, or from the constraints on `lower` and `upper`. Some exports of a template write a bare `DV_INTERVAL`, without its parameter and without bounds, even where the archetype says `DV_INTERVAL<DV_DATE_TIME>`.
+
+- **A value or an interval of it.** When the element allows the bare interval and exactly one other type, and that type is ordered (DV_QUANTITY, DV_COUNT, DV_PROPORTION, DV_ORDINAL, DV_SCALE, DV_DATE, DV_DATE_TIME, DV_TIME or DV_DURATION), the bounds have that type, and the constraints of that type apply to each bound. An archetype that offers a value or a range offers a range of the same value: a dose of 5 mg or of 5 to 10 mg, a specimen collected at one time or over a period. This follows section 3.3: the template keeps the modeller's intent, and the other type is the only sign of it that the template carries.
+- **Otherwise** the interval has no columns, and the compiler warns, because nothing in the template says what its columns would hold. The contract template can fix it by constraining one of the bounds.
 
 ### 10.5 Containers
 
@@ -943,7 +949,7 @@ An element that allows more than one other type gives one group for each type. E
 
 For example, an element "Result" that allows DV_QUANTITY and DV_COUNT gives `result_quantity_magnitude`, `result_quantity_units` and `result_count_magnitude`.
 
-At most one group has values. When the element is required, exactly one group has values.
+At most one group has values. When the element is required, exactly one group has values. An interval has a value when either of its bounds has one.
 
 ### 12.4 Codes from a FHIR value set
 
