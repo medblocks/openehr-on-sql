@@ -210,13 +210,37 @@ def test_a_version_is_part_of_the_canonical_url():
     assert f"m.value_set = '{url}'" in rule.query
 
 
+@pytest.mark.parametrize("value, canonical", [
+    # A canonical URL written encoded is the same value set.
+    ("http%3A%2F%2Fhl7.org%2Ffhir%2FValueSet%2Fcondition-severity", "http://hl7.org/fhir/ValueSet/condition-severity"),
+    # ECL, as a FHIR implicit value set of SNOMED CT; a space is %20, and a "+" stays a "+".
+    ("http://snomed.info/sct?fhir_vs=ecl/<<%20404684003%20:%20363698007%20=%20<<%2039057004",
+     "http://snomed.info/sct?fhir_vs=ecl/<< 404684003 : 363698007 = << 39057004"),
+    ("http://example.org/a+b%26c%25", "http://example.org/a+b&c%"),
+])
+def test_the_value_of_url_is_decoded_once(value, canonical):
+    """Section 12.4: the value of url is read as a URI query reads it."""
+    def bind(doc):
+        for el in doc.iter(f"{{{NS}}}referenceSetUri"):
+            if el.text == SEVERITY:
+                el.text = SEVERITY.removesuffix("http://hl7.org/fhir/ValueSet/condition-severity") + value
+    c = _compile(_edit("kds_diagnose", bind))
+    assert canonical in c.value_sets
+    rule = next(r for r in c.table("diagnose").rules if r.id == "schweregrad_value_set")
+    assert "m.value_set = '" + canonical.replace("'", "''") + "'" in rule.query
+
+
 @pytest.mark.parametrize("uri", [
     SEVERITY + "&displayLanguage=de",                      # a further parameter
     SEVERITY.replace("ValueSet/$expand", "valueset/$expand"),  # another case
     " " + SEVERITY,                                        # white space
     "terminology://fhir.hl7.org/ValueSet/$expand?url=",   # no canonical URL
-    "terminology://fhir.hl7.org/ValueSet/$expand?url=http%3A%2F%2Fhl7.org%2Ffhir%2FValueSet%2Fcondition-severity",
     "terminology://snomed.info/ecl/<<272741003",           # another form
+    SEVERITY + "%2",                                       # a broken percent-encoding
+    SEVERITY.replace("condition-severity", "condition%ZZseverity"),
+    SEVERITY + "%FF",                                      # not UTF-8
+    "terminology://fhir.hl7.org/ValueSet/$expand?url=%20",  # only a space
+    SEVERITY + "%0A",                                      # a control character
 ])
 def test_a_reference_set_uri_of_another_form_is_refused(uri):
     """Section 12.4: only a FHIR value set, in the one form, binds a coded text."""

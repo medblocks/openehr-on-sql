@@ -973,7 +973,8 @@ A template can bind a DV_CODED_TEXT to a value set that is kept outside the arch
 
 ```abnf
 reference-set-uri = "terminology://fhir.hl7.org/ValueSet/$expand?url=" canonical
-canonical         = 1*( %x21-24 / %x27-7E )   ; visible ASCII except "%" and "&"
+canonical         = 1*( %x21-24 / %x27-7E / pct-encoded )   ; visible ASCII except "%" and "&"
+pct-encoded       = "%" HEXDIG HEXDIG
 ```
 
 In the operational template (ADL 1.4) it looks like this:
@@ -989,14 +990,20 @@ In the operational template (ADL 1.4) it looks like this:
 ```
 
 - The prefix MUST match exactly, character for character, in the same case. The text of `referenceSetUri` is taken as it is, with no white space removed.
-- `canonical` is the canonical URL of the value set: everything after `url=`, as written. It is compared with `value_set` as a string, and is not decoded.
+- `canonical` is the value of the parameter `url`: everything after `url=`. It is read as a URI query is read (RFC 3986): each percent-encoded octet is decoded, once, and the octets are read as UTF-8. A `+` stays a `+`. The text that results is the canonical URL of the value set, and it is compared with `value_set` as a string. So `http%3A%2F%2Fhl7.org%2Ffhir%2FValueSet%2Fcondition-severity` and `http://hl7.org/fhir/ValueSet/condition-severity` name the same value set. A canonical URL that holds a character a URI cannot hold as it is, such as a space, `%` or `&`, writes it percent-encoded. The canonical URL must not be empty or only white space, and must not hold a control character.
 - `canonical` is the whole identity of the value set, and a version is part of it. A template that needs one version names it in the canonical URL, in FHIR's form `<url>|<version>`, such as `http://hl7.org/fhir/ValueSet/condition-severity|4.0.1`; a modeller or a terminology server can also give each version a URL of its own. This specification gives a version no meaning of its own: `…/condition-severity` and `…/condition-severity|4.0.1` are two value sets, each with its own rows. A canonical URL without a version is the value set as the terminology server expands it when its codes are loaded.
 - Nothing follows `canonical`: there is no `&` and no further parameter of `$expand`, such as `count` or `displayLanguage`. How a value set is expanded is the choice of whoever expands it (section 8.4), not of the template.
 - `fhir.hl7.org` marks the value set as a FHIR ValueSet. It does not name the server that expands it. The terminology server is given to the operation of section 8.4.
 
 This is the form in which openEHR templates already bind FHIR value sets, and which CDRs already read to validate codes against a FHIR terminology server. The openEHR specifications do not define it. This specification adopts it as it is, so that a template that already binds a FHIR value set needs no change for a contract (section 3.3).
 
-A `referenceSetUri` that does not have this form is refused (section 8.1). That includes a further parameter, a different case, and other forms of URI, such as one that names a terminology by a local name. A value set that ECL defines is bound through its FHIR canonical URL, as an implicit value set of SNOMED CT, such as `http://snomed.info/sct?fhir_vs=ecl/<<272741003`. This follows section 3.3: a binding is the modeller's intent, and a contract that did not check it would drop that intent without a sign.
+A `referenceSetUri` that does not have this form is refused (section 8.1). That includes a further parameter, a different case, and other forms of URI, such as one that names a terminology by a local name. A value set that ECL defines is bound through its FHIR canonical URL, as an implicit value set of SNOMED CT, such as `http://snomed.info/sct?fhir_vs=ecl/<<272741003`. An expression with spaces writes them as `%20`:
+
+```
+terminology://fhir.hl7.org/ValueSet/$expand?url=http://snomed.info/sct?fhir_vs=ecl/<<%20404684003%20:%20363698007%20=%20<<%2039057004
+```
+
+binds the value set `http://snomed.info/sct?fhir_vs=ecl/<< 404684003 : 363698007 = << 39057004`. Reading the value of `url` as a URI is read lets a template bind any FHIR value set, with any expression the terminology server accepts, in the one form above. This follows section 3.3: a binding is the modeller's intent, and a contract that did not check it would drop that intent without a sign.
 
 **The columns.** The group keeps its three columns, `<x>`, `<x>_code` and `<x>_terminology` (section 12.1). `<x>_terminology` holds the URI of the code system of the code, as the value set gives it, such as `http://snomed.info/sct`. It does not hold an openEHR name for the terminology, such as `SNOMED-CT`. The value set names its codes by that URI, so the two compare as they are, and the specification keeps no list that pairs openEHR names with URIs. `<x>_code` has the ODCS property `authoritativeDefinitions`, with `type: valueSet` and the canonical URL, so a tool can find which value set the column needs:
 

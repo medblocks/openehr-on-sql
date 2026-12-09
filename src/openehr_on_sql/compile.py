@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import unquote
 
 from .model import Binding, Column, Contract, Group, Rule, Table
 from .names import Namer, finish, snake
@@ -45,16 +46,26 @@ VALUE_SET_TABLE = "value_set_member"
 FHIR_EXPAND = "terminology://fhir.hl7.org/ValueSet/$expand?url="
 
 
-# Section 12.4: the canonical URL, with its version when it has one, is visible ASCII without "%" and "&".
-CANONICAL = re.compile(r"[\x21-\x24\x27-\x7e]+")
+# Section 12.4: the value of url is visible ASCII without "&", where "%" only starts a percent-encoded octet.
+CANONICAL = re.compile(r"(?:[\x21-\x24\x27-\x7e]|%[0-9A-Fa-f]{2})+")
 
 
 def canonical_of(uri: str | None) -> str | None:
-    """The canonical URL in a referenceSetUri of the form of section 12.4, or None when it has another form."""
+    """The canonical URL in a referenceSetUri of the form of section 12.4, or None when it has another form.
+
+    The value of url is decoded once, as a URI query is: an ECL expression with spaces is written with %20."""
     if uri is None or not uri.startswith(FHIR_EXPAND):
         return None
-    canonical = uri[len(FHIR_EXPAND):]
-    return canonical if CANONICAL.fullmatch(canonical) else None
+    value = uri[len(FHIR_EXPAND):]
+    if not CANONICAL.fullmatch(value):
+        return None
+    try:
+        canonical = unquote(value, errors="strict")
+    except UnicodeDecodeError:
+        return None
+    if not canonical.strip() or any(ord(ch) < 0x20 or ord(ch) == 0x7f for ch in canonical):
+        return None
+    return canonical
 
 
 def value_set_of(v: CObject) -> str | None:
