@@ -116,10 +116,11 @@ def test_a_contract_without_value_sets_writes_nothing(tx, tmp_path):
     assert not (tmp_path / "x.csv").exists()
 
 
-def test_test_stops_when_the_value_sets_are_not_loaded(tmp_path):
+def test_test_fails_when_the_value_sets_are_not_loaded(tmp_path):
     data = load("kds_diagnose", tmp_path, lambda rows: rows["value_set_member"].clear())
     r = runner.invoke(app, ["test", str(data.contract_path), "--servers", str(data.connection.servers)])
-    assert r.exit_code == 2
+    assert r.exit_code == 1
+    assert "value_set_member: Every value set of this contract" in r.output
     assert "ehrsql value-sets load" in r.output
 
 
@@ -154,13 +155,11 @@ def test_the_csv_loads_and_the_data_passes(tx, tmp_path, source):
     assert "18 codes of 6 value sets loaded" in r.output
     result = run_test(data.contract_path, data.connection)
     assert result.passed, [(c.table, c.name, c.detail) for c in result.failed]
-    # Expanding pins the codes of each value set in the contract, and the count rule says how many there are.
+    # Expanding pins the number of codes of each value set in the contract's rule.
     document = yaml.safe_load(data.contract_path.read_text())
     table = next(o for o in document["schema"] if o["name"] == "value_set_member")
-    pinned = {e["url"]: e["codes"] for e in table["customProperties"][0]["value"]}
-    assert sum(pinned.values()) == 18 and len(pinned) == 6
     rule = next(q for q in table["quality"] if q["id"] == "value_set_member_loaded")
-    assert "exactly the codes of its pinned expansion" in rule["description"]
+    assert "pinned expansion" in rule["description"] and rule["query"].count("3 AS codes") == 6
     severe = [m for m in _members(data) if m["code"] == "24484000"]
     assert len(severe) == 6 and {m["display"] for m in severe} == {"Severe"}  # once in each value set
 
@@ -226,18 +225,6 @@ def test_loading_says_how_to_index_the_table(tx, tmp_path, source):
         backend = connect(data.contract_path, data.connection, writable=True)
         backend.raw_sql(INDEX_HINTS["postgres"])
         backend.raw_sql(INDEX_HINTS["postgres"])
-
-
-def test_the_fingerprint_is_the_sha256_of_the_sorted_codes():
-    """Section 12.4: one `system TAB code LF` line per distinct pair, sorted, in UTF-8."""
-    import hashlib
-
-    from openehr_on_sql.terminology import fingerprint
-
-    pairs = [("http://snomed.info/sct", "24484000"), ("http://loinc.org", "LA6752-5"), ("http://snomed.info/sct", "24484000")]
-    expected = hashlib.sha256(b"http://loinc.org\tLA6752-5\nhttp://snomed.info/sct\t24484000\n").hexdigest()
-    assert fingerprint(pairs) == (2, expected)
-    assert fingerprint(reversed(pairs)) == (2, expected)
 
 
 def test_the_pinned_contract_matches_the_committed_one(tx, tmp_path):

@@ -267,9 +267,75 @@ schema:
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE (width < 0)
     mustBe: 0
-- name: laboratory_test_result_tnm_clinical_classification_en
+- name: laboratory_test_result_microscopic_examination
   logicalType: object
-  description: '*A framework for the clinical classification and stage grouping of malignancies using the TNM system.(en)'
+  description: Findings and interpretation of an anatomical pathology examination performed on tissues and body fluids.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: laboratory_test_result_id
+    logicalType: string
+    description: The laboratory_test_result row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: laboratory_test_result.id
+  - name: examination_type
+    logicalType: string
+    description: 'Examination type: Identification of the type of anatomical pathology examination performed.'
+    required: false
+    quality:
+    - id: examination_type_valid_values
+      description: examination_type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Microscopic examination
+      mustBe: 0
+- name: laboratory_test_result_microscopic_examination_anatomica_094b45
+  logicalType: object
+  description: Details of an individual anatomical pathology finding, often related to a specific anatomical location or specimen.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: laboratory_test_result_microscopic_examination_id
+    logicalType: string
+    description: The laboratory_test_result_microscopic_examination row that this row belongs to (openEHR on SQL, section
+      9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: laboratory_test_result_microscopic_examination.id
+  - name: finding_label
+    logicalType: string
+    description: 'Finding label: A text label for the specific finding.'
+    required: false
+    quality:
+    - id: finding_label_valid_values
+      description: finding_label is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Tumour
+      mustBe: 0
+  - name: tumour_description
+    logicalType: string
+    description: 'Tumour description: A narrative description of the anatomical pathology finding.'
+    required: false
+- name: laboratory_test_result_tnm_pathological_classification
+  logicalType: object
+  description: A framework for the pathological classification and stage grouping of malignancies using the TNM system.
   properties:
   - name: id
     logicalType: string

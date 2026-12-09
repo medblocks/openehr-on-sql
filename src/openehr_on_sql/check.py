@@ -75,16 +75,12 @@ class Result:
 def run_test(contract_path: str | Path, connection: Connection) -> Result:
     """Run every rule of the contract on the data. The data conforms when every rule passes.
 
-    A contract that checks codes against FHIR value sets needs them in the data system first (section 12.4):
-    without them the test stops with a TerminologyError, before any rule runs.
+    A contract that checks codes against FHIR value sets needs their codes in the table value_set_member
+    (section 12.4). When they are missing, the rules that read the table fail, as in any tool that runs the contract.
     """
     from datacontract.data_contract import DataContract
 
-    from .terminology import check_loaded, value_sets
-
     contract, name = connection.contract(contract_path)
-    if value_sets(contract):
-        check_loaded(contract, connect(contract_path, connection))
     text = yaml.safe_dump(contract, sort_keys=False, allow_unicode=True)
     run = DataContract(data_contract_str=text, server=name).test()
     checks = [

@@ -1,0 +1,248 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: openehr-on-sql:procedure_management_ignite.v0
+name: procedure_management_ignite.v0
+version: 0.1.0
+status: draft
+description:
+  purpose: The tables or views of the openEHR template procedure_management_ignite.v0, compiled by openehr-on-sql 0.1.0.
+schema:
+- name: ehr
+  logicalType: object
+  description: The EHR object is the root object and access point of an EHR for a subject of care.
+  properties:
+  - name: ehr_id
+    logicalType: string
+    description: The unique identifier of this EHR.
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: subject_id
+    logicalType: string
+    description: The subject of this EHR. The external_ref attribute can be used to contain a direct reference to the subject
+      in a demographic or identity service. Alternatively, the association between patients and their records may be done
+      elsewhere for security reasons. Globally unique id of an object, regardless of where it is stored.
+    required: true
+  - name: subject_namespace
+    logicalType: string
+    logicalTypeOptions:
+      pattern: ^[a-zA-Z][a-zA-Z0-9_.:\/&?=+-]*$
+    description: The subject of this EHR. The external_ref attribute can be used to contain a direct reference to the subject
+      in a demographic or identity service. Alternatively, the association between patients and their records may be done
+      elsewhere for security reasons. Namespace to which this identifier belongs in the local system context (and possibly
+      in any other openEHR compliant environment) e.g. terminology , demographic . These names are not yet standardised.
+    required: true
+  quality:
+  - id: ehr_one_per_subject
+    description: One subject of care has one EHR.
+    metric: duplicateValues
+    arguments:
+      properties:
+      - subject_namespace
+      - subject_id
+    mustBe: 0
+- name: composition
+  logicalType: object
+  description: Interaction, contact or care event between a subject of care and healthcare provider(s).
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5). The CDR gives the composition its own uid.
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: ehr_id
+    logicalType: string
+    description: Reference to object to which this version container belongs, e.g. the id of the containing EHR or other relevant
+      owning entity.
+    required: true
+    relationships:
+    - type: foreignKey
+      to: ehr.ehr_id
+  - name: start_time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Start time of the clinical session or other kind of event during which a provider performs a service of any
+      kind for the patient.
+    required: true
+  - name: end_time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Optional end time of the clinical session.
+    required: false
+  - name: composer_name
+    logicalType: string
+    description: The person primarily responsible for the content of the Composition (but not necessarily its committal into
+      the EHR system). This is the identifier which should appear on the screen. It may or may not be the person who entered
+      the data. When it is the patient, the special self instance of PARTY_PROXY will be used. Optional human-readable name
+      (in String form).
+    required: true
+- name: procedure
+  logicalType: object
+  description: A clinical activity carried out for screening, investigative, diagnostic, curative, therapeutic, evaluative
+    or palliative purposes.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Point in time at which this action completed.
+    required: true
+  - name: procedure_name
+    logicalType: string
+    description: 'Procedure name: Identification of the procedure by name.'
+    required: true
+  - name: description
+    logicalType: string
+    description: 'Description: Narrative description about the procedure, as appropriate for the pathway step.'
+    required: false
+- name: procedure_indication
+  logicalType: object
+  description: The clinical or process-related reason for the procedure.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: procedure_id
+    logicalType: string
+    description: The procedure row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: procedure.id
+  - name: indication
+    logicalType: string
+    description: 'Indication: The clinical or process-related reason for the procedure.'
+    required: true
+- name: procedure_method
+  logicalType: object
+  description: Identification of specific method or technique for the procedure.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: procedure_id
+    logicalType: string
+    description: The procedure row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: procedure.id
+  - name: method
+    logicalType: string
+    description: 'Method: Identification of specific method or technique for the procedure.'
+    required: true
+- name: procedure_body_site
+  logicalType: object
+  description: Identification of the body site for the procedure.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: procedure_id
+    logicalType: string
+    description: The procedure row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: procedure.id
+  - name: body_site
+    logicalType: string
+    description: 'Body site: Identification of the body site for the procedure.'
+    required: true
+- name: procedure_anatomical_location
+  logicalType: object
+  description: A physical site on or within the human body.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: procedure_id
+    logicalType: string
+    description: The procedure row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: procedure.id
+  - name: body_site_name
+    logicalType: string
+    description: 'Body site name: Identification of a single physical site either on, or within, the human body.'
+    required: true
+  - name: specific_site
+    logicalType: string
+    description: 'Specific site: Additional detail using a specific region or a point on, or within, the identified body site.'
+    required: false
+  - name: laterality
+    logicalType: string
+    description: 'Laterality: The side of the body on which the identified  body site is located.'
+    required: false
+    quality:
+    - id: laterality_valid_values
+      description: laterality is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Left
+        - Right
+      mustBe: 0
+  - name: description
+    logicalType: string
+    description: 'Description: Narrative description that can be used to further refine and support the ''Body site name''.'
+    required: false
+- name: procedure_complication
+  logicalType: object
+  description: Details about any complication arising from the procedure.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: procedure_id
+    logicalType: string
+    description: The procedure row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: procedure.id
+  - name: complication
+    logicalType: string
+    description: 'Complication: Details about any complication arising from the procedure.'
+    required: true

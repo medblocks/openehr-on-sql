@@ -44,7 +44,7 @@ http://hl7.org/fhir/ValueSet/condition-severity,http://snomed.info/sct,255604002
 http://hl7.org/fhir/ValueSet/condition-severity,http://snomed.info/sct,6736007,Moderate
 ```
 
-It also pins the codes of each value set in the contracts: their number and a hash (section 12.4 of the specification). Publish the contracts and the file together. The test stops when a contract has no pins, or when the table holds other codes than the pins say, so a producer cannot pass by adding codes of its own. Run it again after each compile, which removes the pins. `tests/contracts/kds_diagnose.pinned.yaml` shows a contract after `expand`; compare it with `kds_diagnose.yaml`, which is the same contract as compiled.
+It also pins the number of codes of each value set in the contracts, in the rule `value_set_member_loaded` (section 12.4 of the specification). Publish the contracts and the file together. The rule fails when a value set is not loaded, is loaded only in part, or has other codes added to it, so any tool that runs the contract catches a value set that was not loaded. Run it again after each compile, which removes the pins. `tests/contracts/kds_diagnose.pinned.yaml` shows a contract after `expand`; compare it with `kds_diagnose.yaml`, which is the same contract as compiled.
 
 When a value set cannot be expanded, the command names it, writes no file, and exits with 1. A terminology server holds the value sets it was given: tx.fhir.org holds the HL7 ones, but not, for example, those of the KBV.
 
@@ -97,7 +97,7 @@ uv run ehrsql test growth_chart.yaml --servers servers.yaml --server lake
 
 `--server` names the server when there is more than one.
 
-The command prints each rule that fails, and exits with 1 when any rule fails. When the contract binds value sets that it does not pin, that are not in `value_set_member`, or whose codes there differ from the pins, or when the table is missing, it says so and exits with 2 before it runs any rule.
+The command prints each rule that fails, and exits with 1 when any rule fails. When the codes of the value sets are not loaded, the rules that read `value_set_member` fail, and the command says to load them.
 
 **Export** conforming data to an openEHR CDR. The export tests the data first, and records each committed composition in a ledger, so a second run skips them. It reads the rows through [Ibis](https://ibis-project.org), with the same connection that the Data Contract CLI builds for the test:
 
@@ -109,7 +109,7 @@ uv run ehrsql export growth_chart.yaml tests/templates/growth_chart.opt --server
 
 `--dry-run` writes the compositions as JSON and commits nothing. The CDR's user and password can be given in `OPENEHR_CDR_USER` and `OPENEHR_CDR_PASSWORD`.
 
-What is not supported yet: ACTION entries (the compiler warns and leaves them out), DV_STATE, DV_PARAGRAPH, DV_INTERVAL, and elements that allow any data type. The export does not yet build every composition a CDR accepts: an element whose name the template constrains to a coded text gets a plain text name, a coded text whose external code the template fixes does not take the template's text, a slot cluster in a protocol that the template allows once can be written twice, and a slot cluster nested in another slot cluster loses its archetype id. The tests mark these cases in `tests/test_export.py`. The tests run on DuckDB and PostgreSQL only; other server types connect through the Data Contract CLI but are not tested here. Value sets are checked only when the template binds them in the form of section 12.4, `terminology://fhir.hl7.org/ValueSet/$expand?url=<canonical url>`, where a version is part of the canonical URL, and with no further parameter; any other binding, such as an ECL expression, is not checked, and the compiler warns. Subsumption and concept maps are not covered (section 7).
+What is not supported yet: DV_PARAGRAPH, an interval whose template does not say the type of its bounds (section 10.4), and elements that allow any data type. A name that the template codes in an external terminology is written as plain text (section 9.7). The unit of a quantity that the template constrains only by its property, such as Concentration, is not checked against the property, because that needs UCUM's dimensions; a CDR checks it. A date or time whose template forbids a complete value (`XX` in its pattern) has no columns (section 10.3). The rule that an optional cluster has its mandatory items does not see a cluster that has a value only in a table two levels below it. The tests run on DuckDB and PostgreSQL only; other server types connect through the Data Contract CLI but are not tested here. Value sets are checked only when the template binds them in the form of section 12.4, `terminology://fhir.hl7.org/ValueSet/$expand?url=<canonical url>`, where a version is part of the canonical URL, and with no further parameter; any other binding, such as an ECL expression, is not checked, and the compiler warns. Subsumption and concept maps are not covered (section 7).
 
 ## Running the tests
 

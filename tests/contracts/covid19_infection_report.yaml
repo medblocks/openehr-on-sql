@@ -176,6 +176,40 @@ schema:
     logicalType: string
     description: 'Country: Country - a nation as commonly understood or generally accepted.'
     required: false
+- name: composition_usual_place_of_residency
+  logicalType: object
+  description: Address details aligned with FHIR resource.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: use
+    logicalType: string
+    description: 'Use: The purpose of the address.'
+    required: false
+    quality:
+    - id: use_valid_values
+      description: use is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Home
+      mustBe: 0
+  - name: country
+    logicalType: string
+    description: 'Country: Country - a nation as commonly understood or generally accepted.'
+    required: false
 - name: first_test
   logicalType: object
   description: The result, including findings and the laboratory's interpretation, of an investigation performed on specimens
@@ -235,10 +269,11 @@ schema:
     required: false
   quality:
   - id: test_name_code
-    description: 'Test name: the code is one that the template allows, with its terminology, and for a local code its text.'
+    description: 'Test name: the code is one that the template allows, with its terminology, and its text when the template
+      gives one.'
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE test_name_code IS NOT NULL AND NOT ((test_name_terminology = 'SNOMED-CT' AND
-      test_name_code = '1240741000000103'))
+      test_name_code = '1240741000000103' AND test_name = '2019-nCoV (novel coronavirus) serology'))
     mustBe: 0
   - id: test_reason_set_together
     description: 'Test reason: its columns are all set, or all null.'
@@ -247,14 +282,17 @@ schema:
       IS NULL) OR (test_reason IS NOT NULL AND test_reason_code IS NOT NULL AND test_reason_terminology IS NOT NULL))
     mustBe: 0
   - id: test_reason_code
-    description: 'Test reason: the code is one that the template allows, with its terminology, and for a local code its text.'
+    description: 'Test reason: the code is one that the template allows, with its terminology, and its text when the template
+      gives one.'
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE test_reason_code IS NOT NULL AND NOT ((test_reason_terminology = 'WHO-COVID-TEST_REASON'
-      AND test_reason_code = 'CASE_CONTACT') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON' AND test_reason_code =
-      'SEEKING_HC') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON' AND test_reason_code = 'POE_DETECTION') OR (test_reason_terminology
-      = 'WHO-COVID-TEST_REASON' AND test_reason_code = 'REPATRIATION') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON'
-      AND test_reason_code = 'SURVEILLANCE') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON' AND test_reason_code =
-      'UNKNOWN'))
+      AND test_reason_code = 'CASE_CONTACT' AND test_reason = 'Contact of a case.') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON'
+      AND test_reason_code = 'SEEKING_HC' AND test_reason = 'Seeking Healthcare due to suspicion of COVID-19.') OR (test_reason_terminology
+      = 'WHO-COVID-TEST_REASON' AND test_reason_code = 'POE_DETECTION' AND test_reason = 'Detected at point of entry.') OR
+      (test_reason_terminology = 'WHO-COVID-TEST_REASON' AND test_reason_code = 'REPATRIATION' AND test_reason = 'Repatriation.')
+      OR (test_reason_terminology = 'WHO-COVID-TEST_REASON' AND test_reason_code = 'SURVEILLANCE' AND test_reason = 'Routine
+      respiratory disease surveillance systems (e.g. influenza).') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON' AND
+      test_reason_code = 'UNKNOWN' AND test_reason = 'Unknown.'))
     mustBe: 0
 - name: first_test_test_diagnosis
   logicalType: object
@@ -292,12 +330,14 @@ schema:
     required: true
   quality:
   - id: test_diagnosis_code
-    description: 'Test diagnosis: the code is one that the template allows, with its terminology, and for a local code its
-      text.'
+    description: 'Test diagnosis: the code is one that the template allows, with its terminology, and its text when the template
+      gives one.'
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE test_diagnosis_code IS NOT NULL AND NOT ((test_diagnosis_terminology = 'WHO-COVID-TEST_RESULT'
-      AND test_diagnosis_code = 'POSITIVE') OR (test_diagnosis_terminology = 'WHO-COVID-TEST_RESULT' AND test_diagnosis_code
-      = 'NEGATIVE') OR (test_diagnosis_terminology = 'WHO-COVID-TEST_RESULT' AND test_diagnosis_code = 'INCONCLUSIVE'))
+      AND test_diagnosis_code = 'POSITIVE' AND test_diagnosis = 'The Covid-19 test was positive.') OR (test_diagnosis_terminology
+      = 'WHO-COVID-TEST_RESULT' AND test_diagnosis_code = 'NEGATIVE' AND test_diagnosis = 'The Covid-19 test was negative.')
+      OR (test_diagnosis_terminology = 'WHO-COVID-TEST_RESULT' AND test_diagnosis_code = 'INCONCLUSIVE' AND test_diagnosis
+      = 'The Covid-19 test was inconclusive.'))
     mustBe: 0
 - name: symptoms
   logicalType: object
@@ -330,7 +370,7 @@ schema:
     required: false
 - name: symptoms_influenza_like_symptoms
   logicalType: object
-  description: Reported observation of a physical or mental disturbance in an individual.
+  description: Symptoms known to be indicators of suspected Covid-19 infection
   properties:
   - name: id
     logicalType: string
@@ -383,11 +423,11 @@ schema:
       mustBe: 0
   quality:
   - id: symptom_sign_name_code
-    description: 'Symptom/Sign name: the code is one that the template allows, with its terminology, and for a local code
-      its text.'
+    description: 'Symptom/Sign name: the code is one that the template allows, with its terminology, and its text when the
+      template gives one.'
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE symptom_sign_name_code IS NOT NULL AND NOT ((symptom_sign_name_terminology
-      = 'SNOMED-CT' AND symptom_sign_name_code = '315642008'))
+      = 'SNOMED-CT' AND symptom_sign_name_code = '315642008' AND symptom_sign_name = 'Influenza-like symptoms'))
     mustBe: 0
 - name: condition_summary
   logicalType: object
@@ -460,6 +500,156 @@ schema:
         - 'Yes'
         - 'No'
       mustBe: 0
+  - name: post_partum_condition_name
+    logicalType: string
+    description: 'Condition name: Condition name'
+    required: false
+    quality:
+    - id: post_partum_condition_name_valid_values
+      description: post_partum_condition_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Post-partum (<6 weeks)
+      mustBe: 0
+  - name: post_partum_status
+    logicalType: string
+    description: 'Status: Status'
+    required: false
+    quality:
+    - id: post_partum_status_valid_values
+      description: post_partum_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+      mustBe: 0
+  - name: immunodeficiency_condition_name
+    logicalType: string
+    description: 'Condition name: Condition name'
+    required: false
+    quality:
+    - id: immunodeficiency_condition_name_valid_values
+      description: immunodeficiency_condition_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Immunodeficiency including HIV
+      mustBe: 0
+  - name: immunodeficiency_status
+    logicalType: string
+    description: 'Status: Status'
+    required: false
+    quality:
+    - id: immunodeficiency_status_valid_values
+      description: immunodeficiency_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+      mustBe: 0
+  - name: cardiovascular_condition_name
+    logicalType: string
+    description: 'Condition name: Condition name'
+    required: false
+    quality:
+    - id: cardiovascular_condition_name_valid_values
+      description: cardiovascular_condition_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Cardiovascular disease including hypertension
+      mustBe: 0
+  - name: cardiovascular_status
+    logicalType: string
+    description: 'Status: Status'
+    required: false
+    quality:
+    - id: cardiovascular_status_valid_values
+      description: cardiovascular_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+      mustBe: 0
+  - name: diabetes_condition_name
+    logicalType: string
+    description: 'Condition name: Condition name'
+    required: false
+    quality:
+    - id: diabetes_condition_name_valid_values
+      description: diabetes_condition_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Diabetes
+      mustBe: 0
+  - name: diabetes_status
+    logicalType: string
+    description: 'Status: Status'
+    required: false
+    quality:
+    - id: diabetes_status_valid_values
+      description: diabetes_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+      mustBe: 0
+  - name: liver_disease_condition_name
+    logicalType: string
+    description: 'Condition name: Condition name'
+    required: false
+    quality:
+    - id: liver_disease_condition_name_valid_values
+      description: liver_disease_condition_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Liver disease
+      mustBe: 0
+  - name: liver_disease_status
+    logicalType: string
+    description: 'Status: Status'
+    required: false
+    quality:
+    - id: liver_disease_status_valid_values
+      description: liver_disease_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+      mustBe: 0
+  - name: renal_disease_condition_name
+    logicalType: string
+    description: 'Condition name: Condition name'
+    required: false
+    quality:
+    - id: renal_disease_condition_name_valid_values
+      description: renal_disease_condition_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Renal disease
+      mustBe: 0
+  - name: renal_disease_status
+    logicalType: string
+    description: 'Status: Status'
+    required: false
+    quality:
+    - id: renal_disease_status_valid_values
+      description: renal_disease_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+      mustBe: 0
 - name: condition_summary_chronic_neurological_disease
   logicalType: object
   description: Chronic neurological disease
@@ -503,6 +693,114 @@ schema:
         - 'Yes'
         - 'No'
       mustBe: 0
+- name: condition_summary_malignancy
+  logicalType: object
+  description: Malignancy
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: condition_summary_id
+    logicalType: string
+    description: The condition_summary row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: condition_summary.id
+  - name: condition_name
+    logicalType: string
+    description: 'Condition name: Condition name'
+    required: false
+    quality:
+    - id: condition_name_valid_values
+      description: condition_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Malignancy
+      mustBe: 0
+  - name: status
+    logicalType: string
+    description: 'Status: Status'
+    required: false
+    quality:
+    - id: status_valid_values
+      description: status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+      mustBe: 0
+- name: condition_summary_chronic_lung_disease
+  logicalType: object
+  description: Chronic lung disease
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: condition_summary_id
+    logicalType: string
+    description: The condition_summary row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: condition_summary.id
+  - name: condition_name
+    logicalType: string
+    description: 'Condition name: Condition name'
+    required: false
+    quality:
+    - id: condition_name_valid_values
+      description: condition_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Chronic lung disease
+      mustBe: 0
+  - name: status
+    logicalType: string
+    description: 'Status: Status'
+    required: false
+    quality:
+    - id: status_valid_values
+      description: status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+      mustBe: 0
+- name: condition_summary_other_condition
+  logicalType: object
+  description: Other condition
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: condition_summary_id
+    logicalType: string
+    description: The condition_summary row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: condition_summary.id
+  - name: condition_name
+    logicalType: string
+    description: 'Condition name: Condition name'
+    required: false
 - name: covid_procedure_summary
   logicalType: object
   description: A summary of historical procedures and therapies
@@ -540,6 +838,68 @@ schema:
     quality:
     - id: icu_care_status_valid_values
       description: icu_care_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+        - Unknown
+      mustBe: 0
+  - name: ventilation_procedure_name
+    logicalType: string
+    description: 'Procedure name: Procedure name'
+    required: false
+  - name: ventilation_status
+    logicalType: string
+    description: 'Status: Status'
+    required: false
+    quality:
+    - id: ventilation_status_valid_values
+      description: ventilation_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+        - Unknown
+      mustBe: 0
+  - name: ecmo_procedure_name
+    logicalType: string
+    description: 'Procedure name: Procedure name'
+    required: false
+    quality:
+    - id: ecmo_procedure_name_valid_values
+      description: ecmo_procedure_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - ECMO
+      mustBe: 0
+  - name: ecmo_status
+    logicalType: string
+    description: 'Status: Status'
+    required: false
+    quality:
+    - id: ecmo_status_valid_values
+      description: ecmo_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+        - Unknown
+      mustBe: 0
+  - name: isolation_procedure_name
+    logicalType: string
+    description: 'Procedure name: Procedure name'
+    required: false
+  - name: isolation_status
+    logicalType: string
+    description: 'Status: Status'
+    required: false
+    quality:
+    - id: isolation_status_valid_values
+      description: isolation_status is one of the values that the template allows.
       metric: invalidValues
       arguments:
         validValues:
@@ -950,7 +1310,7 @@ schema:
     required: true
 - name: symptoms_at0000_symptoms_after_test
   logicalType: object
-  description: Reported observation of a physical or mental disturbance in an individual.
+  description: Symptoms known to be indicators of suspected Covid-19 infection
   properties:
   - name: id
     logicalType: string
@@ -1003,11 +1363,11 @@ schema:
       mustBe: 0
   quality:
   - id: symptom_sign_name_code
-    description: 'Symptom/Sign name: the code is one that the template allows, with its terminology, and for a local code
-      its text.'
+    description: 'Symptom/Sign name: the code is one that the template allows, with its terminology, and its text when the
+      template gives one.'
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE symptom_sign_name_code IS NOT NULL AND NOT ((symptom_sign_name_terminology
-      = 'SNOMED-CT' AND symptom_sign_name_code = '315642008'))
+      = 'SNOMED-CT' AND symptom_sign_name_code = '315642008' AND symptom_sign_name = 'Influenza-like symptoms'))
     mustBe: 0
 - name: admission_to_hospital_at0000
   logicalType: object
@@ -1091,6 +1451,50 @@ schema:
         - 'No'
         - Unknown
       mustBe: 0
+  - name: ventilation_procedure_name
+    logicalType: string
+    description: 'Procedure name: Procedure name'
+    required: false
+  - name: ventilation_status
+    logicalType: string
+    description: 'Status: Status'
+    required: false
+    quality:
+    - id: ventilation_status_valid_values
+      description: ventilation_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+        - Unknown
+      mustBe: 0
+  - name: ecmo_procedure_name
+    logicalType: string
+    description: 'Procedure name: Procedure name'
+    required: false
+    quality:
+    - id: ecmo_procedure_name_valid_values
+      description: ecmo_procedure_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - ECMO
+      mustBe: 0
+  - name: ecmo_status
+    logicalType: string
+    description: 'Status: Status'
+    required: false
+    quality:
+    - id: ecmo_status_valid_values
+      description: ecmo_status is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 'Yes'
+        - 'No'
+        - Unknown
+      mustBe: 0
 - name: last_test
   logicalType: object
   description: The result, including findings and the laboratory's interpretation, of an investigation performed on specimens
@@ -1150,10 +1554,11 @@ schema:
     required: false
   quality:
   - id: test_name_code
-    description: 'Test name: the code is one that the template allows, with its terminology, and for a local code its text.'
+    description: 'Test name: the code is one that the template allows, with its terminology, and its text when the template
+      gives one.'
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE test_name_code IS NOT NULL AND NOT ((test_name_terminology = 'SNOMED-CT' AND
-      test_name_code = '1240741000000103'))
+      test_name_code = '1240741000000103' AND test_name = '2019-nCoV (novel coronavirus) serology'))
     mustBe: 0
   - id: test_reason_set_together
     description: 'Test reason: its columns are all set, or all null.'
@@ -1162,14 +1567,17 @@ schema:
       IS NULL) OR (test_reason IS NOT NULL AND test_reason_code IS NOT NULL AND test_reason_terminology IS NOT NULL))
     mustBe: 0
   - id: test_reason_code
-    description: 'Test reason: the code is one that the template allows, with its terminology, and for a local code its text.'
+    description: 'Test reason: the code is one that the template allows, with its terminology, and its text when the template
+      gives one.'
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE test_reason_code IS NOT NULL AND NOT ((test_reason_terminology = 'WHO-COVID-TEST_REASON'
-      AND test_reason_code = 'CASE_CONTACT') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON' AND test_reason_code =
-      'SEEKING_HC') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON' AND test_reason_code = 'POE_DETECTION') OR (test_reason_terminology
-      = 'WHO-COVID-TEST_REASON' AND test_reason_code = 'REPATRIATION') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON'
-      AND test_reason_code = 'SURVEILLANCE') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON' AND test_reason_code =
-      'REASON_UNKNOWN'))
+      AND test_reason_code = 'CASE_CONTACT' AND test_reason = 'Contact of a case.') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON'
+      AND test_reason_code = 'SEEKING_HC' AND test_reason = 'Seeking Healthcare due to suspicion of COVID-19.') OR (test_reason_terminology
+      = 'WHO-COVID-TEST_REASON' AND test_reason_code = 'POE_DETECTION' AND test_reason = 'Detected at point of entry.') OR
+      (test_reason_terminology = 'WHO-COVID-TEST_REASON' AND test_reason_code = 'REPATRIATION' AND test_reason = 'Repatriation.')
+      OR (test_reason_terminology = 'WHO-COVID-TEST_REASON' AND test_reason_code = 'SURVEILLANCE' AND test_reason = 'Routine
+      respiratory disease surveillance systems (e.g. influenza).') OR (test_reason_terminology = 'WHO-COVID-TEST_REASON' AND
+      test_reason_code = 'REASON_UNKNOWN' AND test_reason = 'Unknown.'))
     mustBe: 0
 - name: last_test_test_diagnosis
   logicalType: object
@@ -1207,13 +1615,15 @@ schema:
     required: true
   quality:
   - id: test_diagnosis_code
-    description: 'Test diagnosis: the code is one that the template allows, with its terminology, and for a local code its
-      text.'
+    description: 'Test diagnosis: the code is one that the template allows, with its terminology, and its text when the template
+      gives one.'
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE test_diagnosis_code IS NOT NULL AND NOT ((test_diagnosis_terminology = 'WHO-COVID-TEST_RESULT'
-      AND test_diagnosis_code = 'POSITIVE') OR (test_diagnosis_terminology = 'WHO-COVID-TEST_RESULT' AND test_diagnosis_code
-      = 'NEGATIVE') OR (test_diagnosis_terminology = 'WHO-COVID-TEST_RESULT' AND test_diagnosis_code = 'INCONCLUSIVE') OR
-      (test_diagnosis_terminology = 'WHO-COVID-TEST_RESULT' AND test_diagnosis_code = 'RESULT_UNKNOWN'))
+      AND test_diagnosis_code = 'POSITIVE' AND test_diagnosis = 'The Covid-19 test was positive.') OR (test_diagnosis_terminology
+      = 'WHO-COVID-TEST_RESULT' AND test_diagnosis_code = 'NEGATIVE' AND test_diagnosis = 'The Covid-19 test was negative.')
+      OR (test_diagnosis_terminology = 'WHO-COVID-TEST_RESULT' AND test_diagnosis_code = 'INCONCLUSIVE' AND test_diagnosis
+      = 'The Covid-19 test was inconclusive.') OR (test_diagnosis_terminology = 'WHO-COVID-TEST_RESULT' AND test_diagnosis_code
+      = 'RESULT_UNKNOWN' AND test_diagnosis = 'The Covid-19 test was unknown.'))
     mustBe: 0
 - name: covid_outcomes
   logicalType: object

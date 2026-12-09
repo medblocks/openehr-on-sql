@@ -54,20 +54,7 @@ def test_one_observation_holds_both_events(tmp_path):
 # Templates whose compositions a CDR still refuses, and why. Each is listed under "What is not
 # supported yet" in README.md. The marks are strict: when the export is fixed, the test fails
 # until its mark is taken away.
-CODED_NAME = "an element whose name the template constrains to DV_CODED_TEXT gets a DV_TEXT name"
-REFUSED = {
-    ("ccta_report", "ehrbase"): CODED_NAME,
-    ("ccta_report", "ferroehr"): CODED_NAME,
-    ("treat_registry", "ehrbase"): CODED_NAME,
-    ("treat_registry", "ferroehr"): CODED_NAME,
-    ("international_patient_summary", "ehrbase"): CODED_NAME,
-    ("international_patient_summary", "ferroehr"): CODED_NAME,
-    ("covid19_infection_report", "ehrbase"): "a coded text with an external code fixed by the template needs the template's text",
-    ("covid19_infection_report", "ferroehr"): "a coded text with an external code fixed by the template needs the template's text",
-    ("ereferral", "ehrbase"): "a slot cluster in a protocol is written twice where the template allows it 0..1",
-    ("ereferral", "ferroehr"): "a slot cluster in a protocol is written twice where the template allows it 0..1",
-    ("molecular_pathology", "ehrbase"): "a slot cluster nested in another slot cluster loses its archetype id",
-}
+REFUSED: dict[tuple[str, str], str] = {}
 
 
 def _cases():

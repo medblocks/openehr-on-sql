@@ -389,7 +389,7 @@ The first paragraph of the documentation is quoted, without Markdown marks. An a
 | input | a contract, and a connection to the data that claims to conform to it |
 | output | a result for each rule of the contract, passed or failed, with the number of rows that fail; and one overall result |
 
-The data conforms when every rule passes (section 15). A contract that binds FHIR value sets needs their codes in the place that holds the data, and the test stops before any rule runs when they are missing (section 12.4). An implementation MAY use any tool that runs the rules of an ODCS contract.
+The data conforms when every rule passes (section 15). A contract that binds FHIR value sets needs their codes in the place that holds the data. When they are missing, the rules that read them fail (section 12.4). An implementation MAY use any tool that runs the rules of an ODCS contract.
 
 The connection is a server in the sense of ODCS: an entry of a `servers` section, with its type (such as `postgres`, `duckdb`, `snowflake` or `databricks`) and where the tables are. The compiled contract has no `servers` section, because compilation depends only on the template (section 8.1) and every producer keeps its data somewhere else. A producer adds its servers to its own copy of the contract, or gives them in a separate file in the same form. Credentials are not part of a server. They are given to the tool that connects, for example in its environment variables. The same servers serve the test and the export (section 8.3), so the export reads the data exactly where the test checked it.
 
@@ -407,11 +407,11 @@ The connection to the data is a server, as for the test (section 8.2). An export
 | | |
 |---|---|
 | input | one or more contracts, and a FHIR terminology server |
-| output | a CSV file with the codes of every value set that the contracts check codes against, in the columns of the table `value_set_member` (section 12.4), and the contracts with the codes of each value set pinned in them |
+| output | a CSV file with the codes of every value set that the contracts check codes against, in the columns of the table `value_set_member` (section 12.4), and the contracts with the number of codes of each value set pinned in them |
 
 The implementation expands each value set with the FHIR operation `ValueSet/$expand`, and follows the pages of the expansion until it has every code. When a value set cannot be expanded, the operation fails, names each value set that failed, and writes no file. A file without one of the value sets could not pass the test anyway (section 12.4). The file is CSV because every engine and every loading tool reads it, and one file can hold the value sets of many contracts, since one table serves them all.
 
-The operation then pins the codes of each value set in every contract it read, as section 12.4 describes. The contracts and the file are published together: the contract says which codes it accepts, and the file holds them. Compiling a contract again removes the pins, so the value sets are expanded again after each compile.
+The operation then pins the number of codes of each value set in every contract it read, as section 12.4 describes. The contracts and the file are published together: the contract says which codes it accepts, and the file holds them. Compiling a contract again removes the pins, so the value sets are expanded again after each compile.
 
 The producer loads the file into the place that holds the data. It can do so with its own tools, and an implementation MAY offer to load it:
 
@@ -513,6 +513,10 @@ The same rule names the columns of the fixed tables:
 | `EHR.ehr_status` (adds nothing) → `subject` → `external_ref` (adds nothing) → `id` → `value` | `subject_id` |
 
 The names come from the Reference Model and the template, and for a code from the FLAT format. A reader who knows the Reference Model can predict them, and a reader who does not can still read them.
+
+A template can list more objects in an attribute than the attribute's cardinality allows. The Person name archetype, for example, lists "Name type" and "Structured name" in one `items` whose cardinality is `1..1`: a name has one or the other. The objects that merge into the row each get their columns, and a rule checks that no more of them have a value than the cardinality allows. It keeps the cardinality, which section 3.3 keeps, without a column for which object the row holds.
+
+An optional cluster that merges into its parent can have mandatory items: "Structured name" is optional, but when a name is structured it has a given name and a family name. The columns of those items cannot be required, because the cluster may be absent. So a rule checks that when any column of the cluster has a value, its mandatory items have one too. A row of a table below the cluster, such as a middle name, also gives the cluster a value, so a rule on that table checks that its parent row has the mandatory items. These rules keep the occurrences of the template (section 3.3), which a CDR checks on every composition.
 
 ### 9.3 An object that repeats is its own table
 
@@ -619,6 +623,15 @@ Then:
 | 1 minute | `_1_minute` |
 | Order | `order_` |
 
+#### Names that the template codes
+
+A template can constrain the name of a node to a coded text, with local codes of the archetype. The name then says what the node holds. In the TREAT registry template, a cluster of the SCORAD archetype is named "Head and neck", "Upper limbs", "Trunk" or "Lower limbs", and an element below it is named "Redness", "Thickness", "Crusting" or "Lichenification". A CDR checks such a name: it must be a DV_CODED_TEXT with one of the codes.
+
+- When the template allows one code, or fixes the text of the name to the text of one code, the name is fixed. The table and its columns are named after that text, and the export writes the name as a DV_CODED_TEXT with that code. The contract needs no column for it.
+- When the template allows several codes and fixes none, the name is a choice, and the row says which one it holds. The node gets a column `<x>_name`, a string whose valid values are the texts of the codes, where `<x>` is the name the node's columns start with. The node's table and columns are named after the first code. In a table of its own (sections 9.3 and 9.8), `<x>_name` is required. Merged into its parent (section 9.2), it is set when the node has a value, and only then.
+
+The export writes the name as a DV_CODED_TEXT, with the code whose text the row holds and the terminology `local`. This keeps the term texts and their codes, which section 3.3 keeps, and holds them as one readable column. A name coded in an external terminology is not supported yet: the export writes it as a DV_TEXT.
+
 ### 9.8 Clusters
 
 A cluster archetype that fills a slot of the template is always a table of its own, even when the slot holds only one cluster. The table is named `<parent table>_<cluster name>`. It has the columns `id` and `<parent table>_id` of section 9.3, and `position` when the slot repeats in an ordered list. When the slot does not repeat, `<parent table>_id` is unique, so a parent row has at most one cluster row.
@@ -646,6 +659,8 @@ An OBSERVATION holds its data in a HISTORY of events. In the tables, each row of
 - When the template allows it more than once, each row is an OBSERVATION of its own, with one EVENT.
 
 The structures between the observation and its elements add nothing to the names. `OBSERVATION.data`, `HISTORY.events`, `EVENT.data`, `EVENT.state` and `OBSERVATION.protocol` are all flattened, no prefix. So the elements of the event's data, its state and the observation's protocol are all columns of the row, named after the elements.
+
+An element that the template puts in more than one event is one column, shared by the rows of all those events. The element is found by its path within the event, and the path includes the node's name, as an openEHR path does (`items[at0004 and name/value='Trunk']`). Two siblings with the same node id or the same archetype, which the template names apart, are two elements, each with its own columns or table.
 
 The event's own attributes are columns when the template leaves them open:
 
@@ -730,6 +745,39 @@ The other attributes of the instruction and the activity are not columns:
 
 This follows section 3.3: the contract keeps what the modeller defined in the archetype, and leaves out the attributes that serve a workflow engine or repeat the elements. A template that requires `narrative`, `expiry_time`, `wf_definition` or `timing` cannot be compiled, because the export could not write a value that the template would accept.
 
+### 9.12 Evaluations and admin entries
+
+An EVALUATION, such as a problem or diagnosis, and an ADMIN_ENTRY, such as a triage or an admission, have no events and no activities. Each row of their table is one entry. `ENTRY.data` is flattened, no prefix, so the elements of the entry are columns of its row, named after the elements. In a template with the admin entry Triage (`openEHR-EHR-ADMIN_ENTRY.triage.v0`), the elements "Priority assignment", "Rationale" and "Disposition" are the columns `priority_assignment`, `rationale` and `disposition` of the table `triage`. A cluster or an element that repeats is a table below the entry's table, as anywhere else (section 9.3).
+
+An EVALUATION is a CARE_ENTRY, so it also has a `protocol`, which is flattened, no prefix, into the same row. An ADMIN_ENTRY is not a CARE_ENTRY: it records an administrative fact, not care, and it has `data` only.
+
+When the template allows the entry once in a composition (its occurrences are `0..1` or `1..1`), the table has a rule `<table>_once`: a composition has at most one row. When it allows more, each row is an entry of its own, and the export writes one EVALUATION or ADMIN_ENTRY for each row. The other attributes of the entry follow ENTRY and CARE_ENTRY in Appendix A.
+
+This follows section 3.3: these entries hold nothing but the elements the modeller defined, so they need nothing but those columns.
+
+### 9.13 Actions
+
+An ACTION records something that was done, such as a procedure or a dose of a medication. Each row of an action's table is one ACTION. `ACTION.description` is flattened, no prefix, so the elements of the action are columns of its row, and so is the `protocol`, as for every CARE_ENTRY. In the procedure action (`openEHR-EHR-ACTION.procedure.v1`), "Procedure name" is the column `procedure_name` of the table `procedure`. A cluster or an element that repeats is a table below the action's table (section 9.3).
+
+The action's own attributes:
+
+| attribute | treatment | why |
+|---|---|---|
+| `ACTION.time` | column `time`, timestamp, required | When the action was done. It is required in the Reference Model, and no template fixes it. It is named `oe_time` when an element of the template has the name `time` (section 9.10). |
+| `ACTION.ism_transition` | from the template | The step of the instruction state machine that the action reached. A row means the action was carried out, so the state is completed (below). |
+| `ACTION.instruction_details` | left out | A reference to the INSTRUCTION that the action carries out, by the identifier the CDR gave the instruction's composition, and an expression for a workflow engine. A contract holds neither. |
+| `ISM_TRANSITION.transition` | left out | The change between two states of the state machine, such as "start". It describes the workflow, not what was done. |
+| `ISM_TRANSITION.reason` | left out | Free texts that say why the state changed. Archetypes that need a reason model it as an element of the description, which is a column. |
+
+**The state of an action.** An archetype names the steps of its pathway, such as "Procedure planned", "Procedure cancelled" and "Procedure completed", and binds each step to one state of the instruction state machine: planned, cancelled, completed. In a contract, a row of an action means that the action was carried out. There is no column for its state or its step, and the export writes the state completed (`openehr` 532), with the template's careflow step whose state is completed:
+
+- When the template has one completed step, such as "Procedure completed", the export writes that step.
+- When it has more than one, such as "Medication course completed" and "Prescription fulfilled" in the medication action, a row cannot say which, so the export writes the state completed and no careflow step. A template that requires the careflow step cannot be compiled.
+- When it keeps one step only, whatever its state, the template fixes it, and the export writes that step and its state. A template that keeps only "Dose administered" (active) records doses that were given.
+- When it has steps and none of them is completed, and more than one step, the template cannot be compiled: a contract template must keep a completed step, or one step only (section 5).
+
+The cost is that a contract cannot record an action that did not happen as planned: a cancelled procedure, a postponed appointment or a suspended medication. These are states of a workflow. A system that manages the workflow holds them, and a contract holds what was done. A template that keeps one step, such as a template for cancellations only, can still record that step. This follows section 3.3: the contract keeps the elements the modeller defined for the action, and leaves the state machine, which serves workflow engines, to the template. A template that requires `instruction_details`, or the `transition` or `reason` of its careflow step, cannot be compiled, because the export could not write a value that the template would accept.
+
 ## 10. Foundation types
 
 The foundation types are defined in [BASE, Foundation Types](https://specifications.openehr.org/releases/BASE/Release-1.2.0/foundation_types.html). The Reference Model builds every value from them.
@@ -777,6 +825,10 @@ Partial values are rare in structured data, and no engine type holds them, so al
 
 ODCS has no duration type. A duration is ISO 8601 text, such as `PT30M`.
 
+A template can forbid part of a date or time with `XX` in its pattern, such as `yyyy-??-XX` for a date without a day. Such an element can never hold a complete value, so it cannot be a column of a contract. The compiler warns, and the element has no columns. A contract template that needs the element must allow a complete value (section 5).
+
+A template can limit the fields of a duration with a pattern, such as `PYMWD` (years, months, weeks and days) or `PTS` (seconds only). The duration's column then has a `pattern` option that allows only those fields: `PYMWD` becomes `^-?P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?$`. A CDR refuses a duration with a field the pattern does not allow, such as `PT1H` where the pattern is `PYMWD`.
+
 ### 10.4 Intervals
 
 An [`Interval<T>`](https://specifications.openehr.org/releases/BASE/Release-1.2.0/foundation_types.html#_interval_class) merges its two bounds with the prefixes `lower` and `upper`: the columns of `T`, as `<x>_lower_…` and `<x>_upper_…`.
@@ -784,6 +836,8 @@ An [`Interval<T>`](https://specifications.openehr.org/releases/BASE/Release-1.2.
 - Every bound is inclusive. `lower_included` and `upper_included` are always true.
 - A null bound is unbounded. `lower_unbounded` is true when the lower columns are null, and the same for upper.
 - The lower bound is not greater than the upper bound. Two quantities have the same units.
+
+The type of the bounds comes from the template: from `DV_INTERVAL<T>`, or from the constraints on `lower` and `upper`. Some exports of a template write a bare `DV_INTERVAL`, without its parameter and without bounds, even where the archetype says `DV_INTERVAL<DV_DATE_TIME>`. Such an interval has no columns, and the compiler warns, because nothing in the template says what its columns would hold. The contract template can fix it by constraining one of the bounds.
 
 ### 10.5 Containers
 
@@ -829,8 +883,8 @@ The data types are defined in the [Data Types Information Model](https://specifi
 | DV_URI | `<x>` | string (`format: uri`) | |
 | DV_EHR_URI | `<x>` | string (`format: uri`) | the scheme is `ehr` (pattern `^ehr:`) |
 | DV_PARSABLE | `<x>`, `<x>_formalism` | string | set together |
-| DV_MULTIMEDIA | `<x>_uri`, `<x>_media_type`, `<x>_size`, `<x>_alternate_text` | string, string, integer, string | uri, media type and size set together |
-| DV_STATE | `<x>`, `<x>_code`, `<x>_terminology`, `<x>_is_terminal` | string, boolean | all set together |
+| DV_MULTIMEDIA | `<x>_uri`, `<x>_media_type`, `<x>_size`, `<x>_alternate_text` | string, string, integer, string | uri, media type and size set together; the media type is one of the template's, when it lists them |
+| DV_STATE | as DV_CODED_TEXT: `<x>`, `<x>_code`, `<x>_terminology`; or `<x>` alone for local codes | string | as DV_CODED_TEXT (section 12.5) |
 | DV_INTERVAL&lt;T&gt; | the columns of T, as `<x>_lower_…` and `<x>_upper_…` | as T | section 10.4 |
 | DV_GENERAL_TIME_SPECIFICATION, DV_PERIODIC_TIME_SPECIFICATION | `<x>`, `<x>_formalism` | string | set together |
 | DV_PARAGRAPH | | | not supported |
@@ -845,7 +899,7 @@ The data types are defined in the [Data Types Information Model](https://specifi
 
 A change of the template that allows a second unit or a code of another terminology changes the columns. That is a change of the contract, as any change of the template is.
 
-**A code is checked as one value.** A code means something only together with its terminology, and a local code also with its text. When a DV_CODED_TEXT keeps its three columns, a rule checks the three together: the pair (`<x>_terminology`, `<x>_code`) is one of the pairs that the template allows, and for a local code `<x>` is its text. Two separate lists of valid values, one for the codes and one for the terminologies, would accept a code of one terminology with the name of another. The rule for an ordinal checks the number, the code, the terminology and the text in the same way. When the template binds a terminology but lists no codes, the rule checks the terminology only (section 15). When it binds a FHIR value set, the code is checked against the codes of that value set (section 12.4).
+**A code is checked as one value.** A code means something only together with its terminology, and a local code also with its text. When a DV_CODED_TEXT keeps its three columns, a rule checks the three together: the pair (`<x>_terminology`, `<x>_code`) is one of the pairs that the template allows, and for a local code `<x>` is its text. A template can also give the text of an external code, as a term definition with the code `<terminology>::<code>`, such as `SNOMED-CT::1240741000000103`. Then `<x>` must be that text too, because a CDR checks it against the template. Two separate lists of valid values, one for the codes and one for the terminologies, would accept a code of one terminology with the name of another. The rule for an ordinal checks the number, the code, the terminology and the text in the same way. When the template binds a terminology but lists no codes, the rule checks the terminology only (section 15). When it binds a FHIR value set, the code is checked against the codes of that value set (section 12.4).
 
 The attributes of a data value that have no column, such as `normal_range`, `accuracy` or `mappings`, are listed in Appendix A with their reasons.
 
@@ -967,31 +1021,37 @@ The table is the same in every contract that has it, and one table serves every 
 The table `value_set_member` has two rules of its own:
 
 - `value_set_member_key`: a value set has each code of a code system once.
-- `value_set_member_loaded`: every value set of the contract has rows. Once the codes are pinned (below), every value set has exactly the number of distinct (`system`, `code`) pairs that its pin gives.
+- `value_set_member_loaded`: every value set of the contract has rows. Once the codes are pinned (below), every value set has exactly the number of distinct (`system`, `code`) pairs of its expansion.
 
-**Pinned codes.** The table `value_set_member` is in the place that holds the data, and the producer can write to it. A producer that adds a code of its own to a value set, loads another version of it, or keeps only part of it, would then pass every rule against codes the contract never allowed. A contract that names a value set but accepts whatever codes the table holds says nothing about the codes. So the contract pins the codes of each value set it binds, when they are expanded (section 8.4). The pins are a custom property of the table `value_set_member`, named `valueSetExpansions`, with one entry for each value set:
+**Pinned codes.** The table `value_set_member` is in the place that holds the data, and the producer can write to it. A producer that loads only part of a value set, another version of it, or adds a code of its own, would then pass every rule against codes the contract never allowed. So the contract pins the number of codes of each value set it binds, when they are expanded (section 8.4). The number goes into the rule `value_set_member_loaded`, which then compares it with the number of distinct (`system`, `code`) pairs of each value set in the table:
 
 ```yaml
-- name: value_set_member
-  customProperties:
-  - property: valueSetExpansions
-    value:
-    - url: http://hl7.org/fhir/ValueSet/condition-severity
-      codes: 3
-      sha256: 5b0c…
+- id: value_set_member_loaded
+  type: sql
+  query: |
+    SELECT COUNT(*) FROM (
+      SELECT 'http://hl7.org/fhir/ValueSet/condition-severity' AS value_set, 3 AS codes
+    ) AS needed
+    LEFT JOIN (SELECT value_set, COUNT(*) AS codes
+               FROM (SELECT DISTINCT value_set, system, code FROM {object}) AS d
+               GROUP BY value_set) AS found
+      ON found.value_set = needed.value_set
+    WHERE found.codes IS NULL OR found.codes <> needed.codes
+  mustBe: 0
 ```
 
-`codes` is the number of distinct (`system`, `code`) pairs of the expansion. `sha256` is the SHA-256, in lowercase hexadecimal, of those pairs, each written as one line `system`, tab, `code`, line feed, in UTF-8, sorted by Unicode code point. A system URI and a code hold no tab or line feed, so the lines cannot be read two ways. The display is left out, because the rules of this section do not read it. A new display text of a code does not change the pin.
+The pin is a number and not a list of the codes or a hash of them, so that it stays a rule in plain SQL. Any tool that runs the rules of the contract checks it, on any engine (section 15). A list would make a contract as large as its value sets, and the hash functions, the functions that join strings and the order in which strings sort differ from engine to engine. A number catches the mistakes that happen in practice: a value set that was not loaded, or only in part, another version of it, and a code added to it. It does not catch a code replaced by another, which a mistake rarely does. A pin protects the contract from mistakes, not from a producer who wants to deceive it: whoever controls the data system controls the data too. This follows section 3.3: the value set is part of what the modeller bound, so the contract keeps it by more than its name, and the second test, because the check is an ordinary rule.
 
-The two are checked in different ways:
+**Where the codes come from.** The compiler does not expand the value sets, so compiling stays a pure function of the template (section 8.1). The producer loads the codes into `value_set_member`. An implementation can expand them from a FHIR terminology server, and can load them, for it (section 8.4). When the codes are not loaded, the test fails like any other: the table is missing, so every rule that reads it fails, or a value set has no rows or another number of codes, so `value_set_member_loaded` fails. The test needs no step of its own before the rules, so a contract is tested in full by any tool that runs its rules (section 8.2). An implementation SHOULD say, when `value_set_member_loaded` fails, that the failures of the rules of the value sets may come from codes that were not loaded, and not from the data.
 
-- The number of codes is a rule, `value_set_member_loaded`, in plain SQL. Any tool that runs the rules of the contract checks it, on any engine. It catches a code added or removed, but not a code replaced by another.
-- The hash is checked by the test of the implementation, which reads the codes of each value set and computes the hash itself. A hash cannot be a rule: the hash functions, the functions that join strings, and the order in which they sort differ from engine to engine, and the rules of a contract use only SQL that every engine runs (section 15).
 
-A pin protects the contract from mistakes, not from a producer who wants to deceive it: whoever controls the data system controls the data too. It is the same check that a lock file makes for the dependencies of a program. This follows section 3.3: the value set is part of what the modeller bound, so the contract keeps it exactly, and not only by its name.
+### 12.5 States
 
-**Where the codes come from.** The compiler does not expand the value sets, so compiling stays a pure function of the template (section 8.1). The producer loads the codes into `value_set_member`. An implementation can expand them from a FHIR terminology server, and can load them, for it (section 8.4). A test of data against a contract that binds value sets MUST stop before it runs any rule when the contract does not pin the codes of one of its value sets, when the table is missing, when it has no rows of one of the value sets, or when the codes of one of them do not match its pin. It MUST name what is wrong. Rows that fail only because the codes were not loaded say nothing about the data. SQL on FHIR does the same: a request whose value set cannot be resolved fails before any SQL runs.
+A DV_STATE is a state in a state machine that an archetype defines, such as the stage of a process. It holds a coded text, `value`, and `is_terminal`, which says whether the state ends the machine.
 
+The columns of a DV_STATE are the columns of its coded text, with the same rules (sections 12.1 and 12.4). The states almost always come from the archetype's own local codes, so the group is usually `<x>` alone, holding the text of the state, with the texts of the template as its valid values, like any list of local codes.
+
+`is_terminal` is not a column. Whether a state ends the machine belongs to the state, not to each row that is in it, so it is part of the model. The export writes the value the template fixes for it, and false when the template does not fix it. This follows section 3.3: a value that the template fixes is never a column.
 
 ## 13. EHR
 
@@ -1256,7 +1316,7 @@ The rules of a contract come from three places: the Reference Model, the templat
 | a combination is unique, such as `(<parent>_id, position)` or `(subject_namespace, subject_id)` | the contract | a schema-level `quality` rule with `metric: duplicateValues` and `arguments.properties` |
 | a column is required | the template: an element whose lower occurrence is at least 1, in a container that is required too; the RM: a mandatory attribute of a required group | `required: true` |
 | allowed values of one column: the texts of local codes, units, the numbers of an ordinal, event names | the template: a list of local codes, the units of a quantity, the values of an ordinal, the events of an observation | a `quality` rule with `metric: invalidValues`, `arguments.validValues` and `mustBe: 0` |
-| a code is one that the template allows, with its terminology, and for a local code its text | the template: a list of codes in a terminology, the symbols of an ordinal | a `quality` rule with `type: sql` (section 12.1) |
+| a code is one that the template allows, with its terminology, and its text when the template gives one | the template: a list of codes in a terminology, the symbols of an ordinal | a `quality` rule with `type: sql` (section 12.1) |
 | a code is a code of a FHIR value set, with its code system | the template: a `C_CODE_REFERENCE` to a FHIR value set | a `quality` rule with `type: sql` that reads the table `value_set_member` (section 12.4) |
 | a pattern | the template: a string pattern; the RM: the namespace pattern | `logicalTypeOptions.pattern` |
 | a range | the template: the range of an integer, a real, a count or a date | `logicalTypeOptions.minimum` and `maximum` |
@@ -1264,7 +1324,7 @@ The rules of a contract come from three places: the Reference Model, the templat
 
 A value set that the template lists as codes becomes a rule over the code, its terminology and, for a local code, its text, checked as one value (section 12.1). Local codes held by their text are one column, so their rule is a list of allowed values. A binding to a FHIR value set is checked against the codes of the value set in the table `value_set_member` (section 12.4). A binding of any other form, such as an ECL expression, is not checked (section 7).
 
-A rule that reads more than one column is written in a portable subset of SQL: comparison, `between`, `in`, `is null`, `and`, `or`, `not`, `case`, `count`, `count(distinct …)` and `floor`, a subquery in `from` with `group by` and `having` for a rule over the rows of one parent, and `exists` and `union all` for the rules of section 12.4. It names its table as `{object}`, which it may give an alias. Only the rules of section 12.4 name another table, `value_set_member`. For example, the columns of a quantity are set together:
+A rule that reads more than one column is written in a portable subset of SQL: comparison, `between`, `in`, `is null`, `and`, `or`, `not`, `case`, `count`, `count(distinct …)` and `floor`, a subquery in `from` with `group by` and `having` for a rule over the rows of one parent, and `exists`, `union all`, `distinct` and `left join` for the rules of section 12.4. It names its table as `{object}`, which it may give an alias. Only the rules of section 12.4 name another table, `value_set_member`. For example, the columns of a quantity are set together:
 
 ```yaml
 quality:
@@ -1480,8 +1540,8 @@ Inherits from `DATA_VALUE`.
 
 | attribute | from | occurrences | type | treatment | columns | reason |
 |---|---|---|---|---|---|---|
-| `value` |  | 1..1 | `DV_CODED_TEXT` | flattened | `<x>, <x>_code, <x>_terminology` | A coded text. The attribute value adds no name part. |
-| `is_terminal` |  | 1..1 | `Boolean` | stored | `<x>_is_terminal` | Whether the state is terminal. |
+| `value` |  | 1..1 | `DV_CODED_TEXT` | flattened | `<x>, <x>_code, <x>_terminology; or <x> alone for local codes` | The coded text of the state, with the columns and the rules of any coded text. The attribute value adds no name part (section 12.5). |
+| `is_terminal` |  | 1..1 | `Boolean` | from the template |  | The value the template fixes, else false. Whether a state ends the state machine is part of the model, not of each row (section 12.5). |
 
 #### DV_IDENTIFIER
 
@@ -1898,7 +1958,7 @@ Inherits from `PATHABLE`.
 
 | attribute | from | occurrences | type | treatment | columns | reason |
 |---|---|---|---|---|---|---|
-| `name` |  | 1..1 | `DV_TEXT` | from the template |  | The name of the template node. |
+| `name` |  | 1..1 | `DV_TEXT` | from the template |  | The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7). |
 | `archetype_node_id` |  | 1..1 | `String` | from the template |  | The node id, or the archetype id at an archetype root. |
 | `uid` |  | 0..1 | `UID_BASED_ID` | assigned on commit |  | The CDR gives identifiers to the objects it stores. |
 | `links` |  | 0..* | `List<LINK>` | left out |  | A link points at another object by its URI in the CDR, which the contract does not hold. |
@@ -2148,7 +2208,7 @@ Inherits from `LOCATABLE`.
 | `context` |  | 0..1 | `EVENT_CONTEXT` | flattened, no prefix |  | The EVENT_CONTEXT merges into the composition row without a prefix. |
 | `composer` |  | 1..1 | `PARTY_PROXY` | flattened | `composer_name` | A PARTY_IDENTIFIED. Required, and different for each composition. |
 | `content` |  | 0..* | `List<CONTENT_ITEM>` | own table | `<entry table>.composition_id` | One table for each entry archetype of the template. |
-| `name` | LOCATABLE | 1..1 | `DV_TEXT` | from the template |  | The name of the template node. |
+| `name` | LOCATABLE | 1..1 | `DV_TEXT` | from the template |  | The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7). |
 | `archetype_node_id` | LOCATABLE | 1..1 | `String` | from the template |  | The node id, or the archetype id at an archetype root. |
 | `uid` | LOCATABLE | 0..1 | `UID_BASED_ID` | assigned on commit |  | The CDR gives identifiers to the objects it stores. |
 | `links` | LOCATABLE | 0..* | `List<LINK>` | left out |  | A link points at another object by its URI in the CDR, which the contract does not hold. |
@@ -2187,7 +2247,7 @@ Inherits from `CONTENT_ITEM`.
 | `workflow_id` |  | 0..1 | `OBJECT_REF` | left out |  | A reference into a workflow engine, which a contract does not hold. |
 | `subject` |  | 1..1 | `PARTY_PROXY` | constant |  | PARTY_SELF: the subject of the EHR. A contract records data about its subject only. |
 | `provider` |  | 0..1 | `PARTY_PROXY` | left out |  | A party that templates rarely constrain. |
-| `name` | LOCATABLE | 1..1 | `DV_TEXT` | from the template |  | The name of the template node. |
+| `name` | LOCATABLE | 1..1 | `DV_TEXT` | from the template |  | The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7). |
 | `archetype_node_id` | LOCATABLE | 1..1 | `String` | from the template |  | The node id, or the archetype id at an archetype root. |
 | `uid` | LOCATABLE | 0..1 | `UID_BASED_ID` | assigned on commit |  | The CDR gives identifiers to the objects it stores. |
 | `links` | LOCATABLE | 0..* | `List<LINK>` | left out |  | A link points at another object by its URI in the CDR, which the contract does not hold. |
@@ -2210,12 +2270,135 @@ Inherits from `ENTRY`.
 | `workflow_id` | ENTRY | 0..1 | `OBJECT_REF` | left out |  | A reference into a workflow engine, which a contract does not hold. |
 | `subject` | ENTRY | 1..1 | `PARTY_PROXY` | constant |  | PARTY_SELF: the subject of the EHR. A contract records data about its subject only. |
 | `provider` | ENTRY | 0..1 | `PARTY_PROXY` | left out |  | A party that templates rarely constrain. |
-| `name` | LOCATABLE | 1..1 | `DV_TEXT` | from the template |  | The name of the template node. |
+| `name` | LOCATABLE | 1..1 | `DV_TEXT` | from the template |  | The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7). |
 | `archetype_node_id` | LOCATABLE | 1..1 | `String` | from the template |  | The node id, or the archetype id at an archetype root. |
 | `uid` | LOCATABLE | 0..1 | `UID_BASED_ID` | assigned on commit |  | The CDR gives identifiers to the objects it stores. |
 | `links` | LOCATABLE | 0..* | `List<LINK>` | left out |  | A link points at another object by its URI in the CDR, which the contract does not hold. |
 | `archetype_details` | LOCATABLE | 0..1 | `ARCHETYPED` | from the template |  | The archetype id, the template id and the RM version. |
 | `feeder_audit` | LOCATABLE | 0..1 | `FEEDER_AUDIT` | left out |  | The export does not record the feeder system yet (section 3.2). |
+
+#### OBSERVATION
+
+> Entry subtype for all clinical data in the past or present, i.e. which (by the time it is recorded) has already occurred. `OBSERVATION` data is expressed using the class `HISTORY<T>`, which guarantees that it is situated in time. `OBSERVATION` is used for all notionally objective (i.e. measured in some way) observations of phenomena, and patient-reported phenomena, e.g. pain.
+
+Inherits from `CARE_ENTRY`.
+
+| attribute | from | occurrences | type | treatment | columns | reason |
+|---|---|---|---|---|---|---|
+| `data` |  | 1..1 | `HISTORY<ITEM_STRUCTURE>` | flattened, no prefix | `the columns of its events` | Each row is one event of the history (section 9.9). |
+| `state` |  | 0..1 | `HISTORY<ITEM_STRUCTURE>` | left out |  | A second history of the subject's state, with events of its own. Archetypes record state on each event instead (EVENT.state, section 9.9): none of the observation archetypes of CKM defines this history. |
+| `protocol` | CARE_ENTRY | 0..1 | `ITEM_STRUCTURE` | flattened | `the columns of its elements` | The elements that the template defines merge into the entry's row (section 9.2). |
+| `guideline_id` | CARE_ENTRY | 0..1 | `OBJECT_REF` | left out |  | A reference to a guideline, which a template does not constrain. |
+| `language` | ENTRY | 1..1 | `CODE_PHRASE` | export setting |  | The language of the composition (COMPOSITION.language). |
+| `encoding` | ENTRY | 1..1 | `CODE_PHRASE` | constant |  | UTF-8 (IANA_character-sets). |
+| `other_participations` | ENTRY | 0..* | `List<PARTICIPATION>` | left out |  | Participations are left out (EVENT_CONTEXT). |
+| `workflow_id` | ENTRY | 0..1 | `OBJECT_REF` | left out |  | A reference into a workflow engine, which a contract does not hold. |
+| `subject` | ENTRY | 1..1 | `PARTY_PROXY` | constant |  | PARTY_SELF: the subject of the EHR. A contract records data about its subject only. |
+| `provider` | ENTRY | 0..1 | `PARTY_PROXY` | left out |  | A party that templates rarely constrain. |
+| `name` | LOCATABLE | 1..1 | `DV_TEXT` | from the template |  | The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7). |
+| `archetype_node_id` | LOCATABLE | 1..1 | `String` | from the template |  | The node id, or the archetype id at an archetype root. |
+| `uid` | LOCATABLE | 0..1 | `UID_BASED_ID` | assigned on commit |  | The CDR gives identifiers to the objects it stores. |
+| `links` | LOCATABLE | 0..* | `List<LINK>` | left out |  | A link points at another object by its URI in the CDR, which the contract does not hold. |
+| `archetype_details` | LOCATABLE | 0..1 | `ARCHETYPED` | from the template |  | The archetype id, the template id and the RM version. |
+| `feeder_audit` | LOCATABLE | 0..1 | `FEEDER_AUDIT` | left out |  | The export does not record the feeder system yet (section 3.2). |
+
+#### EVALUATION
+
+> Entry type for evaluation statements. Used for all kinds of statements which evaluate other information, such as interpretations of observations, diagnoses, differential diagnoses, hypotheses, risk assessments, goals and plans.
+
+Inherits from `CARE_ENTRY`.
+
+| attribute | from | occurrences | type | treatment | columns | reason |
+|---|---|---|---|---|---|---|
+| `data` |  | 1..1 | `ITEM_STRUCTURE` | flattened, no prefix | `the columns of its elements` | The elements that the template defines merge into the entry's row. Each row is one evaluation (section 9.12). |
+| `protocol` | CARE_ENTRY | 0..1 | `ITEM_STRUCTURE` | flattened | `the columns of its elements` | The elements that the template defines merge into the entry's row (section 9.2). |
+| `guideline_id` | CARE_ENTRY | 0..1 | `OBJECT_REF` | left out |  | A reference to a guideline, which a template does not constrain. |
+| `language` | ENTRY | 1..1 | `CODE_PHRASE` | export setting |  | The language of the composition (COMPOSITION.language). |
+| `encoding` | ENTRY | 1..1 | `CODE_PHRASE` | constant |  | UTF-8 (IANA_character-sets). |
+| `other_participations` | ENTRY | 0..* | `List<PARTICIPATION>` | left out |  | Participations are left out (EVENT_CONTEXT). |
+| `workflow_id` | ENTRY | 0..1 | `OBJECT_REF` | left out |  | A reference into a workflow engine, which a contract does not hold. |
+| `subject` | ENTRY | 1..1 | `PARTY_PROXY` | constant |  | PARTY_SELF: the subject of the EHR. A contract records data about its subject only. |
+| `provider` | ENTRY | 0..1 | `PARTY_PROXY` | left out |  | A party that templates rarely constrain. |
+| `name` | LOCATABLE | 1..1 | `DV_TEXT` | from the template |  | The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7). |
+| `archetype_node_id` | LOCATABLE | 1..1 | `String` | from the template |  | The node id, or the archetype id at an archetype root. |
+| `uid` | LOCATABLE | 0..1 | `UID_BASED_ID` | assigned on commit |  | The CDR gives identifiers to the objects it stores. |
+| `links` | LOCATABLE | 0..* | `List<LINK>` | left out |  | A link points at another object by its URI in the CDR, which the contract does not hold. |
+| `archetype_details` | LOCATABLE | 0..1 | `ARCHETYPED` | from the template |  | The archetype id, the template id and the RM version. |
+| `feeder_audit` | LOCATABLE | 0..1 | `FEEDER_AUDIT` | left out |  | The export does not record the feeder system yet (section 3.2). |
+
+#### ADMIN_ENTRY
+
+> Entry subtype for administrative information, i.e. information about setting up the clinical process, but not itself clinically relevant. Archetypes will define contained information.
+
+Inherits from `ENTRY`.
+
+| attribute | from | occurrences | type | treatment | columns | reason |
+|---|---|---|---|---|---|---|
+| `data` |  | 1..1 | `ITEM_STRUCTURE` | flattened, no prefix | `the columns of its elements` | The elements that the template defines merge into the entry's row. Each row is one admin entry (section 9.12). |
+| `language` | ENTRY | 1..1 | `CODE_PHRASE` | export setting |  | The language of the composition (COMPOSITION.language). |
+| `encoding` | ENTRY | 1..1 | `CODE_PHRASE` | constant |  | UTF-8 (IANA_character-sets). |
+| `other_participations` | ENTRY | 0..* | `List<PARTICIPATION>` | left out |  | Participations are left out (EVENT_CONTEXT). |
+| `workflow_id` | ENTRY | 0..1 | `OBJECT_REF` | left out |  | A reference into a workflow engine, which a contract does not hold. |
+| `subject` | ENTRY | 1..1 | `PARTY_PROXY` | constant |  | PARTY_SELF: the subject of the EHR. A contract records data about its subject only. |
+| `provider` | ENTRY | 0..1 | `PARTY_PROXY` | left out |  | A party that templates rarely constrain. |
+| `name` | LOCATABLE | 1..1 | `DV_TEXT` | from the template |  | The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7). |
+| `archetype_node_id` | LOCATABLE | 1..1 | `String` | from the template |  | The node id, or the archetype id at an archetype root. |
+| `uid` | LOCATABLE | 0..1 | `UID_BASED_ID` | assigned on commit |  | The CDR gives identifiers to the objects it stores. |
+| `links` | LOCATABLE | 0..* | `List<LINK>` | left out |  | A link points at another object by its URI in the CDR, which the contract does not hold. |
+| `archetype_details` | LOCATABLE | 0..1 | `ARCHETYPED` | from the template |  | The archetype id, the template id and the RM version. |
+| `feeder_audit` | LOCATABLE | 0..1 | `FEEDER_AUDIT` | left out |  | The export does not record the feeder system yet (section 3.2). |
+
+#### ACTION
+
+> Used to record a clinical action that has been performed, which may have been ad hoc, or due to the execution of an Activity in an Instruction workflow. Every Action corresponds to a careflow step of some kind or another.
+
+Inherits from `CARE_ENTRY`.
+
+| attribute | from | occurrences | type | treatment | columns | reason |
+|---|---|---|---|---|---|---|
+| `time` |  | 1..1 | `DV_DATE_TIME` | stored | `time` | When the action was done (section 9.13). |
+| `ism_transition` |  | 1..1 | `ISM_TRANSITION` | from the template |  | A row means the action was carried out: the state completed, with the template's completed careflow step, or the one step the template keeps (section 9.13). |
+| `instruction_details` |  | 0..1 | `INSTRUCTION_DETAILS` | left out |  | A reference to an instruction by the identifier the CDR gave its composition, which a contract does not hold (section 9.13). |
+| `description` |  | 1..1 | `ITEM_STRUCTURE` | flattened, no prefix | `the columns of its elements` | The elements that the template defines merge into the action's row (section 9.13). |
+| `protocol` | CARE_ENTRY | 0..1 | `ITEM_STRUCTURE` | flattened | `the columns of its elements` | The elements that the template defines merge into the entry's row (section 9.2). |
+| `guideline_id` | CARE_ENTRY | 0..1 | `OBJECT_REF` | left out |  | A reference to a guideline, which a template does not constrain. |
+| `language` | ENTRY | 1..1 | `CODE_PHRASE` | export setting |  | The language of the composition (COMPOSITION.language). |
+| `encoding` | ENTRY | 1..1 | `CODE_PHRASE` | constant |  | UTF-8 (IANA_character-sets). |
+| `other_participations` | ENTRY | 0..* | `List<PARTICIPATION>` | left out |  | Participations are left out (EVENT_CONTEXT). |
+| `workflow_id` | ENTRY | 0..1 | `OBJECT_REF` | left out |  | A reference into a workflow engine, which a contract does not hold. |
+| `subject` | ENTRY | 1..1 | `PARTY_PROXY` | constant |  | PARTY_SELF: the subject of the EHR. A contract records data about its subject only. |
+| `provider` | ENTRY | 0..1 | `PARTY_PROXY` | left out |  | A party that templates rarely constrain. |
+| `name` | LOCATABLE | 1..1 | `DV_TEXT` | from the template |  | The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7). |
+| `archetype_node_id` | LOCATABLE | 1..1 | `String` | from the template |  | The node id, or the archetype id at an archetype root. |
+| `uid` | LOCATABLE | 0..1 | `UID_BASED_ID` | assigned on commit |  | The CDR gives identifiers to the objects it stores. |
+| `links` | LOCATABLE | 0..* | `List<LINK>` | left out |  | A link points at another object by its URI in the CDR, which the contract does not hold. |
+| `archetype_details` | LOCATABLE | 0..1 | `ARCHETYPED` | from the template |  | The archetype id, the template id and the RM version. |
+| `feeder_audit` | LOCATABLE | 0..1 | `FEEDER_AUDIT` | left out |  | The export does not record the feeder system yet (section 3.2). |
+
+#### ISM_TRANSITION
+
+> Model of a transition in the Instruction State Machine, caused by a careflow step. The attributes document the careflow step as well as the ISM transition.
+
+Inherits from `PATHABLE`.
+
+| attribute | from | occurrences | type | treatment | columns | reason |
+|---|---|---|---|---|---|---|
+| `current_state` |  | 1..1 | `DV_CODED_TEXT` | from the template |  | Completed, or the state of the one step the template keeps (section 9.13). |
+| `transition` |  | 0..1 | `DV_CODED_TEXT` | left out |  | A change of the state machine, which describes the workflow, not what was done (section 9.13). |
+| `careflow_step` |  | 0..1 | `DV_CODED_TEXT` | from the template |  | The template's completed careflow step; none when it has more than one (section 9.13). |
+| `reason` |  | 0..* | `List<DV_TEXT>` | left out |  | Archetypes model a reason as an element of the description (section 9.13). |
+
+#### INSTRUCTION_DETAILS
+
+> Used to record details of the Instruction causing an Action.
+
+Inherits from `PATHABLE`.
+
+| attribute | from | occurrences | type | treatment | columns | reason |
+|---|---|---|---|---|---|---|
+| `instruction_id` |  | 1..1 | `LOCATABLE_REF` | left out |  | ACTION.instruction_details is left out (section 9.13). |
+| `activity_id` |  | 1..1 | `String` | left out |  | ACTION.instruction_details is left out (section 9.13). |
+| `wf_details` |  | 0..1 | `ITEM_STRUCTURE` | left out |  | ACTION.instruction_details is left out (section 9.13). |
 
 #### INSTRUCTION
 
@@ -2237,7 +2420,7 @@ Inherits from `CARE_ENTRY`.
 | `workflow_id` | ENTRY | 0..1 | `OBJECT_REF` | left out |  | A reference into a workflow engine, which a contract does not hold. |
 | `subject` | ENTRY | 1..1 | `PARTY_PROXY` | constant |  | PARTY_SELF: the subject of the EHR. A contract records data about its subject only. |
 | `provider` | ENTRY | 0..1 | `PARTY_PROXY` | left out |  | A party that templates rarely constrain. |
-| `name` | LOCATABLE | 1..1 | `DV_TEXT` | from the template |  | The name of the template node. |
+| `name` | LOCATABLE | 1..1 | `DV_TEXT` | from the template |  | The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7). |
 | `archetype_node_id` | LOCATABLE | 1..1 | `String` | from the template |  | The node id, or the archetype id at an archetype root. |
 | `uid` | LOCATABLE | 0..1 | `UID_BASED_ID` | assigned on commit |  | The CDR gives identifiers to the objects it stores. |
 | `links` | LOCATABLE | 0..* | `List<LINK>` | left out |  | A link points at another object by its URI in the CDR, which the contract does not hold. |
@@ -2255,7 +2438,7 @@ Inherits from `LOCATABLE`.
 | `timing` |  | 0..1 | `DV_PARSABLE` | left out |  | A parsable string for machines. When an archetype models timing, it does so with elements, such as CLUSTER.timing_daily, which are columns (section 9.11). |
 | `action_archetype_id` |  | 1..1 | `String` | from the template |  | The template's pattern; else /.*/, any ACTION. |
 | `description` |  | 1..1 | `ITEM_STRUCTURE` | flattened, no prefix | `the columns of its elements` | The elements that the template defines merge into the instruction's row (section 9.11). |
-| `name` | LOCATABLE | 1..1 | `DV_TEXT` | from the template |  | The name of the template node. |
+| `name` | LOCATABLE | 1..1 | `DV_TEXT` | from the template |  | The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7). |
 | `archetype_node_id` | LOCATABLE | 1..1 | `String` | from the template |  | The node id, or the archetype id at an archetype root. |
 | `uid` | LOCATABLE | 0..1 | `UID_BASED_ID` | assigned on commit |  | The CDR gives identifiers to the objects it stores. |
 | `links` | LOCATABLE | 0..* | `List<LINK>` | left out |  | A link points at another object by its URI in the CDR, which the contract does not hold. |

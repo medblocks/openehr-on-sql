@@ -532,7 +532,7 @@ schema:
       > 1) AS x
     mustBe: 0
   - id: value_set_member_loaded
-    description: Every value set of this contract has rows.
+    description: Every value set of this contract has codes in the table.
     type: sql
     query: SELECT COUNT(*) FROM (SELECT 'http://hl7.org/fhir/ValueSet/condition-severity' AS value_set UNION ALL SELECT 'https://fhir.kbv.de/ValueSet/KBV_VS_SFHIR_ICD_DIAGNOSESICHERHEIT'
       AS value_set UNION ALL SELECT 'http://hl7.org/fhir/ValueSet/body-site' AS value_set UNION ALL SELECT 'https://fhir.kbv.de/ValueSet/KBV_VS_SFHIR_ICD_SEITENLOKALISATION'

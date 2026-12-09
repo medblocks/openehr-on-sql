@@ -374,9 +374,9 @@ schema:
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE (allelfrequenz_allele_frequency < 0 OR allelfrequenz_allele_frequency > 1)
     mustBe: 0
-- name: molecular_pathology_report_genetic_variant_cluster
+- name: molecular_pathology_report_genetic_variant_reference_sequence
   logicalType: object
-  description: cluster
+  description: A sequence file that is used as a reference to describe variants that are present in an analysed sequence.
   properties:
   - name: id
     logicalType: string
@@ -486,9 +486,9 @@ schema:
       format: i64
     description: 'Replacing sequence end position: The position of the last nucleotide of the replacing sequence.'
     required: true
-- name: molecular_pathology_report_genetic_variant_conversion_va_6d956a
+- name: molecular_pathology_report_genetic_variant_conversion_va_d20d6c
   logicalType: object
-  description: cluster
+  description: A sequence file that is used as a reference to describe variants that are present in an analysed sequence.
   properties:
   - name: id
     logicalType: string
@@ -532,7 +532,7 @@ schema:
     description: 'Chromosome label: Chromosome identifier.'
     required: false
   quality:
-  - id: molecular_pathology_report_genetic_variant_conversion_va_6d956a_position_unique
+  - id: molecular_pathology_report_genetic_variant_conversion_va_d20d6c_position_unique
     description: Each molecular_pathology_report_genetic_variant_conversion_variant row has one row at each position.
     metric: duplicateValues
     arguments:
@@ -540,7 +540,7 @@ schema:
       - molecular_pathology_report_genetic_variant_conversion_va_893a59
       - position
     mustBe: 0
-- name: molecular_pathology_report_genetic_variant_conversion_va_868361
+- name: molecular_pathology_report_genetic_variant_conversion_va_754a40
   logicalType: object
   description: An attribute that provides a specific indication of the sequence used for annotation.
   properties:
@@ -551,20 +551,20 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: molecular_pathology_report_genetic_variant_conversion_va_8125ab
+  - name: molecular_pathology_report_genetic_variant_conversion_va_f036b8
     logicalType: string
-    description: The molecular_pathology_report_genetic_variant_conversion_va_6d956a row that this row belongs to (openEHR
+    description: The molecular_pathology_report_genetic_variant_conversion_va_d20d6c row that this row belongs to (openEHR
       on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: molecular_pathology_report_genetic_variant_conversion_va_6d956a.id
+      to: molecular_pathology_report_genetic_variant_conversion_va_d20d6c.id
   - name: position
     logicalType: integer
     logicalTypeOptions:
       format: i32
       minimum: 0
-    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_conversion_va_6d956a,
+    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_conversion_va_d20d6c,
       from 0. The template keeps this order (openEHR on SQL, section 9.3).
     required: true
   - name: version_number
@@ -572,12 +572,12 @@ schema:
     description: 'Version number: An attribute that provides a specific indication of the sequence used for annotation.'
     required: true
   quality:
-  - id: molecular_pathology_report_genetic_variant_conversion_va_868361_position_unique
-    description: Each molecular_pathology_report_genetic_variant_conversion_va_6d956a row has one row at each position.
+  - id: molecular_pathology_report_genetic_variant_conversion_va_754a40_position_unique
+    description: Each molecular_pathology_report_genetic_variant_conversion_va_d20d6c row has one row at each position.
     metric: duplicateValues
     arguments:
       properties:
-      - molecular_pathology_report_genetic_variant_conversion_va_8125ab
+      - molecular_pathology_report_genetic_variant_conversion_va_f036b8
       - position
     mustBe: 0
 - name: molecular_pathology_report_genetic_variant_genetic_delet_c28bb6
@@ -614,9 +614,9 @@ schema:
     logicalType: string
     description: 'Deleted nucleotide(s): The deleted nucleotide or the sequence deleted.'
     required: false
-- name: molecular_pathology_report_genetic_variant_genetic_delet_7581a1
+- name: molecular_pathology_report_genetic_variant_genetic_delet_e39f85
   logicalType: object
-  description: cluster
+  description: A sequence file that is used as a reference to describe variants that are present in an analysed sequence.
   properties:
   - name: id
     logicalType: string
@@ -660,7 +660,7 @@ schema:
     description: 'Chromosome label: Chromosome identifier.'
     required: false
   quality:
-  - id: molecular_pathology_report_genetic_variant_genetic_delet_7581a1_position_unique
+  - id: molecular_pathology_report_genetic_variant_genetic_delet_e39f85_position_unique
     description: Each molecular_pathology_report_genetic_variant_genetic_delet_c28bb6 row has one row at each position.
     metric: duplicateValues
     arguments:
@@ -668,7 +668,7 @@ schema:
       - molecular_pathology_report_genetic_variant_genetic_delet_a1021a
       - position
     mustBe: 0
-- name: molecular_pathology_report_genetic_variant_genetic_delet_6ca6bc
+- name: molecular_pathology_report_genetic_variant_genetic_delet_7e1a85
   logicalType: object
   description: An attribute that provides a specific indication of the sequence used for annotation.
   properties:
@@ -679,20 +679,20 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: molecular_pathology_report_genetic_variant_genetic_delet_ea5675
+  - name: molecular_pathology_report_genetic_variant_genetic_delet_3d004f
     logicalType: string
-    description: The molecular_pathology_report_genetic_variant_genetic_delet_7581a1 row that this row belongs to (openEHR
+    description: The molecular_pathology_report_genetic_variant_genetic_delet_e39f85 row that this row belongs to (openEHR
       on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: molecular_pathology_report_genetic_variant_genetic_delet_7581a1.id
+      to: molecular_pathology_report_genetic_variant_genetic_delet_e39f85.id
   - name: position
     logicalType: integer
     logicalTypeOptions:
       format: i32
       minimum: 0
-    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_genetic_delet_7581a1,
+    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_genetic_delet_e39f85,
       from 0. The template keeps this order (openEHR on SQL, section 9.3).
     required: true
   - name: version_number
@@ -700,12 +700,12 @@ schema:
     description: 'Version number: An attribute that provides a specific indication of the sequence used for annotation.'
     required: true
   quality:
-  - id: molecular_pathology_report_genetic_variant_genetic_delet_6ca6bc_position_unique
-    description: Each molecular_pathology_report_genetic_variant_genetic_delet_7581a1 row has one row at each position.
+  - id: molecular_pathology_report_genetic_variant_genetic_delet_7e1a85_position_unique
+    description: Each molecular_pathology_report_genetic_variant_genetic_delet_e39f85 row has one row at each position.
     metric: duplicateValues
     arguments:
       properties:
-      - molecular_pathology_report_genetic_variant_genetic_delet_ea5675
+      - molecular_pathology_report_genetic_variant_genetic_delet_3d004f
       - position
     mustBe: 0
 - name: molecular_pathology_report_genetic_variant_genetic_copy_4a811c
@@ -758,9 +758,9 @@ schema:
         - Gain
         - Loss
       mustBe: 0
-- name: molecular_pathology_report_genetic_variant_genetic_copy_9cce00
+- name: molecular_pathology_report_genetic_variant_genetic_copy_a1cde9
   logicalType: object
-  description: cluster
+  description: A sequence file that is used as a reference to describe variants that are present in an analysed sequence.
   properties:
   - name: id
     logicalType: string
@@ -795,7 +795,7 @@ schema:
     logicalType: string
     description: 'Chromosome label: Chromosome identifier.'
     required: false
-- name: molecular_pathology_report_genetic_variant_genetic_copy_0f2b01
+- name: molecular_pathology_report_genetic_variant_genetic_copy_85e25b
   logicalType: object
   description: An attribute that provides a specific indication of the sequence used for annotation.
   properties:
@@ -806,20 +806,20 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: molecular_pathology_report_genetic_variant_genetic_copy_52e3a4
+  - name: molecular_pathology_report_genetic_variant_genetic_copy_239ed4
     logicalType: string
-    description: The molecular_pathology_report_genetic_variant_genetic_copy_9cce00 row that this row belongs to (openEHR
+    description: The molecular_pathology_report_genetic_variant_genetic_copy_a1cde9 row that this row belongs to (openEHR
       on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: molecular_pathology_report_genetic_variant_genetic_copy_9cce00.id
+      to: molecular_pathology_report_genetic_variant_genetic_copy_a1cde9.id
   - name: position
     logicalType: integer
     logicalTypeOptions:
       format: i32
       minimum: 0
-    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_genetic_copy_9cce00,
+    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_genetic_copy_a1cde9,
       from 0. The template keeps this order (openEHR on SQL, section 9.3).
     required: true
   - name: version_number
@@ -827,12 +827,12 @@ schema:
     description: 'Version number: An attribute that provides a specific indication of the sequence used for annotation.'
     required: true
   quality:
-  - id: molecular_pathology_report_genetic_variant_genetic_copy_0f2b01_position_unique
-    description: Each molecular_pathology_report_genetic_variant_genetic_copy_9cce00 row has one row at each position.
+  - id: molecular_pathology_report_genetic_variant_genetic_copy_85e25b_position_unique
+    description: Each molecular_pathology_report_genetic_variant_genetic_copy_a1cde9 row has one row at each position.
     metric: duplicateValues
     arguments:
       properties:
-      - molecular_pathology_report_genetic_variant_genetic_copy_52e3a4
+      - molecular_pathology_report_genetic_variant_genetic_copy_239ed4
       - position
     mustBe: 0
 - name: molecular_pathology_report_genetic_variant_genetic_dupli_892b6a
@@ -870,9 +870,9 @@ schema:
     logicalType: string
     description: 'Duplicated nucletide(s): The nucleotide or the sequence duplicated.'
     required: false
-- name: molecular_pathology_report_genetic_variant_genetic_dupli_91b718
+- name: molecular_pathology_report_genetic_variant_genetic_dupli_3aa9a3
   logicalType: object
-  description: cluster
+  description: A sequence file that is used as a reference to describe variants that are present in an analysed sequence.
   properties:
   - name: id
     logicalType: string
@@ -916,7 +916,7 @@ schema:
     description: 'Chromosome label: Chromosome identifier.'
     required: false
   quality:
-  - id: molecular_pathology_report_genetic_variant_genetic_dupli_91b718_position_unique
+  - id: molecular_pathology_report_genetic_variant_genetic_dupli_3aa9a3_position_unique
     description: Each molecular_pathology_report_genetic_variant_genetic_dupli_892b6a row has one row at each position.
     metric: duplicateValues
     arguments:
@@ -924,7 +924,7 @@ schema:
       - molecular_pathology_report_genetic_variant_genetic_dupli_64a847
       - position
     mustBe: 0
-- name: molecular_pathology_report_genetic_variant_genetic_dupli_f16b4d
+- name: molecular_pathology_report_genetic_variant_genetic_dupli_52eff4
   logicalType: object
   description: An attribute that provides a specific indication of the sequence used for annotation.
   properties:
@@ -935,20 +935,20 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: molecular_pathology_report_genetic_variant_genetic_dupli_b9b9d5
+  - name: molecular_pathology_report_genetic_variant_genetic_dupli_b5ad7e
     logicalType: string
-    description: The molecular_pathology_report_genetic_variant_genetic_dupli_91b718 row that this row belongs to (openEHR
+    description: The molecular_pathology_report_genetic_variant_genetic_dupli_3aa9a3 row that this row belongs to (openEHR
       on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: molecular_pathology_report_genetic_variant_genetic_dupli_91b718.id
+      to: molecular_pathology_report_genetic_variant_genetic_dupli_3aa9a3.id
   - name: position
     logicalType: integer
     logicalTypeOptions:
       format: i32
       minimum: 0
-    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_genetic_dupli_91b718,
+    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_genetic_dupli_3aa9a3,
       from 0. The template keeps this order (openEHR on SQL, section 9.3).
     required: true
   - name: version_number
@@ -956,12 +956,12 @@ schema:
     description: 'Version number: An attribute that provides a specific indication of the sequence used for annotation.'
     required: true
   quality:
-  - id: molecular_pathology_report_genetic_variant_genetic_dupli_f16b4d_position_unique
-    description: Each molecular_pathology_report_genetic_variant_genetic_dupli_91b718 row has one row at each position.
+  - id: molecular_pathology_report_genetic_variant_genetic_dupli_52eff4_position_unique
+    description: Each molecular_pathology_report_genetic_variant_genetic_dupli_3aa9a3 row has one row at each position.
     metric: duplicateValues
     arguments:
       properties:
-      - molecular_pathology_report_genetic_variant_genetic_dupli_b9b9d5
+      - molecular_pathology_report_genetic_variant_genetic_dupli_b5ad7e
       - position
     mustBe: 0
 - name: molecular_pathology_report_genetic_variant_genetic_inver_86de44
@@ -999,9 +999,9 @@ schema:
     logicalType: string
     description: 'Inverted sequence: The nucleotide sequence of the reference sequence at th given positions.'
     required: false
-- name: molecular_pathology_report_genetic_variant_genetic_inver_969a9c
+- name: molecular_pathology_report_genetic_variant_genetic_inver_63b6b1
   logicalType: object
-  description: cluster
+  description: A sequence file that is used as a reference to describe variants that are present in an analysed sequence.
   properties:
   - name: id
     logicalType: string
@@ -1045,7 +1045,7 @@ schema:
     description: 'Chromosome label: Chromosome identifier.'
     required: false
   quality:
-  - id: molecular_pathology_report_genetic_variant_genetic_inver_969a9c_position_unique
+  - id: molecular_pathology_report_genetic_variant_genetic_inver_63b6b1_position_unique
     description: Each molecular_pathology_report_genetic_variant_genetic_inver_86de44 row has one row at each position.
     metric: duplicateValues
     arguments:
@@ -1053,7 +1053,7 @@ schema:
       - molecular_pathology_report_genetic_variant_genetic_inver_eb0f9e
       - position
     mustBe: 0
-- name: molecular_pathology_report_genetic_variant_genetic_inver_4a0070
+- name: molecular_pathology_report_genetic_variant_genetic_inver_3ec8a1
   logicalType: object
   description: An attribute that provides a specific indication of the sequence used for annotation.
   properties:
@@ -1064,20 +1064,20 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: molecular_pathology_report_genetic_variant_genetic_inver_b1408a
+  - name: molecular_pathology_report_genetic_variant_genetic_inver_e0c95e
     logicalType: string
-    description: The molecular_pathology_report_genetic_variant_genetic_inver_969a9c row that this row belongs to (openEHR
+    description: The molecular_pathology_report_genetic_variant_genetic_inver_63b6b1 row that this row belongs to (openEHR
       on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: molecular_pathology_report_genetic_variant_genetic_inver_969a9c.id
+      to: molecular_pathology_report_genetic_variant_genetic_inver_63b6b1.id
   - name: position
     logicalType: integer
     logicalTypeOptions:
       format: i32
       minimum: 0
-    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_genetic_inver_969a9c,
+    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_genetic_inver_63b6b1,
       from 0. The template keeps this order (openEHR on SQL, section 9.3).
     required: true
   - name: version_number
@@ -1085,12 +1085,12 @@ schema:
     description: 'Version number: An attribute that provides a specific indication of the sequence used for annotation.'
     required: true
   quality:
-  - id: molecular_pathology_report_genetic_variant_genetic_inver_4a0070_position_unique
-    description: Each molecular_pathology_report_genetic_variant_genetic_inver_969a9c row has one row at each position.
+  - id: molecular_pathology_report_genetic_variant_genetic_inver_3ec8a1_position_unique
+    description: Each molecular_pathology_report_genetic_variant_genetic_inver_63b6b1 row has one row at each position.
     metric: duplicateValues
     arguments:
       properties:
-      - molecular_pathology_report_genetic_variant_genetic_inver_b1408a
+      - molecular_pathology_report_genetic_variant_genetic_inver_e0c95e
       - position
     mustBe: 0
 - name: molecular_pathology_report_genetic_variant_genetic_repea_bccb08
@@ -1134,9 +1134,9 @@ schema:
       format: i64
     description: 'Copy number: Number of repeat units.'
     required: true
-- name: molecular_pathology_report_genetic_variant_genetic_repea_905eb6
+- name: molecular_pathology_report_genetic_variant_genetic_repea_9c498c
   logicalType: object
-  description: cluster
+  description: A sequence file that is used as a reference to describe variants that are present in an analysed sequence.
   properties:
   - name: id
     logicalType: string
@@ -1180,7 +1180,7 @@ schema:
     description: 'Chromosome label: Chromosome identifier.'
     required: false
   quality:
-  - id: molecular_pathology_report_genetic_variant_genetic_repea_905eb6_position_unique
+  - id: molecular_pathology_report_genetic_variant_genetic_repea_9c498c_position_unique
     description: Each molecular_pathology_report_genetic_variant_genetic_repea_bccb08 row has one row at each position.
     metric: duplicateValues
     arguments:
@@ -1188,7 +1188,7 @@ schema:
       - molecular_pathology_report_genetic_variant_genetic_repea_8fa6eb
       - position
     mustBe: 0
-- name: molecular_pathology_report_genetic_variant_genetic_repea_077a7d
+- name: molecular_pathology_report_genetic_variant_genetic_repea_9f8ca3
   logicalType: object
   description: An attribute that provides a specific indication of the sequence used for annotation.
   properties:
@@ -1199,20 +1199,20 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: molecular_pathology_report_genetic_variant_genetic_repea_c5353b
+  - name: molecular_pathology_report_genetic_variant_genetic_repea_399081
     logicalType: string
-    description: The molecular_pathology_report_genetic_variant_genetic_repea_905eb6 row that this row belongs to (openEHR
+    description: The molecular_pathology_report_genetic_variant_genetic_repea_9c498c row that this row belongs to (openEHR
       on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: molecular_pathology_report_genetic_variant_genetic_repea_905eb6.id
+      to: molecular_pathology_report_genetic_variant_genetic_repea_9c498c.id
   - name: position
     logicalType: integer
     logicalTypeOptions:
       format: i32
       minimum: 0
-    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_genetic_repea_905eb6,
+    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_genetic_repea_9c498c,
       from 0. The template keeps this order (openEHR on SQL, section 9.3).
     required: true
   - name: version_number
@@ -1220,12 +1220,12 @@ schema:
     description: 'Version number: An attribute that provides a specific indication of the sequence used for annotation.'
     required: true
   quality:
-  - id: molecular_pathology_report_genetic_variant_genetic_repea_077a7d_position_unique
-    description: Each molecular_pathology_report_genetic_variant_genetic_repea_905eb6 row has one row at each position.
+  - id: molecular_pathology_report_genetic_variant_genetic_repea_9f8ca3_position_unique
+    description: Each molecular_pathology_report_genetic_variant_genetic_repea_9c498c row has one row at each position.
     metric: duplicateValues
     arguments:
       properties:
-      - molecular_pathology_report_genetic_variant_genetic_repea_c5353b
+      - molecular_pathology_report_genetic_variant_genetic_repea_399081
       - position
     mustBe: 0
 - name: molecular_pathology_report_genetic_variant_genetic_subst_85e387
@@ -1261,9 +1261,9 @@ schema:
     logicalType: string
     description: 'New nucleotide ("alt"): Substituted nucleotide.'
     required: true
-- name: molecular_pathology_report_genetic_variant_genetic_subst_0fdc47
+- name: molecular_pathology_report_genetic_variant_genetic_subst_377c62
   logicalType: object
-  description: cluster
+  description: A sequence file that is used as a reference to describe variants that are present in an analysed sequence.
   properties:
   - name: id
     logicalType: string
@@ -1307,7 +1307,7 @@ schema:
     description: 'Chromosome label: Chromosome identifier.'
     required: false
   quality:
-  - id: molecular_pathology_report_genetic_variant_genetic_subst_0fdc47_position_unique
+  - id: molecular_pathology_report_genetic_variant_genetic_subst_377c62_position_unique
     description: Each molecular_pathology_report_genetic_variant_genetic_subst_85e387 row has one row at each position.
     metric: duplicateValues
     arguments:
@@ -1315,7 +1315,7 @@ schema:
       - molecular_pathology_report_genetic_variant_genetic_subst_7b3fe5
       - position
     mustBe: 0
-- name: molecular_pathology_report_genetic_variant_genetic_subst_d719d2
+- name: molecular_pathology_report_genetic_variant_genetic_subst_f6f556
   logicalType: object
   description: An attribute that provides a specific indication of the sequence used for annotation.
   properties:
@@ -1326,20 +1326,20 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: molecular_pathology_report_genetic_variant_genetic_subst_baf6ee
+  - name: molecular_pathology_report_genetic_variant_genetic_subst_d890f8
     logicalType: string
-    description: The molecular_pathology_report_genetic_variant_genetic_subst_0fdc47 row that this row belongs to (openEHR
+    description: The molecular_pathology_report_genetic_variant_genetic_subst_377c62 row that this row belongs to (openEHR
       on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: molecular_pathology_report_genetic_variant_genetic_subst_0fdc47.id
+      to: molecular_pathology_report_genetic_variant_genetic_subst_377c62.id
   - name: position
     logicalType: integer
     logicalTypeOptions:
       format: i32
       minimum: 0
-    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_genetic_subst_0fdc47,
+    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_genetic_subst_377c62,
       from 0. The template keeps this order (openEHR on SQL, section 9.3).
     required: true
   - name: version_number
@@ -1347,12 +1347,12 @@ schema:
     description: 'Version number: An attribute that provides a specific indication of the sequence used for annotation.'
     required: true
   quality:
-  - id: molecular_pathology_report_genetic_variant_genetic_subst_d719d2_position_unique
-    description: Each molecular_pathology_report_genetic_variant_genetic_subst_0fdc47 row has one row at each position.
+  - id: molecular_pathology_report_genetic_variant_genetic_subst_f6f556_position_unique
+    description: Each molecular_pathology_report_genetic_variant_genetic_subst_377c62 row has one row at each position.
     metric: duplicateValues
     arguments:
       properties:
-      - molecular_pathology_report_genetic_variant_genetic_subst_baf6ee
+      - molecular_pathology_report_genetic_variant_genetic_subst_d890f8
       - position
     mustBe: 0
 - name: molecular_pathology_report_genetic_variant_genetic_trans_dd439b
@@ -1408,9 +1408,9 @@ schema:
     description: 'HGVS term: The description of the variant using the recommendations of the accepted HGVS nomeclature named
       extension ISCN.'
     required: false
-- name: molecular_pathology_report_genetic_variant_genetic_trans_a0edef
+- name: molecular_pathology_report_genetic_variant_genetic_trans_e3a8c9
   logicalType: object
-  description: cluster
+  description: A sequence file that is used as a reference to describe variants that are present in an analysed sequence.
   properties:
   - name: id
     logicalType: string
@@ -1445,7 +1445,7 @@ schema:
     logicalType: string
     description: 'Chromosome label: Chromosome identifier.'
     required: false
-- name: molecular_pathology_report_genetic_variant_genetic_trans_72ae79
+- name: molecular_pathology_report_genetic_variant_genetic_trans_eb2d3c
   logicalType: object
   description: An attribute that provides a specific indication of the sequence used for annotation.
   properties:
@@ -1456,20 +1456,20 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: molecular_pathology_report_genetic_variant_genetic_trans_3e7732
+  - name: molecular_pathology_report_genetic_variant_genetic_trans_77c434
     logicalType: string
-    description: The molecular_pathology_report_genetic_variant_genetic_trans_a0edef row that this row belongs to (openEHR
+    description: The molecular_pathology_report_genetic_variant_genetic_trans_e3a8c9 row that this row belongs to (openEHR
       on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: molecular_pathology_report_genetic_variant_genetic_trans_a0edef.id
+      to: molecular_pathology_report_genetic_variant_genetic_trans_e3a8c9.id
   - name: position
     logicalType: integer
     logicalTypeOptions:
       format: i32
       minimum: 0
-    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_genetic_trans_a0edef,
+    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_genetic_trans_e3a8c9,
       from 0. The template keeps this order (openEHR on SQL, section 9.3).
     required: true
   - name: version_number
@@ -1477,12 +1477,89 @@ schema:
     description: 'Version number: An attribute that provides a specific indication of the sequence used for annotation.'
     required: true
   quality:
-  - id: molecular_pathology_report_genetic_variant_genetic_trans_72ae79_position_unique
-    description: Each molecular_pathology_report_genetic_variant_genetic_trans_a0edef row has one row at each position.
+  - id: molecular_pathology_report_genetic_variant_genetic_trans_eb2d3c_position_unique
+    description: Each molecular_pathology_report_genetic_variant_genetic_trans_e3a8c9 row has one row at each position.
     metric: duplicateValues
     arguments:
       properties:
-      - molecular_pathology_report_genetic_variant_genetic_trans_3e7732
+      - molecular_pathology_report_genetic_variant_genetic_trans_77c434
+      - position
+    mustBe: 0
+- name: molecular_pathology_report_genetic_variant_genetic_trans_9ec9de
+  logicalType: object
+  description: A sequence file that is used as a reference to describe variants that are present in an analysed sequence.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: molecular_pathology_report_genetic_variant_genetic_trans_f69cb5
+    logicalType: string
+    description: The molecular_pathology_report_genetic_variant_genetic_trans_dd439b row that this row belongs to (openEHR
+      on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: molecular_pathology_report_genetic_variant_genetic_trans_dd439b.id
+  - name: source_name
+    logicalType: string
+    description: 'Source name: The name of the data source containing the reference sequence.'
+    required: true
+  - name: accession_number
+    logicalType: string
+    description: 'Accession number: A unique identifier to refer to a sequence record in a sequence repository.'
+    required: true
+  - name: url
+    logicalType: string
+    logicalTypeOptions:
+      format: uri
+    description: 'URL: Network address.'
+    required: true
+  - name: chromosome_label
+    logicalType: string
+    description: 'Chromosome label: Chromosome identifier.'
+    required: false
+- name: molecular_pathology_report_genetic_variant_genetic_trans_a29ecb
+  logicalType: object
+  description: An attribute that provides a specific indication of the sequence used for annotation.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: molecular_pathology_report_genetic_variant_genetic_trans_9a88f7
+    logicalType: string
+    description: The molecular_pathology_report_genetic_variant_genetic_trans_9ec9de row that this row belongs to (openEHR
+      on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: molecular_pathology_report_genetic_variant_genetic_trans_9ec9de.id
+  - name: position
+    logicalType: integer
+    logicalTypeOptions:
+      format: i32
+      minimum: 0
+    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_genetic_trans_9ec9de,
+      from 0. The template keeps this order (openEHR on SQL, section 9.3).
+    required: true
+  - name: version_number
+    logicalType: string
+    description: 'Version number: An attribute that provides a specific indication of the sequence used for annotation.'
+    required: true
+  quality:
+  - id: molecular_pathology_report_genetic_variant_genetic_trans_a29ecb_position_unique
+    description: Each molecular_pathology_report_genetic_variant_genetic_trans_9ec9de row has one row at each position.
+    metric: duplicateValues
+    arguments:
+      properties:
+      - molecular_pathology_report_genetic_variant_genetic_trans_9a88f7
       - position
     mustBe: 0
 - name: molecular_pathology_report_genetic_variant_genetic_delet_36a399
@@ -1524,9 +1601,9 @@ schema:
     logicalType: string
     description: 'Inserted nucleotide(s): The sequence inserted.'
     required: true
-- name: molecular_pathology_report_genetic_variant_genetic_delet_3793c0
+- name: molecular_pathology_report_genetic_variant_genetic_delet_8ce4cd
   logicalType: object
-  description: cluster
+  description: A sequence file that is used as a reference to describe variants that are present in an analysed sequence.
   properties:
   - name: id
     logicalType: string
@@ -1570,7 +1647,7 @@ schema:
     description: 'Chromosome label: Chromosome identifier.'
     required: false
   quality:
-  - id: molecular_pathology_report_genetic_variant_genetic_delet_3793c0_position_unique
+  - id: molecular_pathology_report_genetic_variant_genetic_delet_8ce4cd_position_unique
     description: Each molecular_pathology_report_genetic_variant_genetic_delet_36a399 row has one row at each position.
     metric: duplicateValues
     arguments:
@@ -1578,7 +1655,7 @@ schema:
       - molecular_pathology_report_genetic_variant_genetic_delet_a5a44c
       - position
     mustBe: 0
-- name: molecular_pathology_report_genetic_variant_genetic_delet_c53673
+- name: molecular_pathology_report_genetic_variant_genetic_delet_73d503
   logicalType: object
   description: An attribute that provides a specific indication of the sequence used for annotation.
   properties:
@@ -1589,20 +1666,20 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: molecular_pathology_report_genetic_variant_genetic_delet_bd5f81
+  - name: molecular_pathology_report_genetic_variant_genetic_delet_ad4dd4
     logicalType: string
-    description: The molecular_pathology_report_genetic_variant_genetic_delet_3793c0 row that this row belongs to (openEHR
+    description: The molecular_pathology_report_genetic_variant_genetic_delet_8ce4cd row that this row belongs to (openEHR
       on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: molecular_pathology_report_genetic_variant_genetic_delet_3793c0.id
+      to: molecular_pathology_report_genetic_variant_genetic_delet_8ce4cd.id
   - name: position
     logicalType: integer
     logicalTypeOptions:
       format: i32
       minimum: 0
-    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_genetic_delet_3793c0,
+    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_genetic_delet_8ce4cd,
       from 0. The template keeps this order (openEHR on SQL, section 9.3).
     required: true
   - name: version_number
@@ -1610,12 +1687,12 @@ schema:
     description: 'Version number: An attribute that provides a specific indication of the sequence used for annotation.'
     required: true
   quality:
-  - id: molecular_pathology_report_genetic_variant_genetic_delet_c53673_position_unique
-    description: Each molecular_pathology_report_genetic_variant_genetic_delet_3793c0 row has one row at each position.
+  - id: molecular_pathology_report_genetic_variant_genetic_delet_73d503_position_unique
+    description: Each molecular_pathology_report_genetic_variant_genetic_delet_8ce4cd row has one row at each position.
     metric: duplicateValues
     arguments:
       properties:
-      - molecular_pathology_report_genetic_variant_genetic_delet_bd5f81
+      - molecular_pathology_report_genetic_variant_genetic_delet_ad4dd4
       - position
     mustBe: 0
 - name: molecular_pathology_report_genetic_variant_insertion_variant
@@ -1653,9 +1730,9 @@ schema:
     logicalType: string
     description: 'Inserted nucleotide(s): The sequence inserted between the two flanking nucleotides.'
     required: true
-- name: molecular_pathology_report_genetic_variant_insertion_var_9f35a7
+- name: molecular_pathology_report_genetic_variant_insertion_var_3b9d56
   logicalType: object
-  description: cluster
+  description: A sequence file that is used as a reference to describe variants that are present in an analysed sequence.
   properties:
   - name: id
     logicalType: string
@@ -1699,7 +1776,7 @@ schema:
     description: 'Chromosome label: Chromosome identifier.'
     required: false
   quality:
-  - id: molecular_pathology_report_genetic_variant_insertion_var_9f35a7_position_unique
+  - id: molecular_pathology_report_genetic_variant_insertion_var_3b9d56_position_unique
     description: Each molecular_pathology_report_genetic_variant_insertion_variant row has one row at each position.
     metric: duplicateValues
     arguments:
@@ -1707,7 +1784,7 @@ schema:
       - molecular_pathology_report_genetic_variant_insertion_variant_id
       - position
     mustBe: 0
-- name: molecular_pathology_report_genetic_variant_insertion_var_b238c7
+- name: molecular_pathology_report_genetic_variant_insertion_var_7c6e7c
   logicalType: object
   description: An attribute that provides a specific indication of the sequence used for annotation.
   properties:
@@ -1718,20 +1795,20 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: molecular_pathology_report_genetic_variant_insertion_var_ed8167
+  - name: molecular_pathology_report_genetic_variant_insertion_var_b89adb
     logicalType: string
-    description: The molecular_pathology_report_genetic_variant_insertion_var_9f35a7 row that this row belongs to (openEHR
+    description: The molecular_pathology_report_genetic_variant_insertion_var_3b9d56 row that this row belongs to (openEHR
       on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: molecular_pathology_report_genetic_variant_insertion_var_9f35a7.id
+      to: molecular_pathology_report_genetic_variant_insertion_var_3b9d56.id
   - name: position
     logicalType: integer
     logicalTypeOptions:
       format: i32
       minimum: 0
-    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_insertion_var_9f35a7,
+    description: The order of the row among the rows of one molecular_pathology_report_genetic_variant_insertion_var_3b9d56,
       from 0. The template keeps this order (openEHR on SQL, section 9.3).
     required: true
   - name: version_number
@@ -1739,12 +1816,12 @@ schema:
     description: 'Version number: An attribute that provides a specific indication of the sequence used for annotation.'
     required: true
   quality:
-  - id: molecular_pathology_report_genetic_variant_insertion_var_b238c7_position_unique
-    description: Each molecular_pathology_report_genetic_variant_insertion_var_9f35a7 row has one row at each position.
+  - id: molecular_pathology_report_genetic_variant_insertion_var_7c6e7c_position_unique
+    description: Each molecular_pathology_report_genetic_variant_insertion_var_3b9d56 row has one row at each position.
     metric: duplicateValues
     arguments:
       properties:
-      - molecular_pathology_report_genetic_variant_insertion_var_ed8167
+      - molecular_pathology_report_genetic_variant_insertion_var_b89adb
       - position
     mustBe: 0
 - name: molecular_pathology_report_genetic_variant_transcript
@@ -1825,9 +1902,16 @@ schema:
     description: 'Fusionstranskript-Name 2 (Fusion exon): The number of the exon which is either the end or the beginning
       of the fusion.'
     required: false
-- name: molecular_pathology_report_genetic_variant_transcript_cluster
+  quality:
+  - id: molecular_pathology_report_genetic_variant_transcript_re_5828ae
+    description: 'Reported impact: when it has a value, so do Impact / Variantenklassifikation.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (reported_impact_impact_variantenklassifikation IS NOT NULL) AND ((reported_impact_impact_variantenklassifikation
+      IS NULL))
+    mustBe: 0
+- name: molecular_pathology_report_genetic_variant_transcript_re_7f2034
   logicalType: object
-  description: cluster
+  description: A sequence file that is used as a reference to describe variants that are present in an analysed sequence.
   properties:
   - name: id
     logicalType: string
@@ -1979,6 +2063,13 @@ schema:
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN citation_parsable IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN citation_multimedia_uri
       IS NOT NULL THEN 1 ELSE 0 END) > 1
+    mustBe: 0
+  - id: molecular_pathology_report_genetic_variant_transcript_ci_515d6e
+    description: A row of molecular_pathology_report_genetic_variant_transcript_citation gives Reported impact a value, so
+      its parent row has Impact / Variantenklassifikation.
+    type: sql
+    query: SELECT COUNT(*) FROM {object} AS c JOIN molecular_pathology_report_genetic_variant_transcript AS p ON c.molecular_pathology_report_genetic_variant_transcript_id
+      = p.id WHERE (p.reported_impact_impact_variantenklassifikation IS NULL)
     mustBe: 0
 - name: molecular_pathology_report_genetic_variant_transcript_gene
   logicalType: object

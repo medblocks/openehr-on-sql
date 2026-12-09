@@ -44,7 +44,7 @@ schema:
     mustBe: 0
 - name: composition
   logicalType: object
-  description: Document to communicate information to others, commonly in response to a request from another party.
+  description: Document to communicate information to others about the result of a test or assessment.
   properties:
   - name: id
     logicalType: string
@@ -240,6 +240,30 @@ schema:
     description: 'Name line: The name by which an individual is known as free text or a text composite of one or more structured
       name components.'
     required: false
+  - name: identifier_1_id
+    logicalType: string
+    description: 'Identifier #1: Identifier associated with the identified person.'
+    required: false
+  - name: identifier_1_issuer
+    logicalType: string
+    description: 'Identifier #1. Optional authority which issues the kind of id used in the id field of this object.'
+    required: false
+  - name: identifier_1_assigner
+    logicalType: string
+    description: 'Identifier #1. Optional organisation that assigned the id to the item being identified.'
+    required: false
+  - name: identifier_1_type
+    logicalType: string
+    description: 'Identifier #1. Optional identifier type, such as prescription , or Social Security Number . One day a controlled
+      vocabulary might be possible for this.'
+    required: false
+  quality:
+  - id: identifier_1_id_id
+    description: 'Identifier #1: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE identifier_1_id IS NULL AND (identifier_1_issuer IS NOT NULL OR identifier_1_assigner
+      IS NOT NULL OR identifier_1_type IS NOT NULL)
+    mustBe: 0
 - name: composition_person_identifier
   logicalType: object
   description: Identifier associated with the identified person.
@@ -379,6 +403,141 @@ schema:
     logicalType: string
     description: 'Place of birth: Place of birth'
     required: false
+- name: composition_person_1
+  logicalType: object
+  description: A person who needs to be represented within the health record.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: name_line
+    logicalType: string
+    description: 'Name line: The name by which an individual is known as free text or a text composite of one or more structured
+      name components.'
+    required: false
+- name: composition_person_1_identifier
+  logicalType: object
+  description: Identifier associated with the identified person.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_person_1_id
+    logicalType: string
+    description: The composition_person_1 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition_person_1.id
+  - name: identifier_id
+    logicalType: string
+    description: 'Identifier: Identifier associated with the identified person.'
+    required: true
+  - name: identifier_issuer
+    logicalType: string
+    description: Identifier. Optional authority which issues the kind of id used in the id field of this object.
+    required: false
+  - name: identifier_assigner
+    logicalType: string
+    description: Identifier. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: identifier_type
+    logicalType: string
+    description: Identifier. Optional identifier type, such as prescription , or Social Security Number . One day a controlled
+      vocabulary might be possible for this.
+    required: false
+  quality:
+  - id: identifier_id_id
+    description: 'Identifier: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE identifier_id IS NULL AND (identifier_issuer IS NOT NULL OR identifier_assigner
+      IS NOT NULL OR identifier_type IS NOT NULL)
+    mustBe: 0
+- name: composition_person_1_role
+  logicalType: object
+  description: The role or capacity in which the identified person contributes to the health or social care of the subject
+    of care.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_person_1_id
+    logicalType: string
+    description: The composition_person_1 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition_person_1.id
+  - name: role
+    logicalType: string
+    description: 'Role: The role or capacity in which the identified person contributes to the health or social care of the
+      subject of care.'
+    required: true
+- name: composition_person_1_electronic_communication
+  logicalType: object
+  description: Details about a specific type of electronic communication for the person.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_person_1_id
+    logicalType: string
+    description: The composition_person_1 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition_person_1.id
+  - name: medium
+    logicalType: string
+    description: 'Medium: The type of electronic communication or channel.'
+    required: false
+  - name: type
+    logicalType: string
+    description: 'Type: The purpose or use for the identified medium.'
+    required: false
+  - name: value_text
+    logicalType: string
+    description: 'Value: The unique combination of alphanumeric characters, meaningful for the identified medium, for contacting
+      the person.'
+    required: false
+  - name: value_uri
+    logicalType: string
+    logicalTypeOptions:
+      format: uri
+    description: 'Value: The unique combination of alphanumeric characters, meaningful for the identified medium, for contacting
+      the person.'
+    required: false
+  quality:
+  - id: value_one_type
+    description: 'Value: exactly one of its types has a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN value_text IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN value_uri IS
+      NOT NULL THEN 1 ELSE 0 END) <> 1
+    mustBe: 0
 - name: gender
   logicalType: object
   description: Details about the gender of an individual.
@@ -2086,6 +2245,10 @@ schema:
     logicalType: string
     description: 'Clinical description: Narrative description about the problem or diagnosis.'
     required: false
+  - name: body_site_1
+    logicalType: string
+    description: 'Body site #1: Identification of a simple body site for the location of the problem or diagnosis.'
+    required: false
   - name: date_time_of_onset
     logicalType: timestamp
     logicalTypeOptions:
@@ -3714,6 +3877,20 @@ schema:
     relationships:
     - type: foreignKey
       to: pulse_heart_beat.id
+  - name: clinical_interpretation_name
+    logicalType: string
+    description: The name of this Clinical interpretation, one of the names the template allows for it (openEHR on SQL, section
+      9.7).
+    required: true
+    quality:
+    - id: clinical_interpretation_name_valid_values
+      description: clinical_interpretation_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Clinical interpretation
+        - Rhythm
+      mustBe: 0
   - name: clinical_interpretation
     logicalType: string
     description: 'Clinical interpretation: Single word, phrase or brief description that represents the clinical meaning and
@@ -3912,6 +4089,208 @@ schema:
         - Absent
         - Unknown
       mustBe: 0
+- name: medication_management
+  logicalType: object
+  description: Any activity related to the planning, scheduling, prescription management, dispensing, administration, cessation
+    and other use of a medication, vaccine, nutritional product or other therapeutic item.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Point in time at which this action completed.
+    required: true
+  - name: medication_item
+    logicalType: string
+    description: 'Medication item: Name of the medication, vaccine or other therapeutic/prescribable item which was the focus
+      of the activity.'
+    required: false
+  - name: clinical_indication
+    logicalType: string
+    description: 'Clinical indication: The clinical reason for the medication activity.'
+    required: false
+  - name: substitution
+    logicalType: string
+    description: 'Substitution: Subsitution action taken by the person administering or dispensing the drug.'
+    required: false
+    quality:
+    - id: substitution_valid_values
+      description: substitution is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Substitution performed
+        - Substitution not performed
+      mustBe: 0
+  - name: substitution_reason
+    logicalType: string
+    description: 'Substitution reason: The reason or justification for the substitution action taken.'
+    required: false
+  - name: original_scheduled_date_time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Original scheduled date/time: The datetime at which the medication action was scheduled to occur.'
+    required: false
+  - name: restart_date_time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Restart date/time: The date/time on which the medication course is set to restart, as per the "Administrations
+      suspended" pathway step.'
+    required: false
+  - name: restart_criterion
+    logicalType: string
+    description: 'Restart criterion: The criterion which triggers the medication course to restart, as per the "Administrations
+      suspended" pathway step.'
+    required: false
+  - name: administration_details_route
+    logicalType: string
+    description: 'Route: The route by which the ordered item was, or is to be, administered into the subject''s body.'
+    required: false
+  - name: administration_details_body_site
+    logicalType: string
+    description: 'Body site: Structured description of the site of administration of the ordered item.'
+    required: false
+  - name: double_checked
+    logicalType: boolean
+    description: 'Double-checked?: The pathway step has been checked by a separate individual.'
+    required: false
+  - name: sequence_number_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Sequence number: The sequence number specific to the pathway step being recorded.'
+    required: false
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the activity or pathway step not captured in other fields, including
+      details of any variance between the intended action and the action actually performed.'
+    required: false
+- name: medication_management_reason
+  logicalType: object
+  description: Reason that the pathway step for the identified medication was carried out.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_management_id
+    logicalType: string
+    description: The medication_management row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_management.id
+  - name: reason
+    logicalType: string
+    description: 'Reason: Reason that the pathway step for the identified medication was carried out.'
+    required: true
+- name: medication_management_administration_method
+  logicalType: object
+  description: The technique or device by which the ordered item was, or is to be, administered.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_management_id
+    logicalType: string
+    description: The medication_management row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_management.id
+  - name: administration_method
+    logicalType: string
+    description: 'Administration method: The technique or device by which the ordered item was, or is to be, administered.'
+    required: true
+- name: medication_management_patient_guidance
+  logicalType: object
+  description: Any guidance, instructions or advice given to the subject of care or personal carer at the time of the pathway
+    step.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_management_id
+    logicalType: string
+    description: The medication_management row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_management.id
+  - name: patient_guidance
+    logicalType: string
+    description: 'Patient guidance: Any guidance, instructions or advice given to the subject of care or personal carer at
+      the time of the pathway step.'
+    required: true
+- name: medication_management_order_id
+  logicalType: object
+  description: Unique identifier for the medication order.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_management_id
+    logicalType: string
+    description: The medication_management row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_management.id
+  - name: order_id_id
+    logicalType: string
+    description: 'Order ID: Unique identifier for the medication order.'
+    required: true
+  - name: order_id_issuer
+    logicalType: string
+    description: Order ID. Optional authority which issues the kind of id used in the id field of this object.
+    required: false
+  - name: order_id_assigner
+    logicalType: string
+    description: Order ID. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: order_id_type
+    logicalType: string
+    description: Order ID. Optional identifier type, such as prescription , or Social Security Number . One day a controlled
+      vocabulary might be possible for this.
+    required: false
+  quality:
+  - id: order_id_id_id
+    description: 'Order ID: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE order_id_id IS NULL AND (order_id_issuer IS NOT NULL OR order_id_assigner IS
+      NOT NULL OR order_id_type IS NOT NULL)
+    mustBe: 0
 - name: imaging_examination_result
   logicalType: object
   description: Record the findings and interpretation of an imaging examination performed.
@@ -4268,6 +4647,96 @@ schema:
     relationships:
     - type: foreignKey
       to: imaging_examination_result_imaging_finding.id
+  - name: comment
+    logicalType: string
+    description: 'Comment: Additional narrative about the finding, not captured in other fields.'
+    required: true
+- name: imaging_examination_result_imaging_finding_1
+  logicalType: object
+  description: A single finding in an imaging examination.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: imaging_examination_result_id
+    logicalType: string
+    description: The imaging_examination_result row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: imaging_examination_result.id
+  - name: finding_name
+    logicalType: string
+    description: 'Finding name: The name of the finding.'
+    required: false
+  - name: anatomical_location
+    logicalType: string
+    description: 'Anatomical location: Simple description of anatomical location.'
+    required: false
+  - name: description
+    logicalType: string
+    description: 'Description: Narrative description about the observed clinical finding.'
+    required: false
+  - name: comparison_to_previous
+    logicalType: string
+    description: 'Comparison to previous: Narrative description about the difference between a previous finding and the finding
+      in this report.'
+    required: false
+- name: imaging_examination_result_imaging_finding_1_presence
+  logicalType: object
+  description: The presence or absence of the finding.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: imaging_examination_result_imaging_finding_1_id
+    logicalType: string
+    description: The imaging_examination_result_imaging_finding_1 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: imaging_examination_result_imaging_finding_1.id
+  - name: presence
+    logicalType: string
+    description: 'Presence?: The presence or absence of the finding.'
+    required: true
+    quality:
+    - id: presence_valid_values
+      description: presence is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Present
+        - Absent
+        - Indeterminate
+      mustBe: 0
+- name: imaging_examination_result_imaging_finding_1_comment
+  logicalType: object
+  description: Additional narrative about the finding, not captured in other fields.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: imaging_examination_result_imaging_finding_1_id
+    logicalType: string
+    description: The imaging_examination_result_imaging_finding_1 row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: imaging_examination_result_imaging_finding_1.id
   - name: comment
     logicalType: string
     description: 'Comment: Additional narrative about the finding, not captured in other fields.'
@@ -4640,6 +5109,19 @@ schema:
     relationships:
     - type: foreignKey
       to: imaging_examination_result_examination_request_details.id
+  - name: reported_image_name
+    logicalType: string
+    description: The name of this Reported image, one of the names the template allows for it (openEHR on SQL, section 9.7).
+    required: true
+    quality:
+    - id: reported_image_name_valid_values
+      description: reported_image_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Reported image
+        - Comparison image
+      mustBe: 0
   - name: image_identifier_id
     logicalType: string
     description: 'Image identifier: Unique identifier of this image allocated by the imaging service (often the DICOM image
@@ -4700,6 +5182,19 @@ schema:
     logicalType: string
     description: Image. Data media type coded from openEHR code set media types (interface for the IANA MIME types code set).
     required: false
+    quality:
+    - id: image_media_type_valid_values
+      description: image_media_type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - application/dicom
+        - image/cgm
+        - image/gif
+        - image/png
+        - image/tiff
+        - image/jpeg
+      mustBe: 0
   - name: image_size
     logicalType: integer
     logicalTypeOptions:

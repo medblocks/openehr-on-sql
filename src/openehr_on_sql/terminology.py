@@ -9,7 +9,6 @@ any SQL database that the Data Contract CLI connects to (section 8.4).
 from __future__ import annotations
 
 import csv
-import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Iterator
@@ -142,99 +141,28 @@ def write_csv(members: list[Member], path: str | Path) -> None:
 
 # Pinning (section 12.4) ---------------------------------------------------------------------
 
-PIN = "valueSetExpansions"
-
-
-def fingerprint(pairs: Iterable[tuple[str, str]]) -> tuple[int, str]:
-    """The number of distinct (system, code) pairs, and the SHA-256 of them, one `system TAB code LF` line each,
-    in UTF-8, sorted by Unicode code point. A code and a system URI hold no tab or line feed, so the lines are
-    unambiguous; display is left out, because membership does not depend on it."""
-    unique = sorted(set(pairs))
-    h = hashlib.sha256()
-    for system, code in unique:
-        h.update(f"{system}\t{code}\n".encode())
-    return len(unique), h.hexdigest()
-
-
-def _member_table(contract: dict) -> dict | None:
-    return next((o for o in contract.get("schema") or [] if o.get("name") == VALUE_SET_TABLE), None)
-
-
-def pins(contract: dict) -> dict[str, dict]:
-    """The pinned expansion of each value set of the contract: {url: {"codes": n, "sha256": hex}}."""
-    table = _member_table(contract) or {}
-    for p in table.get("customProperties") or []:
-        if p.get("property") == PIN:
-            return {e["url"]: e for e in p.get("value") or []}
-    return {}
-
-
 def pin(contract: dict, members: list[Member]) -> list[str]:
-    """Pins the expansion of each value set of the contract, from `members`, and returns the value sets pinned.
+    """Pins the number of codes of each value set of the contract, from `members`, and returns the value sets pinned.
 
-    The pins go into the contract as a custom property of the table value_set_member, which tools that do not know
-    it carry along. The rule value_set_member_loaded is written again to check the number of codes of each value set.
+    The numbers go into the rule value_set_member_loaded, which is written again to check that the table holds that many
+    distinct (system, code) pairs of each value set. The rule is plain SQL, so any tool that runs the contract checks it.
     """
     urls = value_sets(contract)
-    table = _member_table(contract)
+    table = next((o for o in contract.get("schema") or [] if o.get("name") == VALUE_SET_TABLE), None)
     if not urls or table is None:
         return []
-    by_url: dict[str, list[tuple[str, str]]] = {u: [] for u in urls}
+    by_url: dict[str, set[tuple[str, str]]] = {u: set() for u in urls}
     for m in members:
         if m.value_set in by_url:
-            by_url[m.value_set].append((m.system, m.code))
+            by_url[m.value_set].add((m.system, m.code))
     empty = [u for u, pairs in by_url.items() if not pairs]
     if empty:
         raise TerminologyError(f"no codes to pin for these value sets: {', '.join(empty)}")
-    entries = []
-    for u in urls:
-        codes, digest = fingerprint(by_url[u])
-        entries.append({"url": u, "codes": codes, "sha256": digest})
-    others = [p for p in table.get("customProperties") or [] if p.get("property") != PIN]
-    table["customProperties"] = others + [{"property": PIN, "value": entries}]
-    rule = loaded_rule(urls, {e["url"]: e["codes"] for e in entries})
+    rule = loaded_rule(urls, {u: len(pairs) for u, pairs in by_url.items()})
     for q in table.get("quality") or []:
         if q.get("id") == rule.id:
             q["description"], q["query"] = rule.description, rule.query
     return urls
-
-
-def check_loaded(contract: dict, backend) -> None:
-    """Fails when the data system does not hold exactly the pinned codes of every value set of the contract."""
-    needed = value_sets(contract)
-    if not needed:
-        return
-    pinned = pins(contract)
-    unpinned = [u for u in needed if u not in pinned]
-    if unpinned:
-        raise TerminologyError(
-            f"the contract does not pin the codes of these value sets: {', '.join(unpinned)}. Run `ehrsql value-sets "
-            "expand` on the contract, which pins them in it, and publish the contract with the file it writes.")
-    how = f"Expand them with `ehrsql value-sets expand`, and load the file into the table {VALUE_SET_TABLE} with `ehrsql value-sets load`."
-    if VALUE_SET_TABLE not in backend.list_tables():
-        raise TerminologyError(f"the contract checks codes against value sets, and there is no table "
-                               f"{VALUE_SET_TABLE}. {how}")
-    t = backend.table(VALUE_SET_TABLE)
-    found = {r["value_set"] for r in t.filter(t.value_set.isin(needed)).select("value_set").distinct()
-             .to_pyarrow().to_pylist()}
-    missing = [u for u in needed if u not in found]
-    if missing:
-        raise TerminologyError(f"the table {VALUE_SET_TABLE} has no codes of these value sets: "
-                               f"{', '.join(missing)}. {how}")
-    rows = t.filter(t.value_set.isin(needed)).select("value_set", "system", "code").distinct().to_pyarrow().to_pylist()
-    loaded: dict[str, list[tuple[str, str]]] = {u: [] for u in needed}
-    for r in rows:
-        loaded[r["value_set"]].append((r["system"], r["code"]))
-    changed = []
-    for u in needed:
-        codes, digest = fingerprint(loaded[u])
-        if (codes, digest) != (pinned[u]["codes"], pinned[u]["sha256"]):
-            changed.append(f"{u} ({codes} codes; the contract pins {pinned[u]['codes']})")
-    if changed:
-        raise TerminologyError(
-            f"the table {VALUE_SET_TABLE} does not hold the codes that the contract pins for these value sets: "
-            f"{'; '.join(changed)}. Load the file that was published with the contract, with "
-            "`ehrsql value-sets load`, and do not change its rows.")
 
 
 # Loading (section 8.4) ----------------------------------------------------------------------

@@ -30,6 +30,16 @@ OPENEHR = {
     "151": "increase",
     "267": "mode",
     "268": "median",
+    # instruction state machine (ISM_TRANSITION.current_state)
+    "524": "initial",
+    "526": "planned",
+    "527": "postponed",
+    "528": "cancelled",
+    "529": "scheduled",
+    "245": "active",
+    "530": "suspended",
+    "531": "aborted",
+    "532": "completed",
     # null flavour
     "253": "unknown",
     "271": "no information",

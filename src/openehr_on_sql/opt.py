@@ -71,6 +71,7 @@ class CObject:
     codes: list[str] = field(default_factory=list)  # C_CODE_PHRASE
     reference_set: str | None = None  # C_CODE_REFERENCE
     quantity: list[QuantityItem] = field(default_factory=list)  # C_DV_QUANTITY
+    quantity_property: str | None = None  # C_DV_QUANTITY: the openEHR code of the physical property
     ordinals: list[OrdinalItem] = field(default_factory=list)  # C_DV_ORDINAL
     primitive: dict | None = None  # C_PRIMITIVE_OBJECT: {"type", "list", "range", "pattern"}
     target_path: str | None = None  # ARCHETYPE_INTERNAL_REF
@@ -99,8 +100,14 @@ class CObject:
         root = self if self.is_root else self.root
         if root is None:
             return None
-        code = "at0000" if self.is_root else self.node_id
+        # An archetype root has the archetype's concept code: at0000, or another code in some older archetypes.
+        code = (self.node_id if self.node_id in root.terms else "at0000") if self.is_root else self.node_id
         return root.terms.get(code, {}).get(key)
+
+    def root_terms(self, code: str) -> str:
+        """The text of a local code of the archetype that owns this node."""
+        root = self if self.is_root else self.root
+        return (root.terms.get(code, {}).get("text") if root else None) or code
 
     @property
     def name(self) -> str:
@@ -115,6 +122,24 @@ class CObject:
                     if text:
                         return text
         return self.term() or self.rm_type.lower()
+
+    def name_codes(self) -> tuple[dict[str, str], str | None] | None:
+        """A name that the template constrains to local codes (section 9.7): the codes by their text, and the
+        code the template fixes, or None when the name is a choice between the codes."""
+        for name_obj in self.children("name"):
+            if name_obj.rm_type != "DV_CODED_TEXT":
+                continue
+            codes = [c for dc in name_obj.children("defining_code") if dc.terminology == "local" for c in dc.codes]
+            if not codes:
+                continue
+            by_text = {self.root_terms(c): c for c in codes}
+            fixed = [v.primitive["list"] for v in name_obj.children("value") if v.primitive and v.primitive.get("list")]
+            if len(codes) == 1:
+                return by_text, codes[0]
+            if fixed and len(fixed[0]) == 1 and fixed[0][0] in by_text:
+                return by_text, by_text[fixed[0][0]]
+            return by_text, None
+        return None
 
 
 @dataclass
@@ -191,6 +216,9 @@ def _primitive(item) -> dict:
     pattern = _t(item, "pattern")
     if pattern:
         out["pattern"] = pattern
+    if kind == "C_BOOLEAN":
+        out["true_valid"] = _t(item, "true_valid") != "false"
+        out["false_valid"] = _t(item, "false_valid") != "false"
     return out
 
 
@@ -218,6 +246,8 @@ def _object(el, parent: CObject | None, root: CObject | None) -> CObject:
     elif kind == "C_CODE_REFERENCE":
         obj.reference_set = _t(el, "referenceSetUri")
     elif kind == "C_DV_QUANTITY":
+        prop = el.find(f"{{{NS}}}property")
+        obj.quantity_property = _t(prop, "code_string") if prop is not None else None
         for li in el.findall(f"{{{NS}}}list"):
             obj.quantity.append(
                 QuantityItem(

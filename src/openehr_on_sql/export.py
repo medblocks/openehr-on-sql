@@ -5,13 +5,13 @@ from __future__ import annotations
 import datetime as dt
 import decimal
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Iterator, Protocol
 
 import httpx
 
-from .compile import fixed_width, math_function
+from .compile import fixed_width, ism_step, math_function
 from .model import Binding, Contract, Group, Table
 from .opt import CObject
 from .terms import rubric
@@ -87,6 +87,16 @@ def action_archetype_id(activity: CObject) -> str:
     return "/.*/"
 
 
+def is_terminal(state) -> bool:
+    """DV_STATE.is_terminal: the value the template fixes, else false (section 12.5)."""
+    for c in (state.children("is_terminal") if state is not None else []):
+        for v in c.children("value") or [c]:
+            p = v.primitive or {}
+            if p.get("type") == "C_BOOLEAN" and p.get("true_valid") != p.get("false_valid"):
+                return bool(p.get("true_valid"))
+    return False
+
+
 def _value(g: Group, row: dict, prefix: str = "") -> dict | None:
     """The data value of one group of columns, or None when the group is empty."""
     c = {role[len(prefix):]: name for role, name in g.columns.items() if role.startswith(prefix)}
@@ -154,6 +164,9 @@ def _value(g: Group, row: dict, prefix: str = "") -> dict | None:
             if get("alternate_text") is not None:
                 out["alternate_text"] = get("alternate_text")
             return out
+        case "DV_STATE":
+            coded = _value(replace(g, rm_type="DV_CODED_TEXT", state=None), row, prefix)
+            return {"_type": "DV_STATE", "value": coded, "is_terminal": is_terminal(g.state)}
         case "DV_INTERVAL":
             lower = _value(g, row, "lower_")
             upper = _value(g, row, "upper_")
@@ -189,8 +202,22 @@ class Builder:
     def template(self):
         return self.contract.template
 
-    def _locatable(self, node: CObject, rm_type: str | None = None) -> dict:
-        out = {"_type": rm_type or node.rm_type, "name": _text(node.name), "archetype_node_id": node.archetype_node_id}
+    def _name(self, node: CObject, table: Table | None, row: dict | None) -> dict:
+        """The node's name: a coded text when the template codes it, from the row when it is a choice (section 9.7)."""
+        coded = node.name_codes()
+        if coded is None:
+            return _text(node.name)
+        by_text, code = coded
+        if code is None:
+            column = table.name_columns.get(id(node)) if table is not None else None
+            text = row.get(column) if column and row is not None else None
+            code = by_text.get(text) if text is not None else next(iter(by_text.values()))
+        return _coded(node.root_terms(code), "local", code)
+
+    def _locatable(self, node: CObject, rm_type: str | None = None, table: Table | None = None,
+                   row: dict | None = None) -> dict:
+        out = {"_type": rm_type or node.rm_type, "name": self._name(node, table, row),
+               "archetype_node_id": node.archetype_node_id}
         if node.archetype_id:
             out["archetype_details"] = {"archetype_id": {"value": node.archetype_id}, "rm_version": RM_VERSION}
         return out
@@ -234,7 +261,7 @@ class Builder:
                     if c:
                         out.append(c)
                 else:
-                    e = self._element(below.node, next(iter(below.bindings.values()), None), r)
+                    e = self._element(below.node, next(iter(below.bindings.values()), None), r, below)
                     if e:
                         out.append(e)
             return out
@@ -242,7 +269,7 @@ class Builder:
             c = self._cluster(node, table, row)
             return [c] if c else []
         if node.rm_type == "ELEMENT":
-            e = self._element(node, table.bindings.get(id(node)), row)
+            e = self._element(node, table.bindings.get(id(node)), row, table)
             return [e] if e else []
         return []
 
@@ -250,17 +277,17 @@ class Builder:
         items = self._items(node, table, row)
         if not items:
             return None
-        out = self._locatable(node)
+        out = self._locatable(node, table=table, row=row)
         out["items"] = items
         return out
 
-    def _element(self, node: CObject, binding: Binding | None, row: dict) -> dict | None:
+    def _element(self, node: CObject, binding: Binding | None, row: dict, table: Table | None = None) -> dict | None:
         if binding is None:
             return None
         for g in binding.groups:
             value = _value(g, row)
             if value is not None:
-                out = self._locatable(node)
+                out = self._locatable(node, table=table, row=row)
                 out["value"] = value
                 return out
         return None
@@ -329,6 +356,8 @@ class Builder:
             out = self._observation(node, table, rows)
         elif node.rm_type == "INSTRUCTION":
             out = self._instruction(node, table, row)
+        elif node.rm_type == "ACTION":
+            out = self._action(node, table, row)
         else:
             out = self._entry_header(node)
             for s in node.children("data"):
@@ -337,6 +366,20 @@ class Builder:
             built = self._structure(s, table, row, keep=False)
             if built is not None:
                 out["protocol"] = built
+        return out
+
+    def _action(self, node: CObject, table: Table, row: dict) -> dict:
+        """Section 9.13: an action that was carried out, at the time of its row, in the template's completed step."""
+        out = self._entry_header(node)
+        out["time"] = {"_type": "DV_DATE_TIME", "value": _iso(row[table.time_column])}
+        state, _, careflow = ism_step(node)
+        ism = {"_type": "ISM_TRANSITION"}  # PATHABLE, not LOCATABLE: no name and no node id
+        ism["current_state"] = _coded(rubric(state), "openehr", state)
+        if careflow:
+            ism["careflow_step"] = _coded(node.root_terms(careflow), "local", careflow)
+        out["ism_transition"] = ism
+        for s in node.children("description"):
+            out["description"] = self._structure(s, table, row, keep=True)
         return out
 
     def _instruction(self, node: CObject, table: Table, row: dict) -> dict:

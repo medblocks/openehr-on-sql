@@ -81,6 +81,877 @@ schema:
       the data. When it is the patient, the special self instance of PARTY_PROXY will be used. Optional human-readable name
       (in String form).
     required: true
+- name: medication_statement
+  logicalType: object
+  description: Any activity related to the planning, scheduling, prescription management, dispensing, administration, cessation
+    and other use of a medication, vaccine, nutritional product or other therapeutic item.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Point in time at which this action completed.
+    required: true
+  - name: medication_item
+    logicalType: string
+    description: 'Medication item: Name of the medication, vaccine or other therapeutic/prescribable item which was the focus
+      of the activity.'
+    required: false
+  - name: administration_details_route
+    logicalType: string
+    description: 'Route: The route by which the ordered item was, or is to be, administered into the subject''s body.'
+    required: false
+  - name: administration_details_body_site
+    logicalType: string
+    description: 'Body site: Structured description of the site of administration of the ordered item.'
+    required: false
+  quality:
+  - id: medication_statement_once
+    description: The template allows Medication statement once in a composition.
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: medication_statement_medication
+  logicalType: object
+  description: Details about a medication or component of a medication, including strength, form and details of any specific
+    constituents.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_statement_id
+    logicalType: string
+    description: The medication_statement row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: medication_statement.id
+  - name: name
+    logicalType: string
+    description: 'Name: The name of the medication or medication component.'
+    required: false
+  - name: category
+    logicalType: string
+    description: 'Category: The category of the medication or medication component, with regard to manufacturing or preparation,
+      and the number of ingredients.'
+    required: false
+  - name: strength_presentation_strength_numerator
+    logicalType: number
+    description: 'Strength numerator, in 1: The value of the numerator of the strength fraction.'
+    required: false
+  - name: strength_presentation_strength_numerator_unit
+    logicalType: string
+    description: 'Strength numerator unit: The unit of the numerator of the strength fraction.'
+    required: false
+  - name: strength_presentation_strength_denominator
+    logicalType: number
+    description: 'Strength denominator, in 1: The value of the denominator of the strength fraction.'
+    required: false
+  - name: strength_presentation_strength_denominator_unit
+    logicalType: string
+    description: 'Strength denominator unit: The unit of the denominator of the strength fraction.'
+    required: false
+  - name: unit_of_presentation
+    logicalType: string
+    description: 'Unit of presentation: The unit of presentation for a single dose of the medication, for use with the ''Strength
+      denominator unit'' element.'
+    required: false
+  - name: strength_concentration_magnitude
+    logicalType: number
+    description: 'Strength (concentration): The strength of the medication or medication component, as a concentration.'
+    required: false
+  - name: strength_concentration_units
+    logicalType: string
+    description: Strength (concentration). Quantity units, expressed as a code or syntax string from either UCUM (the default)
+      or the units system specified in units_system, when set.
+    required: false
+  - name: manufacturer
+    logicalType: string
+    description: 'Manufacturer: The manufacturer of the medication or medication component.'
+    required: false
+  - name: expiry
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Expiry: The expiry date and/or time of the medication or medication component, as given by the manufacturer
+      or individual preparing the mixture.'
+    required: false
+  - name: amount
+    logicalType: number
+    description: 'Amount, in 1: The value of the amount of medication or medication component.'
+    required: false
+  - name: amount_unit
+    logicalType: string
+    description: 'Amount unit: The unit of the amount of medication or medication component.'
+    required: false
+  - name: alternate_amount
+    logicalType: number
+    description: 'Alternate amount, in 1: The value of an equivalent representation of the amount of the medication or medication
+      component.'
+    required: false
+  - name: alternate_amount_unit
+    logicalType: string
+    description: 'Alternate amount unit: The unit of an equivalent representation of the amount of the medication or medication
+      component.'
+    required: false
+  - name: role
+    logicalType: string
+    description: 'Role: The role of the medication or medication component within a mixture.'
+    required: false
+  - name: description
+    logicalType: string
+    description: 'Description: Narrative description of the medication or medication component where it is not possible to
+      describe this fully using structured elements.'
+    required: false
+  quality:
+  - id: strength_presentation_strength_numerator_range
+    description: 'Strength numerator: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (strength_presentation_strength_numerator < 0)
+    mustBe: 0
+  - id: strength_presentation_strength_denominator_range
+    description: 'Strength denominator: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (strength_presentation_strength_denominator < 0)
+    mustBe: 0
+  - id: medication_statement_medication_strength_presentation_mandatory
+    description: 'Strength (presentation): when it has a value, so do Strength numerator, Strength numerator unit, Strength
+      denominator, Strength denominator unit.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (strength_presentation_strength_numerator IS NOT NULL OR strength_presentation_strength_numerator_unit
+      IS NOT NULL OR strength_presentation_strength_denominator IS NOT NULL OR strength_presentation_strength_denominator_unit
+      IS NOT NULL) AND ((strength_presentation_strength_numerator IS NULL) OR (strength_presentation_strength_numerator_unit
+      IS NULL) OR (strength_presentation_strength_denominator IS NULL) OR (strength_presentation_strength_denominator_unit
+      IS NULL))
+    mustBe: 0
+  - id: strength_concentration_magnitude_set_together
+    description: 'Strength (concentration): its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((strength_concentration_magnitude IS NULL AND strength_concentration_units
+      IS NULL) OR (strength_concentration_magnitude IS NOT NULL AND strength_concentration_units IS NOT NULL))
+    mustBe: 0
+  - id: amount_range
+    description: 'Amount: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (amount < 0)
+    mustBe: 0
+  - id: alternate_amount_range
+    description: 'Alternate amount: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (alternate_amount < 0)
+    mustBe: 0
+- name: medication_statement_medication_form
+  logicalType: object
+  description: The formulation or presentation of the medication or medication component.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_statement_medication_id
+    logicalType: string
+    description: The medication_statement_medication row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_statement_medication.id
+  - name: form
+    logicalType: string
+    description: 'Form: The formulation or presentation of the medication or medication component.'
+    required: true
+- name: medication_statement_medication_batch_id
+  logicalType: object
+  description: The identifier assigned to the production batch by the manufacturer during production.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_statement_medication_id
+    logicalType: string
+    description: The medication_statement_medication row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_statement_medication.id
+  - name: batch_id_text
+    logicalType: string
+    description: 'Batch ID: The identifier assigned to the production batch by the manufacturer during production.'
+    required: false
+  - name: batch_id_identifier_id
+    logicalType: string
+    description: 'Batch ID: The identifier assigned to the production batch by the manufacturer during production.'
+    required: false
+  - name: batch_id_identifier_issuer
+    logicalType: string
+    description: Batch ID. Optional authority which issues the kind of id used in the id field of this object.
+    required: false
+  - name: batch_id_identifier_assigner
+    logicalType: string
+    description: Batch ID. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: batch_id_identifier_type
+    logicalType: string
+    description: Batch ID. Optional identifier type, such as prescription , or Social Security Number . One day a controlled
+      vocabulary might be possible for this.
+    required: false
+  quality:
+  - id: batch_id_identifier_id_id
+    description: 'Batch ID: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE batch_id_identifier_id IS NULL AND (batch_id_identifier_issuer IS NOT NULL
+      OR batch_id_identifier_assigner IS NOT NULL OR batch_id_identifier_type IS NOT NULL)
+    mustBe: 0
+  - id: batch_id_one_type
+    description: 'Batch ID: exactly one of its types has a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN batch_id_text IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN batch_id_identifier_id
+      IS NOT NULL THEN 1 ELSE 0 END) <> 1
+    mustBe: 0
+- name: medication_statement_dosage
+  logicalType: object
+  description: The combination of a medication amount and administration timing for a single day, in the context of a medication
+    order or medication management.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_statement_id
+    logicalType: string
+    description: The medication_statement row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: medication_statement.id
+  - name: dose_amount_quantity
+    logicalType: number
+    description: 'Dose amount, in 1: The value of the amount of medication administered at one time, as a real number, or
+      range of real numbers, and associated with the Dose unit.'
+    required: false
+  - name: dose_amount_interval_lower_magnitude
+    logicalType: number
+    description: 'Dose amount: The value of the amount of medication administered at one time, as a real number, or range
+      of real numbers, and associated with the Dose unit.'
+    required: false
+  - name: dose_amount_interval_lower_units
+    logicalType: string
+    description: Dose amount, the lower bound. Quantity units, expressed as a code or syntax string from either UCUM (the
+      default) or the units system specified in units_system, when set.
+    required: false
+  - name: dose_amount_interval_upper_magnitude
+    logicalType: number
+    description: Dose amount, the upper bound
+    required: false
+  - name: dose_amount_interval_upper_units
+    logicalType: string
+    description: Dose amount, the upper bound. Quantity units, expressed as a code or syntax string from either UCUM (the
+      default) or the units system specified in units_system, when set.
+    required: false
+  - name: dose_unit
+    logicalType: string
+    description: 'Dose unit: The unit which is associated with the Dose amount.'
+    required: false
+  - name: dose_formula_text
+    logicalType: string
+    description: 'Dose formula: The formula used to calculate the dose amount or administration rate where this is dependent
+      on some other factor, such as body weight or surface area.'
+    required: false
+  - name: dose_formula_quantity_magnitude
+    logicalType: number
+    description: 'Dose formula: The formula used to calculate the dose amount or administration rate where this is dependent
+      on some other factor, such as body weight or surface area.'
+    required: false
+  - name: dose_formula_quantity_units
+    logicalType: string
+    description: Dose formula. Quantity units, expressed as a code or syntax string from either UCUM (the default) or the
+      units system specified in units_system, when set.
+    required: false
+  - name: dose_description
+    logicalType: string
+    description: 'Dose description: Text description of the dose.'
+    required: false
+  quality:
+  - id: dose_amount_quantity_range
+    description: 'Dose amount: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (dose_amount_quantity < 0)
+    mustBe: 0
+  - id: dose_amount_one_type
+    description: 'Dose amount: at most one of its types has a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN dose_amount_quantity IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN dose_amount_interval_lower_magnitude
+      IS NOT NULL THEN 1 ELSE 0 END) > 1
+    mustBe: 0
+  - id: dose_formula_quantity_magnitude_set_together
+    description: 'Dose formula: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((dose_formula_quantity_magnitude IS NULL AND dose_formula_quantity_units
+      IS NULL) OR (dose_formula_quantity_magnitude IS NOT NULL AND dose_formula_quantity_units IS NOT NULL))
+    mustBe: 0
+  - id: dose_formula_one_type
+    description: 'Dose formula: at most one of its types has a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN dose_formula_text IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN dose_formula_quantity_magnitude
+      IS NOT NULL THEN 1 ELSE 0 END) > 1
+    mustBe: 0
+- name: medication_statement_dosage_timing_daily
+  logicalType: object
+  description: Structured information about the intended timing of a therapeutic or diagnostic activity within any 24 hour
+    period.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_statement_dosage_id
+    logicalType: string
+    description: The medication_statement_dosage row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: medication_statement_dosage.id
+  - name: frequency_quantity_magnitude
+    logicalType: number
+    description: 'Frequency: The frequency as number of times per time period that the activity is to take place.'
+    required: false
+  - name: frequency_quantity_units
+    logicalType: string
+    description: Frequency. Quantity units, expressed as a code or syntax string from either UCUM (the default) or the units
+      system specified in units_system, when set.
+    required: false
+    quality:
+    - id: frequency_quantity_units_valid_values
+      description: frequency_quantity_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 1/d
+        - 1/min
+        - 1/s
+        - 1/h
+      mustBe: 0
+  - name: frequency_interval_lower_magnitude
+    logicalType: number
+    description: 'Frequency: The frequency as number of times per time period that the activity is to take place.'
+    required: false
+  - name: frequency_interval_lower_units
+    logicalType: string
+    description: Frequency, the lower bound. Quantity units, expressed as a code or syntax string from either UCUM (the default)
+      or the units system specified in units_system, when set.
+    required: false
+  - name: frequency_interval_upper_magnitude
+    logicalType: number
+    description: Frequency, the upper bound
+    required: false
+  - name: frequency_interval_upper_units
+    logicalType: string
+    description: Frequency, the upper bound. Quantity units, expressed as a code or syntax string from either UCUM (the default)
+      or the units system specified in units_system, when set.
+    required: false
+  - name: interval
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+      pattern: ^-?P(T(\d+H)?(\d+M)?(\d+(\.\d+)?S)?)?$
+    description: 'Interval: The time interval or minimum and maximum range of an interval between each scheduled activity.'
+    required: false
+  - name: timing_description
+    logicalType: string
+    description: 'Timing description: Text description of the daily timing. This element is intended to allow implementers
+      to use the structures for different timings without necessarily specifying the timings in a structured way.'
+    required: false
+  - name: exact_timing_critical
+    logicalType: boolean
+    description: 'Exact timing critical?: Is exact timing of the activity critical to effectiveness, or patient safety or
+      wellbeing?'
+    required: false
+  - name: as_required
+    logicalType: boolean
+    description: 'As required: Record as True if the activity should only occur when the "''As required'' criterion" is met.'
+    required: false
+  - name: as_required_criterion
+    logicalType: string
+    description: '''As required'' criterion: The condition which triggers an ''As required'' activity.'
+    required: false
+  quality:
+  - id: frequency_quantity_magnitude_set_together
+    description: 'Frequency: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((frequency_quantity_magnitude IS NULL AND frequency_quantity_units IS
+      NULL) OR (frequency_quantity_magnitude IS NOT NULL AND frequency_quantity_units IS NOT NULL))
+    mustBe: 0
+  - id: frequency_quantity_magnitude_range
+    description: 'Frequency: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (frequency_quantity_units = '1/d' AND (frequency_quantity_magnitude < 1)) OR
+      (frequency_quantity_units = '1/min' AND (frequency_quantity_magnitude < 1)) OR (frequency_quantity_units = '1/s' AND
+      (frequency_quantity_magnitude < 1)) OR (frequency_quantity_units = '1/h' AND (frequency_quantity_magnitude < 1))
+    mustBe: 0
+  - id: frequency_one_type
+    description: 'Frequency: at most one of its types has a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN frequency_quantity_magnitude IS NOT NULL THEN 1 ELSE 0 END + CASE
+      WHEN frequency_interval_lower_magnitude IS NOT NULL THEN 1 ELSE 0 END) > 1
+    mustBe: 0
+- name: medication_statement_dosage_timing_daily_specific_time
+  logicalType: object
+  description: A specific time or interval of time when the activity should occur.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_statement_dosage_timing_daily_id
+    logicalType: string
+    description: The medication_statement_dosage_timing_daily row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_statement_dosage_timing_daily.id
+  - name: specific_time_time
+    logicalType: time
+    logicalTypeOptions:
+      timezone: true
+    description: 'Specific time: A specific time or interval of time when the activity should occur.'
+    required: false
+  - name: specific_time_interval_lower
+    logicalType: time
+    logicalTypeOptions:
+      timezone: true
+    description: 'Specific time: A specific time or interval of time when the activity should occur.'
+    required: false
+  - name: specific_time_interval_upper
+    logicalType: time
+    logicalTypeOptions:
+      timezone: true
+    description: Specific time, the upper bound
+    required: false
+  quality:
+  - id: specific_time_one_type
+    description: 'Specific time: exactly one of its types has a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN specific_time_time IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN specific_time_interval_lower
+      IS NOT NULL THEN 1 ELSE 0 END) <> 1
+    mustBe: 0
+- name: medication_statement_dosage_timing_daily_specific_event
+  logicalType: object
+  description: A specific, named time event that the activity should occur in relation to.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_statement_dosage_timing_daily_id
+    logicalType: string
+    description: The medication_statement_dosage_timing_daily row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_statement_dosage_timing_daily.id
+  - name: event_name
+    logicalType: string
+    description: 'Event name: The name of the event that triggers the activity to take place.'
+    required: false
+  - name: time_offset
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+      pattern: ^-?P(T(\d+H)?(\d+M)?(\d+(\.\d+)?S)?)?$
+    description: 'Time offset: The period of time before or after the named event when the activity should take place. Negative
+      durations can be used to signify that the activity should take place before the event.'
+    required: false
+- name: medication_statement_dosage_timing_daily_on_off_cycle
+  logicalType: object
+  description: A cycle of activity where an on-off pattern is required.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_statement_dosage_timing_daily_id
+    logicalType: string
+    description: The medication_statement_dosage_timing_daily row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_statement_dosage_timing_daily.id
+  - name: on_
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+      pattern: ^-?P(T(\d+H)?(\d+M)?(\d+(\.\d+)?S)?)?$
+    description: 'On: The period of time for which the activity should take place.'
+    required: false
+  - name: 'off'
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+      pattern: ^-?P(T(\d+H)?(\d+M)?(\d+(\.\d+)?S)?)?$
+    description: 'Off: The period of time for which the activity should NOT take place.'
+    required: false
+  - name: repetitions_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Repetitions: The number of repetitions of the on/off cycle.'
+    required: false
+  quality:
+  - id: repetitions_magnitude_range
+    description: 'Repetitions: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE repetitions_magnitude < 0
+    mustBe: 0
+- name: medication_statement_timing_non_daily
+  logicalType: object
+  description: Structured information about the intended timing pattern for a therapeutic or diagnostic activity occurring
+    over days, weeks, months or years.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_statement_id
+    logicalType: string
+    description: The medication_statement row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: medication_statement.id
+  - name: repetition_interval
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+      pattern: ^-?P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?$
+    description: 'Repetition interval: The interval between repetitions of the activity.'
+    required: false
+  - name: frequency_quantity_magnitude
+    logicalType: number
+    description: 'Frequency: The number of days per time period on which the activity is to take place.'
+    required: false
+  - name: frequency_quantity_units
+    logicalType: string
+    description: Frequency. Quantity units, expressed as a code or syntax string from either UCUM (the default) or the units
+      system specified in units_system, when set.
+    required: false
+    quality:
+    - id: frequency_quantity_units_valid_values
+      description: frequency_quantity_units is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 1/wk
+        - 1/mo
+        - 1/a
+      mustBe: 0
+  - name: frequency_interval_lower_magnitude
+    logicalType: number
+    description: 'Frequency: The number of days per time period on which the activity is to take place.'
+    required: false
+  - name: frequency_interval_lower_units
+    logicalType: string
+    description: Frequency, the lower bound. Quantity units, expressed as a code or syntax string from either UCUM (the default)
+      or the units system specified in units_system, when set.
+    required: false
+  - name: frequency_interval_upper_magnitude
+    logicalType: number
+    description: Frequency, the upper bound
+    required: false
+  - name: frequency_interval_upper_units
+    logicalType: string
+    description: Frequency, the upper bound. Quantity units, expressed as a code or syntax string from either UCUM (the default)
+      or the units system specified in units_system, when set.
+    required: false
+  - name: timing_description
+    logicalType: string
+    description: 'Timing description: Text description of the timing.'
+    required: false
+  - name: on_off_cycle_on
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+      pattern: ^-?P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?$
+    description: 'On: The period of time for which the activity should take place.'
+    required: false
+  - name: on_off_cycle_off
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+      pattern: ^-?P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?$
+    description: 'Off: The period of time for which the activity should NOT take place.'
+    required: false
+  - name: on_off_cycle_repetitions_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Repetitions: The number of repetitions of the on/off cycle.'
+    required: false
+  quality:
+  - id: frequency_quantity_magnitude_set_together
+    description: 'Frequency: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((frequency_quantity_magnitude IS NULL AND frequency_quantity_units IS
+      NULL) OR (frequency_quantity_magnitude IS NOT NULL AND frequency_quantity_units IS NOT NULL))
+    mustBe: 0
+  - id: frequency_quantity_magnitude_range
+    description: 'Frequency: the magnitude is in the range of its units.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (frequency_quantity_units = '1/wk' AND (frequency_quantity_magnitude < 1 OR
+      frequency_quantity_magnitude > 7)) OR (frequency_quantity_units = '1/mo' AND (frequency_quantity_magnitude < 1 OR frequency_quantity_magnitude
+      > 31)) OR (frequency_quantity_units = '1/a' AND (frequency_quantity_magnitude < 1 OR frequency_quantity_magnitude >
+      366))
+    mustBe: 0
+  - id: frequency_one_type
+    description: 'Frequency: at most one of its types has a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN frequency_quantity_magnitude IS NOT NULL THEN 1 ELSE 0 END + CASE
+      WHEN frequency_interval_lower_magnitude IS NOT NULL THEN 1 ELSE 0 END) > 1
+    mustBe: 0
+  - id: on_off_cycle_repetitions_magnitude_range
+    description: 'Repetitions: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE on_off_cycle_repetitions_magnitude < 0
+    mustBe: 0
+- name: medication_statement_timing_non_daily_specific_date
+  logicalType: object
+  description: The activity should take place on a specific date or a specific range of dates.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_statement_timing_non_daily_id
+    logicalType: string
+    description: The medication_statement_timing_non_daily row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_statement_timing_non_daily.id
+  - name: specific_date_date
+    logicalType: date
+    description: 'Specific date: The activity should take place on a specific date or a specific range of dates.'
+    required: false
+  - name: specific_date_interval_lower
+    logicalType: date
+    description: 'Specific date: The activity should take place on a specific date or a specific range of dates.'
+    required: false
+  - name: specific_date_interval_upper
+    logicalType: date
+    description: Specific date, the upper bound
+    required: false
+  quality:
+  - id: specific_date_one_type
+    description: 'Specific date: exactly one of its types has a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN specific_date_date IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN specific_date_interval_lower
+      IS NOT NULL THEN 1 ELSE 0 END) <> 1
+    mustBe: 0
+- name: medication_statement_timing_non_daily_specific_day_of_week
+  logicalType: object
+  description: The activity should take place on a specific day of the week.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_statement_timing_non_daily_id
+    logicalType: string
+    description: The medication_statement_timing_non_daily row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_statement_timing_non_daily.id
+  - name: specific_day_of_week
+    logicalType: string
+    description: 'Specific day of week: The activity should take place on a specific day of the week.'
+    required: true
+    quality:
+    - id: specific_day_of_week_valid_values
+      description: specific_day_of_week is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Monday
+        - Tuesday
+        - Wednesday
+        - Thursday
+        - Friday
+        - Saturday
+        - Sunday
+      mustBe: 0
+- name: medication_statement_timing_non_daily_specific_day_of_month
+  logicalType: object
+  description: The activity should take place on a specific day or interval of days of the month.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_statement_timing_non_daily_id
+    logicalType: string
+    description: The medication_statement_timing_non_daily row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_statement_timing_non_daily.id
+  - name: specific_day_of_month_count_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Specific day of month: The activity should take place on a specific day or interval of days of the month.'
+    required: false
+  - name: specific_day_of_month_interval_lower_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Specific day of month: The activity should take place on a specific day or interval of days of the month.'
+    required: false
+  - name: specific_day_of_month_interval_upper_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: Specific day of month, the upper bound
+    required: false
+  quality:
+  - id: specific_day_of_month_count_magnitude_range
+    description: 'Specific day of month: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE specific_day_of_month_count_magnitude < 1 OR specific_day_of_month_count_magnitude
+      > 31
+    mustBe: 0
+  - id: specific_day_of_month_one_type
+    description: 'Specific day of month: exactly one of its types has a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN specific_day_of_month_count_magnitude IS NOT NULL THEN 1 ELSE 0
+      END + CASE WHEN specific_day_of_month_interval_lower_magnitude IS NOT NULL THEN 1 ELSE 0 END) <> 1
+    mustBe: 0
+- name: medication_statement_timing_non_daily_specific_event
+  logicalType: object
+  description: The activity should take place in relation to a specific named event.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_statement_timing_non_daily_id
+    logicalType: string
+    description: The medication_statement_timing_non_daily row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_statement_timing_non_daily.id
+  - name: event_name
+    logicalType: string
+    description: 'Event name: The name of the event that triggers the activity to take place.'
+    required: false
+  - name: time_offset
+    logicalType: string
+    logicalTypeOptions:
+      format: iso8601-duration
+      pattern: ^-?P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?$
+    description: 'Time offset: The period of time before or after the named event when the activity should take place. Negative
+      durations can be used to signify that the activity should be taken before a known event.'
+    required: false
+- name: medication_statement_order_id
+  logicalType: object
+  description: Unique identifier for the medication order.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: medication_statement_id
+    logicalType: string
+    description: The medication_statement row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: medication_statement.id
+  - name: order_id_id
+    logicalType: string
+    description: 'Order ID: Unique identifier for the medication order.'
+    required: true
+  - name: order_id_issuer
+    logicalType: string
+    description: Order ID. Optional authority which issues the kind of id used in the id field of this object.
+    required: false
+  - name: order_id_assigner
+    logicalType: string
+    description: Order ID. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: order_id_type
+    logicalType: string
+    description: Order ID. Optional identifier type, such as prescription , or Social Security Number . One day a controlled
+      vocabulary might be possible for this.
+    required: false
+  quality:
+  - id: order_id_id_id
+    description: 'Order ID: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE order_id_id IS NULL AND (order_id_issuer IS NOT NULL OR order_id_assigner IS
+      NOT NULL OR order_id_type IS NOT NULL)
+    mustBe: 0
 - name: exclusion_global
   logicalType: object
   description: An overall statement of exclusion about all Problems/diagnoses, Family history, Medications, Procedures, Adverse
@@ -599,6 +1470,56 @@ schema:
     type: sql
     query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
     mustBe: 0
+- name: immunization_statement
+  logicalType: object
+  description: Any activity related to the planning, scheduling, prescription management, dispensing, administration, cessation
+    and other use of a medication, vaccine, nutritional product or other therapeutic item.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Point in time at which this action completed.
+    required: true
+  - name: immunisation_item
+    logicalType: string
+    description: 'Immunisation item: Name of the medication, vaccine or other therapeutic/prescribable item which was the
+      focus of the activity.'
+    required: false
+  - name: administration_details_route
+    logicalType: string
+    description: 'Route: The route by which the ordered item was, or is to be, administered into the subject''s body.'
+    required: false
+  - name: administration_details_target_site
+    logicalType: string
+    description: 'Target site: Structured description of the site of administration of the ordered item.'
+    required: false
+  - name: sequence_number_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Sequence number: The sequence number specific to the pathway step being recorded.'
+    required: false
+  quality:
+  - id: immunization_statement_once
+    description: The template allows Immunization statement once in a composition.
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
 - name: absence_of_information_4
   logicalType: object
   description: Statement that specified health information is not available for inclusion in the health record or extract
@@ -642,6 +1563,63 @@ schema:
     type: sql
     query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
     mustBe: 0
+- name: procedure
+  logicalType: object
+  description: A clinical activity carried out for screening, investigative, diagnostic, curative, therapeutic, evaluative
+    or palliative purposes.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Point in time at which this action completed.
+    required: true
+  - name: procedure_name
+    logicalType: string
+    description: 'Procedure name: Identification of the procedure by name.'
+    required: true
+  quality:
+  - id: procedure_once
+    description: The template allows Procedure once in a composition.
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
+    mustBe: 0
+- name: procedure_body_site
+  logicalType: object
+  description: Identification of the body site for the procedure.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: procedure_id
+    logicalType: string
+    description: The procedure row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: procedure.id
+  - name: body_site
+    logicalType: string
+    description: 'Body site: Identification of the body site for the procedure.'
+    required: true
 - name: absence_of_information_5
   logicalType: object
   description: Statement that specified health information is not available for inclusion in the health record or extract
@@ -1534,6 +2512,19 @@ schema:
     relationships:
     - type: foreignKey
       to: imaging_examination_result_examination_request_details.id
+  - name: reported_image_name
+    logicalType: string
+    description: The name of this Reported image, one of the names the template allows for it (openEHR on SQL, section 9.7).
+    required: true
+    quality:
+    - id: reported_image_name_valid_values
+      description: reported_image_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Reported image
+        - Comparison image
+      mustBe: 0
   - name: image_identifier_id
     logicalType: string
     description: 'Image identifier: Unique identifier of this image allocated by the imaging service (often the DICOM image
@@ -1594,6 +2585,19 @@ schema:
     logicalType: string
     description: Image. Data media type coded from openEHR code set media types (interface for the IANA MIME types code set).
     required: false
+    quality:
+    - id: image_media_type_valid_values
+      description: image_media_type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - application/dicom
+        - image/cgm
+        - image/gif
+        - image/png
+        - image/tiff
+        - image/jpeg
+      mustBe: 0
   - name: image_size
     logicalType: integer
     logicalTypeOptions:
@@ -2270,6 +3274,12 @@ schema:
     description: 'Last updated: The date any EDD was last updated.'
     required: false
   quality:
+  - id: estimated_date_of_delivery_by_ultrasound_mandatory
+    description: 'By ultrasound: when it has a value, so do Estimated date by ultrasound.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (by_ultrasound_estimated_date_by_ultrasound IS NOT NULL) AND ((by_ultrasound_estimated_date_by_ultrasound
+      IS NULL))
+    mustBe: 0
   - id: estimated_date_of_delivery_once
     description: The template allows Estimated date of delivery once in a composition.
     type: sql
@@ -2463,6 +3473,78 @@ schema:
     query: SELECT COUNT(*) FROM {object} WHERE (typical_consumption_alcohol_units_units = '1/d' AND (typical_consumption_alcohol_units_magnitude
       < 0)) OR (typical_consumption_alcohol_units_units = '1/wk' AND (typical_consumption_alcohol_units_magnitude < 0)) OR
       (typical_consumption_alcohol_units_units = '1/mo' AND (typical_consumption_alcohol_units_magnitude < 0))
+    mustBe: 0
+- name: care_plan
+  logicalType: object
+  description: Plan or sequence of discrete activities developed to achieve a specified management goal or treatment outcome,
+    carried out by health professionals and/or the patient.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: composition_id
+    logicalType: string
+    description: The composition row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: composition.id
+  - name: time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: Point in time at which this action completed.
+    required: true
+  - name: care_plan_name
+    logicalType: string
+    description: 'Care Plan Name: Name of care plan.'
+    required: false
+  - name: description
+    logicalType: string
+    description: 'Description: Description of activity performed/enacted against the plan.'
+    required: false
+  - name: reason
+    logicalType: string
+    description: 'Reason: Reason for activity  being performed /enacted against the plan.'
+    required: false
+  - name: care_plan_id_id
+    logicalType: string
+    description: 'Care Plan ID: Identification of care plan.'
+    required: false
+  - name: care_plan_id_issuer
+    logicalType: string
+    description: Care Plan ID. Optional authority which issues the kind of id used in the id field of this object.
+    required: false
+  - name: care_plan_id_assigner
+    logicalType: string
+    description: Care Plan ID. Optional organisation that assigned the id to the item being identified.
+    required: false
+  - name: care_plan_id_type
+    logicalType: string
+    description: Care Plan ID. Optional identifier type, such as prescription , or Social Security Number . One day a controlled
+      vocabulary might be possible for this.
+    required: false
+  - name: expiry_date
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    description: 'Expiry Date: Anticipated date beyond which the care plan can be deemed ''expired''.'
+    required: false
+  quality:
+  - id: care_plan_id_id_id
+    description: 'Care Plan ID: the id is set when any other part is.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE care_plan_id_id IS NULL AND (care_plan_id_issuer IS NOT NULL OR care_plan_id_assigner
+      IS NOT NULL OR care_plan_id_type IS NOT NULL)
+    mustBe: 0
+  - id: care_plan_once
+    description: The template allows Care Plan once in a composition.
+    type: sql
+    query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
     mustBe: 0
 - name: service_request
   logicalType: object

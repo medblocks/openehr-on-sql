@@ -6,11 +6,12 @@ import re
 
 from .model import Binding, Column, Contract, Group, Rule, Table
 from .names import Namer, finish, snake
+from .terms import rubric
 from .opt import CObject, Interval, Template
 from .rmdocs import class_doc, quote
 
 ENTRY_TYPES = {"OBSERVATION", "EVALUATION", "ADMIN_ENTRY", "INSTRUCTION", "ACTION"}
-SUPPORTED_ENTRIES = {"OBSERVATION", "EVALUATION", "ADMIN_ENTRY", "INSTRUCTION"}
+SUPPORTED_ENTRIES = {"OBSERVATION", "EVALUATION", "ADMIN_ENTRY", "INSTRUCTION", "ACTION"}
 
 # Section 12.3: the suffix of each type in an element that allows more than one type.
 CHOICE_SUFFIX = {
@@ -29,6 +30,7 @@ CHOICE_SUFFIX = {
     "DV_PROPORTION": "proportion",
     "DV_QUANTITY": "quantity",
     "DV_SCALE": "scale",
+    "DV_STATE": "state",
     "DV_TEXT": "text",
     "DV_TIME": "time",
     "DV_URI": "uri",
@@ -91,21 +93,20 @@ def value_set_table(urls: list[str]) -> Table:
 
 
 def loaded_rule(urls: list[str], codes: dict[str, int] | None = None) -> Rule:
-    """Section 12.4: every value set of the contract is in the table; once pinned, with exactly its codes.
+    """Section 12.4: every value set of the contract is in the table; once pinned, with exactly its number of codes.
 
     A compiled contract does not know the expansions yet, so its rule asks only that each value set has rows.
-    `ehrsql value-sets expand` pins each expansion in the contract and writes this rule again with `codes`: the
-    number of distinct (system, code) pairs of each value set. The rule is plain SQL, so any tool that runs the
-    contract's rules checks it; the hash of the codes is checked by `ehrsql test` alone.
+    `ehrsql value-sets expand` writes this rule again with `codes`: the number of distinct (system, code) pairs of
+    each value set. The rule is plain SQL, so any tool that runs the contract's rules checks it.
     """
     rule_id = f"{VALUE_SET_TABLE}_loaded"
     if codes is None:
         listed = " UNION ALL ".join(f"SELECT {_sql(u)} AS value_set" for u in urls)
-        return Rule(rule_id, "Every value set of this contract has rows.",
+        return Rule(rule_id, "Every value set of this contract has codes in the table.",
                     f"SELECT COUNT(*) FROM ({listed}) AS needed WHERE NOT EXISTS "
                     "(SELECT 1 FROM {object} AS m WHERE m.value_set = needed.value_set)")
     listed = " UNION ALL ".join(f"SELECT {_sql(u)} AS value_set, {codes[u]} AS codes" for u in urls)
-    return Rule(rule_id, "Every value set of this contract has exactly the codes of its pinned expansion, by number.",
+    return Rule(rule_id, "Every value set of this contract has the number of codes of its pinned expansion.",
                 f"SELECT COUNT(*) FROM ({listed}) AS needed LEFT JOIN (SELECT value_set, COUNT(*) AS codes FROM "
                 "(SELECT DISTINCT value_set, system, code FROM {object}) AS d GROUP BY value_set) AS found "
                 "ON found.value_set = needed.value_set WHERE found.codes IS NULL OR found.codes <> needed.codes")
@@ -228,6 +229,23 @@ def _outside(column: str, interval: Interval | None) -> str | None:
     return " OR ".join(parts) or None
 
 
+def duration_regex(pattern: str) -> str:
+    """Section 10.3: the ISO 8601 durations that an ADL duration pattern, such as PYMWD or PTHMS, allows."""
+    date, _, time = pattern.split("/")[0].upper().removeprefix("P").partition("T")
+    fields = "".join(rf"(\d+{f})?" for f in "YMWD" if f in date)
+    clock = "".join(r"(\d+(\.\d+)?S)?" if f == "S" else rf"(\d+{f})?" for f in "HMS" if f in time)
+    return "^-?P" + fields + (f"(T{clock})?" if clock else "") + "$"
+
+
+def partial_date(constraint: CObject) -> str | None:
+    """The pattern of a date or time that the template does not let be complete (XX: not allowed), else None."""
+    for val in constraint.children("value"):
+        pattern = (val.primitive or {}).get("pattern")
+        if pattern and "XX" in pattern.upper():
+            return pattern
+    return None
+
+
 def _set_together(columns: list[str]) -> str:
     nulls = " AND ".join(f"{c} IS NULL" for c in columns)
     sets = " AND ".join(f"{c} IS NOT NULL" for c in columns)
@@ -251,6 +269,53 @@ def fixed_width(event: CObject) -> str | None:
             if rng is not None and rng.lower is not None and rng.lower == rng.upper:
                 return str(rng.lower)
     return None
+
+
+COMPLETED = "532"
+
+
+def ism_step(action: CObject, path: str = "") -> tuple[str, list[CObject], str | None]:
+    """Section 9.13: the ISM_TRANSITION an action is exported with, as (current_state code, the template's
+    ISM_TRANSITION nodes it can match, careflow_step code or None).
+
+    A row of an action means the action was carried out, so the state is completed, in the template's careflow
+    step whose state is completed. When the template keeps more than one completed step, the row cannot say which,
+    so no careflow step is written, which the template must allow. When it keeps one step only, it fixes the step.
+    """
+    steps = action.children("ism_transition")
+    if not steps:
+        return COMPLETED, [], None
+
+    def states(step: CObject) -> list[str]:
+        return [c for cs in step.children("current_state") for dc in cs.children("defining_code") for c in dc.codes]
+
+    def careflow(step: CObject) -> str | None:
+        codes = [c for cf in step.children("careflow_step") for dc in cf.children("defining_code") for c in dc.codes]
+        return codes[0] if len(codes) == 1 else None
+
+    def name(step: CObject) -> str:
+        code = careflow(step)
+        return action.root_terms(code) if code else rubric((states(step) or ["?"])[0])
+
+    completed = [s for s in steps if not states(s) or COMPLETED in states(s)]
+    if len(completed) == 1:
+        return COMPLETED, completed, careflow(completed[0])
+    if len(completed) > 1:
+        required = [name(s) for s in completed if (s.attribute("careflow_step") or None) and s.attribute("careflow_step").required]
+        if required:
+            raise TemplateError(f"{path}: more than one careflow step is completed ({', '.join(name(s) for s in completed)}), "
+                                "and the template requires a careflow step. A contract template must keep one completed "
+                                "step (section 9.13).")
+        return COMPLETED, completed, None
+    if len(steps) == 1:
+        codes = states(steps[0])
+        if len(codes) != 1:
+            raise TemplateError(f"{path}: the only careflow step allows more than one state; a contract template must "
+                                "fix it (section 9.13).")
+        return codes[0], steps, careflow(steps[0])
+    raise TemplateError(f"{path}: no careflow step is completed ({', '.join(name(s) for s in steps)}). A row of an "
+                        "action means the action was carried out, so a contract template must keep a completed step, "
+                        "or one step only (section 9.13).")
 
 
 class Compiler:
@@ -397,6 +462,8 @@ class Compiler:
             self._observation(entry, t, path)
         elif entry.rm_type == "INSTRUCTION":
             self._instruction(entry, t, path)
+        elif entry.rm_type == "ACTION":
+            self._action(entry, t, path)
         else:
             for attr in ("data",):
                 for s in entry.children(attr):
@@ -412,6 +479,23 @@ class Compiler:
         elif t.single_entry:
             t.rules.append(Rule(f"{t.name}_once", f"The template allows {entry.name} once in a composition.",
                                 f"SELECT COUNT(*) FROM (SELECT composition_id FROM {{object}} GROUP BY composition_id HAVING COUNT(*) > 1) AS x"))
+
+    def _action(self, entry: CObject, t: Table, path: str) -> None:
+        """Section 9.13: one row is one action that was carried out, with its time and its description."""
+        a = entry.attribute("instruction_details")
+        if a is not None and a.required:
+            raise TemplateError(f"{path}: the template requires instruction_details, which a contract leaves out "
+                                "(section 9.13).")
+        _, steps, _ = ism_step(entry, path)
+        for attr in ("transition", "reason"):
+            if any(st.attribute(attr) is not None and st.attribute(attr).required for st in steps):
+                raise TemplateError(f"{path}: the template requires the {attr} of the ISM transition, which a "
+                                    "contract leaves out (section 9.13).")
+        t.time_column = self.namers[t.name].soft_reserve("time")
+        t.columns.append(Column("time", "timestamp", quote(("ACTION", "time")), required=True, options=dict(TZ)))
+        for s in entry.children("description"):
+            self._structure(s, t, [], entry.attribute("description").required,
+                            f"{path}/description[{s.node_id}]", "description")
 
     def _instruction(self, entry: CObject, t: Table, path: str) -> None:
         """Section 9.11: an instruction has at most one activity, and the activity's description merges into its row."""
@@ -534,13 +618,57 @@ class Compiler:
 
     # Structures, clusters and elements -------------------------------------
 
-    def _structure(self, node: CObject, t: Table, parts: list[str], required: bool, path: str, rel: str) -> None:
+    def _structure(self, node: CObject, t: Table, parts: list[str], required: bool, path: str,
+                   rel: str) -> list[tuple[CObject, list[str]]]:
+        """The items of a structure or cluster; returns each item merged into the row with its columns."""
+        merged = []
         for attr in node.attributes:
             if attr.name not in ("items", "item", "rows"):
                 continue
+            children = []
             for child in attr.children:
                 # The existence of `items` is 0..1 in the RM; an element's own occurrences say whether it is required.
+                start, tables = len(t.columns), set(t.children)
                 self._item(child, t, parts, required, f"{path}/{attr.name}", rel, attr.ordered)
+                if len(t.columns) > start:
+                    below = [c.name for k, c in t.children.items() if k not in tables]
+                    children.append(([c.name for c in t.columns[start:]], below))
+                    merged.append((child, children[-1][0]))
+            self._cardinality(node, attr, t, children)
+        return merged
+
+    def _mandatory(self, node: CObject, t: Table, own: list[str], merged: list[tuple[CObject, list[str]]],
+                   below: list[Table]) -> None:
+        """Section 9.2: an optional cluster merged into its parent has its mandatory items whenever it has a
+        value, in its own columns or in rows of the tables below it."""
+        needed = [(child, cols) for child, cols in merged if child.occurrences.min >= 1]
+        if not needed or not own:
+            return
+        missing = " OR ".join(f"({' AND '.join(f'{c} IS NULL' for c in cols)})" for _child, cols in needed)
+        names = ", ".join(child.name for child, _cols in needed)
+        label = finish(f"{'_'.join([t.name, snake(node.name)])}_mandatory")
+        t.rules.append(Rule(label, f"{node.name}: when it has a value, so do {names}.",
+                            f"SELECT COUNT(*) FROM {{object}} WHERE ({' OR '.join(f'{c} IS NOT NULL' for c in own)}) AND ({missing})"))
+        for child in below:
+            rows_missing = " OR ".join(f"({' AND '.join(f'p.{c} IS NULL' for c in cols)})" for _c, cols in needed)
+            child.rules.append(Rule(finish(f"{child.name}_parent_mandatory"),
+                                    f"A row of {child.name} gives {node.name} a value, so its parent row has {names}.",
+                                    f"SELECT COUNT(*) FROM {{object}} AS c JOIN {t.name} AS p ON c.{child.parent_column} = p.id "
+                                    f"WHERE {rows_missing}"))
+
+    def _cardinality(self, node: CObject, attr, t: Table, children: list[tuple[list[str], list[str]]]) -> None:
+        """Section 9.2: when the template lists more objects than the attribute's cardinality allows, at most
+        that many of those merged into the row have a value."""
+        upper = attr.cardinality.upper if attr.multiple and attr.cardinality else None
+        if upper is None or len(children) <= upper:
+            return
+        count = " + ".join(f"CASE WHEN {' OR '.join(f'{c} IS NOT NULL' for c in cols)} THEN 1 ELSE 0 END"
+                           for cols, _below in children)
+        label = "_".join([t.name, snake(node.name), attr.name])
+        t.rules.append(Rule(finish(f"{label}_cardinality"),
+                            f"{node.name}: at most {upper} of its {attr.name} have a value.",
+                            f"SELECT COUNT(*) FROM {{object}} WHERE ({count}) > {upper}"))
+        t.exclusive.append((upper, children))
 
     def _item(self, node: CObject, t: Table, parts: list[str], required: bool, base: str, rel: str,
               ordered: bool) -> None:
@@ -553,7 +681,9 @@ class Compiler:
                 return
             node = target
         path = f"{base}[{node.archetype_node_id}]"
-        key = f"{rel}/{node.archetype_node_id}"
+        # The path within the event, with the name: siblings that share a node id or an archetype id are
+        # different nodes when the template names them apart, as in an openEHR path (section 9.9).
+        key = f"{rel}/{node.archetype_node_id}[{node.name}]"
         shared = self.shared.get((t.name, key))
         if shared is not None:
             if isinstance(shared, Table):
@@ -569,25 +699,62 @@ class Compiler:
                                     ordered=many and ordered, unique_parent=not many)
                 t.children[id(node)] = child
                 self.shared[(t.name, key)] = child
+                self._coded_name(node, child, [name], True)
                 self._structure(node, child, [], True, path, key)
             else:
-                self._structure(node, t, parts + [name], required and node.occurrences.min >= 1, path, key)
+                start, tables = len(t.columns), set(t.children)
+                column = self._coded_name(node, t, parts + [name], False)
+                present = required and node.occurrences.min >= 1
+                merged = self._structure(node, t, parts + [name], present, path, key)
+                self._name_set_with(node, t, column, t.columns[start + 1:])
+                if not present:
+                    below = [c for k, c in t.children.items() if k not in tables]
+                    self._mandatory(node, t, [c.name for c in t.columns[start:]], merged, below)
         elif node.rm_type == "ELEMENT":
             if node.occurrences.max > 1:
                 child = self._table(f"{t.name}_{name}", "ELEMENT", self._describe(node, path), path, node, t,
                                     ordered=ordered)
                 t.children[id(node)] = child
                 self.shared[(t.name, key)] = child
+                self._coded_name(node, child, [name], True)
                 b = self._element(node, child, [name], True, path)
                 if b:
                     child.bindings[id(node)] = b
             else:
+                start = len(t.columns)
+                column = self._coded_name(node, t, parts + [name], False)
                 b = self._element(node, t, parts + [name], required and node.occurrences.min >= 1, path)
                 if b:
                     t.bindings[id(node)] = b
                     self.shared[(t.name, key)] = b
+                self._name_set_with(node, t, column, t.columns[start + 1:])
         else:
             self.warnings.append(f"{path}: {node.rm_type} inside a structure is not supported.")
+
+    def _coded_name(self, node: CObject, t: Table, parts: list[str], required: bool) -> Column | None:
+        """Section 9.7: a name that the template lets be one of several codes is a column of the node."""
+        coded = node.name_codes()
+        if coded is None or coded[1] is not None:
+            return None
+        names = self.namers[t.name].group(parts, len(parts) - 1, node.node_id, {"name": ["name"]})
+        column = Column(names["name"], "string",
+                        f"The name of this {node.name}, one of the names the template allows for it "
+                        "(openEHR on SQL, section 9.7).", required=required, valid_values=list(coded[0]))
+        t.columns.append(column)
+        t.name_columns[id(node)] = column.name
+        return column
+
+    def _name_set_with(self, node: CObject, t: Table, column: Column | None, others: list[Column]) -> None:
+        """The coded name of a node merged into its parent is set when the node has a value, and only then."""
+        if column is None:
+            return
+        if not others:
+            t.columns.remove(column)
+            del t.name_columns[id(node)]
+            return
+        empty = " AND ".join(f"{c.name} IS NULL" for c in others)
+        t.rules.append(Rule(f"{column.name}_set", f"{column.name} is set when {node.name} has a value, and only then.",
+                            f"SELECT COUNT(*) FROM {{object}} WHERE ({column.name} IS NULL) <> ({empty})"))
 
     def _element(self, el: CObject, t: Table, parts: list[str], required: bool, path: str) -> Binding | None:
         values = [v for v in el.children("value") if v.rm_type]
@@ -605,7 +772,8 @@ class Compiler:
             types = [v for v in types if v.rm_type == "DV_CODED_TEXT"]
         node_index = len(parts) - 1
         groups = []
-        supported = [v for v in types if _spec(v.rm_type.split("<")[0], v) or v.rm_type.startswith("DV_INTERVAL")]
+        supported = [v for v in types if _spec(v.rm_type.split("<")[0], v) or v.rm_type.startswith("DV_INTERVAL")
+                     or v.rm_type == "DV_STATE"]
         for v in types:
             if v not in supported:
                 self.warnings.append(f"{path}: {v.rm_type} is not supported; the element has no columns for it.")
@@ -655,6 +823,18 @@ class Compiler:
     def _group(self, el: CObject, v: CObject, t: Table, parts: list[str], node_index: int, required: bool,
                path: str, loose: bool) -> Group | None:
         kind = v.rm_type.split("<")[0]
+        if kind == "DV_STATE":
+            # Section 12.5: a state is its coded text. is_terminal is written from the template, never a column.
+            coded = next(iter(v.children("value")), None) or CObject(
+                "C_COMPLEX_OBJECT", "DV_CODED_TEXT", "", Interval(1, 1), parent=v, root=v.root)
+            g = self._group(el, coded, t, parts, node_index, required, path, loose)
+            if g is not None:
+                g.rm_type, g.state = "DV_STATE", v
+            return g
+        if kind in ("DV_DATE", "DV_DATE_TIME", "DV_TIME") and partial_date(v):
+            self.warnings.append(f"{path}: the template does not allow a complete value ({partial_date(v)}), which a "
+                                 "contract requires (section 10.3); the element has no columns for it.")
+            return None
         namer = self.namers[t.name]
         inner = None
         fixed, codes, note = {}, None, ""
@@ -662,6 +842,10 @@ class Compiler:
             bounds = v.children("lower") or v.children("upper")
             inner = bounds[0].rm_type if bounds else (v.rm_type[len("DV_INTERVAL<"):-1] if "<" in v.rm_type else None)
             spec_inner = _spec(inner, bounds[0] if bounds else None) if inner else []
+            if inner is None:
+                self.warnings.append(f"{path}: the template does not say the type of the bounds of DV_INTERVAL; the "
+                                     "element has no columns for it (section 10.4).")
+                return None
             if not spec_inner:
                 self.warnings.append(f"{path}: {v.rm_type} is not supported; the element has no columns for it.")
                 return None
@@ -711,13 +895,15 @@ class Compiler:
                 pairs.append(f"({term} = {_sql(dc.terminology)})")
             for c in dc.codes:
                 words = [f"{term} = {_sql(dc.terminology)}", f"{code} = {_sql(c)}"]
-                local = root.terms.get(c, {}).get("text") if dc.terminology == "local" and root else None
+                # The text of a local code, or of an external code the template gives a text for (section 12.1).
+                key = c if dc.terminology == "local" else f"{dc.terminology}::{c}"
+                local = root.terms.get(key, {}).get("text") if root else None
                 if local:
                     words.append(f"{text} = {_sql(local)}")
                 pairs.append(f"({' AND '.join(words)})")
         if pairs:
             t.rules.append(Rule(f"{label}_code", f"{el.name}: the code is one that the template allows, with its "
-                                                 "terminology, and for a local code its text.",
+                                                 "terminology, and its text when the template gives one.",
                                 f"SELECT COUNT(*) FROM {{object}} WHERE {code} IS NOT NULL AND NOT ({' OR '.join(pairs)})"))
 
     def _value_set_rule(self, el: CObject, url: str, cols: dict[str, str], t: Table, label: str) -> None:
@@ -775,6 +961,11 @@ class Compiler:
                 about = f"{el.name}: each value goes with its own symbol, its terminology and its text."
             t.rules.append(Rule(f"{label}_pairs", about,
                                 f"SELECT COUNT(*) FROM {{object}} WHERE {cols['value']} IS NOT NULL AND NOT ({pairs})"))
+        elif kind == "DV_MULTIMEDIA":
+            # Section 12.1: the media types the template allows are the valid values of the column.
+            media = [c for m in v.children("media_type") for c in m.codes]
+            if media:
+                col(cols["media_type_code_string"]).valid_values = media
         elif kind == "DV_QUANTITY" and v.quantity:
             if "units" in cols:
                 units = [q.units for q in v.quantity if q.units]
@@ -804,6 +995,11 @@ class Compiler:
                     col(cols["value"]).valid_values = list(p["list"])
                 elif p.get("pattern"):
                     col(cols["value"]).options["pattern"] = p["pattern"]
+        elif kind == "DV_DURATION":
+            for val in v.children("value"):
+                pattern = (val.primitive or {}).get("pattern")
+                if pattern:
+                    col(cols["value"]).options["pattern"] = duration_regex(pattern)
         elif kind == "DV_PROPORTION":
             types = _proportion_types(v)
             if "type" in cols and types:

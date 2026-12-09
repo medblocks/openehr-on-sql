@@ -1,5 +1,6 @@
 """Section 8.1: a template compiles into an ODCS contract."""
 
+import copy
 import os
 from pathlib import Path
 
@@ -322,6 +323,78 @@ def test_coded_text_with_a_fallback_to_text_for_a_value_set():
     assert coded["_type"] == "DV_CODED_TEXT" and coded["defining_code"]["code_string"] == "24484000"
 
 
+def _actions(contract_or_template):
+    from openehr_on_sql.opt import read_template
+
+    t = read_template(TEMPLATES / f"{contract_or_template}.opt")
+
+    def walk(o):
+        if o.rm_type == "ACTION":
+            yield o
+        for a in o.attributes:
+            for c in a.children:
+                yield from walk(c)
+    return list(walk(t.definition))
+
+
+def test_an_action_is_exported_in_its_completed_careflow_step():
+    """Section 9.13: a row of an action means it was carried out; a template with one step fixes that step."""
+    from openehr_on_sql.compile import ism_step
+
+    steps = [(a.archetype_id, *[x for i, x in enumerate(ism_step(a)) if i != 1]) for a in _actions("international_patient_summary")]
+    assert steps == [
+        ("openEHR-EHR-ACTION.medication.v1", "532", "at0007"),  # Medication course completed
+        ("openEHR-EHR-ACTION.medication.v1", "245", "at0006"),  # Dose administered: the only step the template keeps
+        ("openEHR-EHR-ACTION.procedure.v1", "532", "at0043"),  # Procedure completed
+        ("openEHR-EHR-ACTION.care_plan.v0", "532", "at0013"),  # Care Plan Completed
+    ]
+    # Two completed steps (Medication course completed, Prescription fulfilled): the row cannot say which.
+    [ccta] = _actions("ccta_report")
+    state, matches, careflow = ism_step(ccta)
+    assert (state, careflow, len(matches)) == ("532", None, 2)
+
+
+def test_an_action_has_its_time_and_its_description_and_no_state():
+    procedure = contract_for("procedure").table("procedure")
+    assert procedure.rm_type == "ACTION"
+    assert [c.name for c in procedure.columns][:4] == ["id", "composition_id", "time", "procedure_name"]
+    assert procedure.column("time").required
+    assert not {"careflow_step", "current_state", "transition", "reason", "instruction_details"} & \
+        {c.name for c in procedure.columns}
+
+
+def _drop_completed_step(doc):
+    """Removes the completed careflow step of the procedure action of IPS, so that no step is completed."""
+    for ism in doc.iter(f"{{{NS}}}children"):
+        if ism.findtext(f"{{{NS}}}rm_type_name") != "ISM_TRANSITION":
+            continue
+        if any(c.text == "at0043" for c in ism.iter(f"{{{NS}}}code_list")):
+            ism.getparent().remove(ism)
+            return
+    raise AssertionError("no completed step")
+
+
+def test_an_action_without_a_completed_step_is_refused():
+    with pytest.raises(TemplateError, match=r"no careflow step is completed \(Procedure planned, .*a contract template must "
+                                            r"keep a completed step"):
+        _compile(_edit("international_patient_summary", _drop_completed_step))
+
+
+def test_an_action_that_requires_instruction_details_is_refused():
+    def require(doc):
+        action = next(c for c in doc.iter(f"{{{NS}}}children") if c.findtext(f"{{{NS}}}rm_type_name") == "ACTION")
+        attr = etree.SubElement(action, f"{{{NS}}}attributes")
+        attr.set("{http://www.w3.org/2001/XMLSchema-instance}type", "C_SINGLE_ATTRIBUTE")
+        etree.SubElement(attr, f"{{{NS}}}rm_attribute_name").text = "instruction_details"
+        existence = etree.SubElement(attr, f"{{{NS}}}existence")
+        for tag, text in (("lower_included", "true"), ("upper_included", "true"), ("lower_unbounded", "false"),
+                          ("upper_unbounded", "false"), ("lower", "1"), ("upper", "1")):
+            etree.SubElement(existence, f"{{{NS}}}{tag}").text = text
+        etree.SubElement(attr, f"{{{NS}}}match_negated").text = "false"
+    with pytest.raises(TemplateError, match="requires instruction_details"):
+        _compile(_edit("procedure", require))
+
+
 # Templates edited for one test ----------------------------------------------------
 
 NS = "http://schemas.openehr.org/v1"
@@ -354,3 +427,64 @@ def _set_terminology(doc, code, terminology):
     for phrase in doc.iter(f"{{{NS}}}children"):
         if code in [c.text for c in phrase.findall(f"{{{NS}}}code_list")]:
             phrase.find(f"{{{NS}}}terminology_id/{{{NS}}}value").text = terminology
+
+
+def _as_state(terminal=None):
+    """Wraps the coded text of Position in a DV_STATE, optionally with is_terminal fixed by the template."""
+    xsi = "{http://www.w3.org/2001/XMLSchema-instance}type"
+
+    def mandatory():
+        """Existence 1..1: DV_STATE.value and is_terminal are mandatory in the RM."""
+        existence = etree.Element(f"{{{NS}}}existence")
+        for tag, text in (("lower_included", "true"), ("upper_included", "true"), ("lower_unbounded", "false"),
+                          ("upper_unbounded", "false"), ("lower", "1"), ("upper", "1")):
+            etree.SubElement(existence, f"{{{NS}}}{tag}").text = text
+        return existence
+
+    def edit(doc):
+        coded = _coded_with(doc, "at1001")
+        value = coded.getparent()
+        state = etree.Element(f"{{{NS}}}children")
+        state.set(xsi, "C_COMPLEX_OBJECT")
+        etree.SubElement(state, f"{{{NS}}}rm_type_name").text = "DV_STATE"
+        state.append(copy.deepcopy(coded.find(f"{{{NS}}}occurrences")))
+        etree.SubElement(state, f"{{{NS}}}node_id")
+        inner = etree.SubElement(state, f"{{{NS}}}attributes")
+        inner.set(xsi, "C_SINGLE_ATTRIBUTE")
+        etree.SubElement(inner, f"{{{NS}}}rm_attribute_name").text = "value"
+        inner.append(mandatory())
+        etree.SubElement(inner, f"{{{NS}}}match_negated").text = "false"
+        value.replace(coded, state)
+        inner.append(coded)
+        if terminal is not None:
+            attr = etree.SubElement(state, f"{{{NS}}}attributes")
+            attr.set(xsi, "C_SINGLE_ATTRIBUTE")
+            etree.SubElement(attr, f"{{{NS}}}rm_attribute_name").text = "is_terminal"
+            attr.append(mandatory())
+            etree.SubElement(attr, f"{{{NS}}}match_negated").text = "false"
+            prim = etree.SubElement(attr, f"{{{NS}}}children")
+            prim.set(xsi, "C_PRIMITIVE_OBJECT")
+            etree.SubElement(prim, f"{{{NS}}}rm_type_name").text = "BOOLEAN"
+            prim.append(copy.deepcopy(coded.find(f"{{{NS}}}occurrences")))
+            etree.SubElement(prim, f"{{{NS}}}node_id")
+            item = etree.SubElement(prim, f"{{{NS}}}item")
+            item.set(xsi, "C_BOOLEAN")
+            etree.SubElement(item, f"{{{NS}}}true_valid").text = str(terminal).lower()
+            etree.SubElement(item, f"{{{NS}}}false_valid").text = str(not terminal).lower()
+    return edit
+
+
+@pytest.mark.parametrize("terminal", [None, True])
+def test_a_state_is_its_coded_text(terminal):
+    """Section 12.5: DV_STATE has the columns of its coded text; is_terminal comes from the template, else false."""
+    from openehr_on_sql.export import _value
+
+    bp = _compile(_edit("blood_pressure", _as_state(terminal))).table("blood_pressure")
+    binding = next(b for b in bp.bindings.values() if b.element.name == "Position")
+    [g] = binding.groups
+    assert g.rm_type == "DV_STATE"
+    assert bp.column("position").valid_values and bp.column("position_is_terminal") is None
+    state = _value(g, {"position": "Sitting"})
+    assert state["_type"] == "DV_STATE" and state["is_terminal"] is bool(terminal)
+    assert state["value"]["defining_code"]["code_string"] == "at1001"
+    assert _value(g, {"position": None}) is None

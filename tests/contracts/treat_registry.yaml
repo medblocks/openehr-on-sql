@@ -1085,6 +1085,7 @@ schema:
     logicalType: string
     logicalTypeOptions:
       format: iso8601-duration
+      pattern: ^-?P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?(T(\d+H)?(\d+M)?)?$
     description: 'Duration of therapy: The duration of the therapy.'
     required: false
   - name: frequency_of_therapy_magnitude
@@ -1247,6 +1248,7 @@ schema:
     logicalType: string
     logicalTypeOptions:
       format: iso8601-duration
+      pattern: ^-?P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?(T(\d+H)?(\d+M)?)?$
     description: 'Duration of therapy: The duration of the therapy.'
     required: false
   - name: frequency_of_therapy_magnitude
@@ -1551,6 +1553,7 @@ schema:
     logicalType: string
     logicalTypeOptions:
       format: iso8601-duration
+      pattern: ^-?P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?(T(\d+H)?(\d+M)?)?$
     description: 'Duration of therapy: The duration of the therapy.'
     required: false
   - name: frequency_of_therapy_magnitude
@@ -1710,6 +1713,7 @@ schema:
     logicalType: string
     logicalTypeOptions:
       format: iso8601-duration
+      pattern: ^-?P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?(T(\d+H)?(\d+M)?)?$
     description: 'Duration of therapy: The duration of the therapy.'
     required: false
   - name: frequency_of_therapy_magnitude
@@ -1848,6 +1852,7 @@ schema:
     logicalType: string
     logicalTypeOptions:
       format: iso8601-duration
+      pattern: ^-?P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?(T(\d+H)?(\d+M)?)?$
     description: 'Duration of therapy: The duration of the therapy.'
     required: false
   - name: specific_therapy_frequency_of_therapy_magnitude
@@ -2002,6 +2007,7 @@ schema:
     logicalType: string
     logicalTypeOptions:
       format: iso8601-duration
+      pattern: ^-?P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?(T(\d+H)?(\d+M)?)?$
     description: 'Duration of therapy: The duration of the therapy.'
     required: false
   - name: specific_therapy_frequency_of_therapy_magnitude
@@ -2241,6 +2247,13 @@ schema:
       format: uri
     description: 'Recorder: Indicates who has responsibility for the record.'
     required: false
+  quality:
+  - id: adverse_reaction_risk_fhir_openehr_fhir_record_provenanc_063bf2
+    description: 'FHIR record provenance: when it has a value, so do Subject.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (fhir_record_provenance_subject IS NOT NULL OR fhir_record_provenance_recorder
+      IS NOT NULL) AND ((fhir_record_provenance_subject IS NULL))
+    mustBe: 0
 - name: adverse_reaction_risk_fhir_openehr_reaction_event
   logicalType: object
   description: Details about each adverse reaction event linked to exposure to the identified 'Substance'.
@@ -2378,6 +2391,13 @@ schema:
     query: SELECT COUNT(*) FROM {object} WHERE identifier_id IS NULL AND (identifier_issuer IS NOT NULL OR identifier_assigner
       IS NOT NULL OR identifier_type IS NOT NULL)
     mustBe: 0
+  - id: adverse_reaction_risk_fhir_openehr_identifier_parent_mandatory
+    description: A row of adverse_reaction_risk_fhir_openehr_identifier gives FHIR record provenance a value, so its parent
+      row has Subject.
+    type: sql
+    query: SELECT COUNT(*) FROM {object} AS c JOIN adverse_reaction_risk_fhir_openehr AS p ON c.adverse_reaction_risk_fhir_openehr_id
+      = p.id WHERE (p.fhir_record_provenance_subject IS NULL)
+    mustBe: 0
 - name: problem_diagnosis_at0000
   logicalType: object
   description: An issue or obstacle which adversely impacts on the physical, mental and/or social well-being of an individual.
@@ -2436,10 +2456,10 @@ schema:
       pattern: '^ehr:'
     description: 'Supporting clinical evidence: Useful information on the internet about this condition.'
     required: true
-- name: exclusion_statement
+- name: exclusion_of_a_problem_diagnosis
   logicalType: object
-  description: Generic, positive statement/s that need to be recorded as clinically excluded from the health record at a specific
-    point in time.
+  description: Positive statement/s about problems or diagnoses that need to be recorded as clinically excluded from the health
+    record at a specific point in time.
   properties:
   - name: id
     logicalType: string
@@ -2461,7 +2481,7 @@ schema:
       timezone: true
     description: 'Date Last Updated: The date at which the exclusion was last clinically asserted, affirmed or confirmed.'
     required: false
-- name: exclusion_statement_exclusion_statement
+- name: exclusion_of_a_problem_diagnosis_exclusion_statement
   logicalType: object
   description: A statement about exclusion of use of known problems or diagnoses in the health record.
   properties:
@@ -2472,13 +2492,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: exclusion_statement_id
+  - name: exclusion_of_a_problem_diagnosis_id
     logicalType: string
-    description: The exclusion_statement row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The exclusion_of_a_problem_diagnosis row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: exclusion_statement.id
+      to: exclusion_of_a_problem_diagnosis.id
   - name: exclusion_statement
     logicalType: string
     description: 'Exclusion Statement: A statement about exclusion of use of known problems or diagnoses in the health record.'
@@ -2492,10 +2512,10 @@ schema:
         - No history of asthma
         - No history of allergic rhinoconjunctivitis
       mustBe: 0
-- name: exclusion_statement_at0000_1
+- name: exclusion_of_an_adverse_reaction
   logicalType: object
-  description: Generic, positive statement/s that need to be recorded as clinically excluded from the health record at a specific
-    point in time.
+  description: Positive statement/s about adverse reactions that need to be recorded as clinically excluded from the health
+    record at a specific point in time.
   properties:
   - name: id
     logicalType: string
@@ -2517,7 +2537,7 @@ schema:
       timezone: true
     description: 'Date Last Updated: The date at which the exclusion was last clinically asserted, affirmed or confirmed.'
     required: false
-- name: exclusion_statement_at0000_1_exclusion_statement
+- name: exclusion_of_an_adverse_reaction_exclusion_statement
   logicalType: object
   description: A statement about exclusion of known adverse reactions in the health record.
   properties:
@@ -2528,13 +2548,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: exclusion_statement_at0000_1_id
+  - name: exclusion_of_an_adverse_reaction_id
     logicalType: string
-    description: The exclusion_statement_at0000_1 row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The exclusion_of_an_adverse_reaction row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: exclusion_statement_at0000_1.id
+      to: exclusion_of_an_adverse_reaction.id
   - name: exclusion_statement
     logicalType: string
     description: 'Exclusion Statement: A statement about exclusion of known adverse reactions in the health record.'
@@ -2638,12 +2658,60 @@ schema:
       format: i64
     description: 'Trees: The result of the test.'
     required: false
+  - name: herbs_spices_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Herbs/ spices: The result of the test.'
+    required: false
+  - name: fungus_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Fungus: The result of the test.'
+    required: false
+  - name: house_dust_mite_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'House dust mite: The result of the test.'
+    required: false
+  - name: grass_pollen_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Grass pollen: The result of the test.'
+    required: false
   quality:
   - id: rast_test_inhalation_events
     description: An observation has at most 1 event(s).
     type: sql
     query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
     mustBe: 0
+- name: rast_test_inhalation_result
+  logicalType: object
+  description: The result of the test.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: rast_test_inhalation_id
+    logicalType: string
+    description: The rast_test_inhalation row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: rast_test_inhalation.id
+  - name: result_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Result: The result of the test.'
+    required: true
 - name: prick_test
   logicalType: object
   description: |-
@@ -2720,12 +2788,54 @@ schema:
     logicalType: boolean
     description: 'Chicken protein: The result of the test.'
     required: false
+  - name: milk_protein
+    logicalType: boolean
+    description: 'Milk protein: The result of the test.'
+    required: false
+  - name: peanut
+    logicalType: boolean
+    description: 'Peanut: The result of the test.'
+    required: false
+  - name: cod
+    logicalType: boolean
+    description: 'Cod: The result of the test.'
+    required: false
+  - name: wheat
+    logicalType: boolean
+    description: 'Wheat: The result of the test.'
+    required: false
+  - name: soja
+    logicalType: boolean
+    description: 'Soja: The result of the test.'
+    required: false
   quality:
   - id: ige_test_food_events
     description: An observation has at most 1 event(s).
     type: sql
     query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
     mustBe: 0
+- name: ige_test_food_result
+  logicalType: object
+  description: The result of the test.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: ige_test_food_id
+    logicalType: string
+    description: The ige_test_food row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: ige_test_food.id
+  - name: result
+    logicalType: boolean
+    description: 'Result: The result of the test.'
+    required: true
 - name: epicutaneous_skin_test
   logicalType: object
   description: |-
@@ -2761,12 +2871,70 @@ schema:
     logicalType: boolean
     description: 'lanolin alcohol: The result of the test.'
     required: false
+  - name: cetyl_alcohol
+    logicalType: boolean
+    description: 'cetyl alcohol: The result of the test.'
+    required: false
+  - name: stearylalcohol
+    logicalType: boolean
+    description: 'stearylalcohol: The result of the test.'
+    required: false
+  - name: lanette_wax_sera_lanette
+    logicalType: boolean
+    description: 'lanette wax/sera lanette: The result of the test.'
+    required: false
+  - name: cetomacrogol_was_sera_cetomacrogolis
+    logicalType: boolean
+    description: 'cetomacrogol was/ sera cetomacrogolis: The result of the test.'
+    required: false
+  - name: amerchol_l101
+    logicalType: boolean
+    description: 'amerchol L101: The result of the test.'
+    required: false
+  - name: woolalcohols_30_pct_mix
+    logicalType: boolean
+    description: 'woolalcohols 30% mix: The result of the test.'
+    required: false
+  - name: perfume_mix_i
+    logicalType: boolean
+    description: 'perfume mix I: The result of the test.'
+    required: false
+  - name: perfume_mix_ii
+    logicalType: boolean
+    description: 'perfume mix II: The result of the test.'
+    required: false
+  - name: cocamidopropylbetaine
+    logicalType: boolean
+    description: 'cocamidopropylbetaine: The result of the test.'
+    required: false
   quality:
   - id: epicutaneous_skin_test_events
     description: An observation has at most 1 event(s).
     type: sql
     query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
     mustBe: 0
+- name: epicutaneous_skin_test_result
+  logicalType: object
+  description: The result of the test.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: epicutaneous_skin_test_id
+    logicalType: string
+    description: The epicutaneous_skin_test row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: epicutaneous_skin_test.id
+  - name: result
+    logicalType: boolean
+    description: 'Result: The result of the test.'
+    required: true
 - name: laboratory_test
   logicalType: object
   description: |-
@@ -3194,6 +3362,114 @@ schema:
         - 70% to 89%
         - 90% to 100%
       mustBe: 0
+  - name: upper_limbs_affected_area
+    logicalType: integer
+    description: 'Affected area: The extent of the area affected.'
+    required: false
+    quality:
+    - id: upper_limbs_affected_area_valid_values
+      description: upper_limbs_affected_area is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        - 5
+      mustBe: 0
+  - name: upper_limbs_affected_area_symbol
+    logicalType: string
+    description: Affected area. Coded textual representation of this value in the enumeration, which may be strings made from
+      + symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the values,
+      e.g. 1, 2, 3.
+    required: false
+    quality:
+    - id: upper_limbs_affected_area_symbol_valid_values
+      description: upper_limbs_affected_area_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 1% to 9%
+        - 10% to 29%
+        - 30% to 49%
+        - 50% to 69%
+        - 70% to 89%
+        - 90% to 100%
+      mustBe: 0
+  - name: trunk_affected_area
+    logicalType: integer
+    description: 'Affected area: The extent of the area affected.'
+    required: false
+    quality:
+    - id: trunk_affected_area_valid_values
+      description: trunk_affected_area is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        - 5
+      mustBe: 0
+  - name: trunk_affected_area_symbol
+    logicalType: string
+    description: Affected area. Coded textual representation of this value in the enumeration, which may be strings made from
+      + symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the values,
+      e.g. 1, 2, 3.
+    required: false
+    quality:
+    - id: trunk_affected_area_symbol_valid_values
+      description: trunk_affected_area_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 1% to 9%
+        - 10% to 29%
+        - 30% to 49%
+        - 50% to 69%
+        - 70% to 89%
+        - 90% to 100%
+      mustBe: 0
+  - name: lower_limbs_affected_area
+    logicalType: integer
+    description: 'Affected area: The extent of the area affected.'
+    required: false
+    quality:
+    - id: lower_limbs_affected_area_valid_values
+      description: lower_limbs_affected_area is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        - 5
+      mustBe: 0
+  - name: lower_limbs_affected_area_symbol
+    logicalType: string
+    description: Affected area. Coded textual representation of this value in the enumeration, which may be strings made from
+      + symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the values,
+      e.g. 1, 2, 3.
+    required: false
+    quality:
+    - id: lower_limbs_affected_area_symbol_valid_values
+      description: lower_limbs_affected_area_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 1% to 9%
+        - 10% to 29%
+        - 30% to 49%
+        - 50% to 69%
+        - 70% to 89%
+        - 90% to 100%
+      mustBe: 0
   - name: total_easi_score_magnitude
     logicalType: integer
     logicalTypeOptions:
@@ -3215,6 +3491,51 @@ schema:
       = '10% to 29%') OR (head_and_neck_affected_area = 2 AND head_and_neck_affected_area_symbol = '30% to 49%') OR (head_and_neck_affected_area
       = 3 AND head_and_neck_affected_area_symbol = '50% to 69%') OR (head_and_neck_affected_area = 4 AND head_and_neck_affected_area_symbol
       = '70% to 89%') OR (head_and_neck_affected_area = 5 AND head_and_neck_affected_area_symbol = '90% to 100%'))
+    mustBe: 0
+  - id: upper_limbs_affected_area_set_together
+    description: 'Affected area: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((upper_limbs_affected_area IS NULL AND upper_limbs_affected_area_symbol
+      IS NULL) OR (upper_limbs_affected_area IS NOT NULL AND upper_limbs_affected_area_symbol IS NOT NULL))
+    mustBe: 0
+  - id: upper_limbs_affected_area_pairs
+    description: 'Affected area: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE upper_limbs_affected_area IS NOT NULL AND NOT ((upper_limbs_affected_area =
+      0 AND upper_limbs_affected_area_symbol = '1% to 9%') OR (upper_limbs_affected_area = 1 AND upper_limbs_affected_area_symbol
+      = '10% to 29%') OR (upper_limbs_affected_area = 2 AND upper_limbs_affected_area_symbol = '30% to 49%') OR (upper_limbs_affected_area
+      = 3 AND upper_limbs_affected_area_symbol = '50% to 69%') OR (upper_limbs_affected_area = 4 AND upper_limbs_affected_area_symbol
+      = '70% to 89%') OR (upper_limbs_affected_area = 5 AND upper_limbs_affected_area_symbol = '90% to 100%'))
+    mustBe: 0
+  - id: trunk_affected_area_set_together
+    description: 'Affected area: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((trunk_affected_area IS NULL AND trunk_affected_area_symbol IS NULL) OR
+      (trunk_affected_area IS NOT NULL AND trunk_affected_area_symbol IS NOT NULL))
+    mustBe: 0
+  - id: trunk_affected_area_pairs
+    description: 'Affected area: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE trunk_affected_area IS NOT NULL AND NOT ((trunk_affected_area = 0 AND trunk_affected_area_symbol
+      = '1% to 9%') OR (trunk_affected_area = 1 AND trunk_affected_area_symbol = '10% to 29%') OR (trunk_affected_area = 2
+      AND trunk_affected_area_symbol = '30% to 49%') OR (trunk_affected_area = 3 AND trunk_affected_area_symbol = '50% to
+      69%') OR (trunk_affected_area = 4 AND trunk_affected_area_symbol = '70% to 89%') OR (trunk_affected_area = 5 AND trunk_affected_area_symbol
+      = '90% to 100%'))
+    mustBe: 0
+  - id: lower_limbs_affected_area_set_together
+    description: 'Affected area: its columns are all set, or all null.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE NOT ((lower_limbs_affected_area IS NULL AND lower_limbs_affected_area_symbol
+      IS NULL) OR (lower_limbs_affected_area IS NOT NULL AND lower_limbs_affected_area_symbol IS NOT NULL))
+    mustBe: 0
+  - id: lower_limbs_affected_area_pairs
+    description: 'Affected area: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE lower_limbs_affected_area IS NOT NULL AND NOT ((lower_limbs_affected_area =
+      0 AND lower_limbs_affected_area_symbol = '1% to 9%') OR (lower_limbs_affected_area = 1 AND lower_limbs_affected_area_symbol
+      = '10% to 29%') OR (lower_limbs_affected_area = 2 AND lower_limbs_affected_area_symbol = '30% to 49%') OR (lower_limbs_affected_area
+      = 3 AND lower_limbs_affected_area_symbol = '50% to 69%') OR (lower_limbs_affected_area = 4 AND lower_limbs_affected_area_symbol
+      = '70% to 89%') OR (lower_limbs_affected_area = 5 AND lower_limbs_affected_area_symbol = '90% to 100%'))
     mustBe: 0
   - id: total_easi_score_magnitude_range
     description: 'Total EASI score: the count is in its range.'
@@ -3244,6 +3565,240 @@ schema:
     relationships:
     - type: foreignKey
       to: easi_score.id
+  - name: redness_name
+    logicalType: string
+    description: The name of this Redness, one of the names the template allows for it (openEHR on SQL, section 9.7).
+    required: true
+    quality:
+    - id: redness_name_valid_values
+      description: redness_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Redness
+        - Thickness
+        - Crusting
+        - Lichenification
+      mustBe: 0
+  - name: redness
+    logicalType: integer
+    description: 'Redness: The level of severity of the symptom for a representative part of the body area.'
+    required: true
+    quality:
+    - id: redness_valid_values
+      description: redness is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+      mustBe: 0
+  - name: redness_symbol
+    logicalType: string
+    description: Redness. Coded textual representation of this value in the enumeration, which may be strings made from +
+      symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the values,
+      e.g. 1, 2, 3.
+    required: true
+    quality:
+    - id: redness_symbol_valid_values
+      description: redness_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Absent
+        - Mild
+        - Moderate
+        - Severe
+      mustBe: 0
+  quality:
+  - id: redness_pairs
+    description: 'Redness: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE redness IS NOT NULL AND NOT ((redness = 0 AND redness_symbol = 'Absent') OR
+      (redness = 1 AND redness_symbol = 'Mild') OR (redness = 2 AND redness_symbol = 'Moderate') OR (redness = 3 AND redness_symbol
+      = 'Severe'))
+    mustBe: 0
+- name: easi_score_redness_at0009
+  logicalType: object
+  description: The level of severity of the symptom for a representative part of the body area.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: easi_score_id
+    logicalType: string
+    description: The easi_score row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: easi_score.id
+  - name: redness_name
+    logicalType: string
+    description: The name of this Redness, one of the names the template allows for it (openEHR on SQL, section 9.7).
+    required: true
+    quality:
+    - id: redness_name_valid_values
+      description: redness_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Redness
+        - Thickness
+        - Crusting
+        - Lichenification
+      mustBe: 0
+  - name: redness
+    logicalType: integer
+    description: 'Redness: The level of severity of the symptom for a representative part of the body area.'
+    required: true
+    quality:
+    - id: redness_valid_values
+      description: redness is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+      mustBe: 0
+  - name: redness_symbol
+    logicalType: string
+    description: Redness. Coded textual representation of this value in the enumeration, which may be strings made from +
+      symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the values,
+      e.g. 1, 2, 3.
+    required: true
+    quality:
+    - id: redness_symbol_valid_values
+      description: redness_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Absent
+        - Mild
+        - Moderate
+        - Severe
+      mustBe: 0
+  quality:
+  - id: redness_pairs
+    description: 'Redness: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE redness IS NOT NULL AND NOT ((redness = 0 AND redness_symbol = 'Absent') OR
+      (redness = 1 AND redness_symbol = 'Mild') OR (redness = 2 AND redness_symbol = 'Moderate') OR (redness = 3 AND redness_symbol
+      = 'Severe'))
+    mustBe: 0
+- name: easi_score_redness_3
+  logicalType: object
+  description: The level of severity of the symptom for a representative part of the body area.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: easi_score_id
+    logicalType: string
+    description: The easi_score row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: easi_score.id
+  - name: redness_name
+    logicalType: string
+    description: The name of this Redness, one of the names the template allows for it (openEHR on SQL, section 9.7).
+    required: true
+    quality:
+    - id: redness_name_valid_values
+      description: redness_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Redness
+        - Thickness
+        - Crusting
+        - Lichenification
+      mustBe: 0
+  - name: redness
+    logicalType: integer
+    description: 'Redness: The level of severity of the symptom for a representative part of the body area.'
+    required: true
+    quality:
+    - id: redness_valid_values
+      description: redness is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - 0
+        - 1
+        - 2
+        - 3
+      mustBe: 0
+  - name: redness_symbol
+    logicalType: string
+    description: Redness. Coded textual representation of this value in the enumeration, which may be strings made from +
+      symbols, or other enumerations of terms such as mild, moderate, severe, or even the same number series as the values,
+      e.g. 1, 2, 3.
+    required: true
+    quality:
+    - id: redness_symbol_valid_values
+      description: redness_symbol is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Absent
+        - Mild
+        - Moderate
+        - Severe
+      mustBe: 0
+  quality:
+  - id: redness_pairs
+    description: 'Redness: each value goes with its own symbol.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE redness IS NOT NULL AND NOT ((redness = 0 AND redness_symbol = 'Absent') OR
+      (redness = 1 AND redness_symbol = 'Mild') OR (redness = 2 AND redness_symbol = 'Moderate') OR (redness = 3 AND redness_symbol
+      = 'Severe'))
+    mustBe: 0
+- name: easi_score_redness_4
+  logicalType: object
+  description: The level of severity of the symptom for a representative part of the body area.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: easi_score_id
+    logicalType: string
+    description: The easi_score row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: easi_score.id
+  - name: redness_name
+    logicalType: string
+    description: The name of this Redness, one of the names the template allows for it (openEHR on SQL, section 9.7).
+    required: true
+    quality:
+    - id: redness_name_valid_values
+      description: redness_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Redness
+        - Thickness
+        - Crusting
+        - Lichenification
+      mustBe: 0
   - name: redness
     logicalType: integer
     description: 'Redness: The level of severity of the symptom for a representative part of the body area.'
@@ -3371,6 +3926,23 @@ schema:
     relationships:
     - type: foreignKey
       to: scorad_score.id
+  - name: erythema_name
+    logicalType: string
+    description: The name of this Erythema, one of the names the template allows for it (openEHR on SQL, section 9.7).
+    required: true
+    quality:
+    - id: erythema_name_valid_values
+      description: erythema_name is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Erythema
+        - Oedema/ papulation
+        - Oozing / crust
+        - Excoriation
+        - Lichenification
+        - Dryness
+      mustBe: 0
   - name: erythema
     logicalType: integer
     description: 'Erythema: The level of intensity of a symptom.'
@@ -3454,6 +4026,61 @@ schema:
     relationships:
     - type: foreignKey
       to: scorad_score_sleep_disturbance.id
+  - name: visual_analogue_score_magnitude
+    logicalType: integer
+    logicalTypeOptions:
+      format: i64
+    description: 'Visual Analogue Score: A score from 0 (not present) to 10 (as bad as it could be).'
+    required: false
+  quality:
+  - id: visual_analogue_score_magnitude_range
+    description: 'Visual Analogue Score: the count is in its range.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE visual_analogue_score_magnitude < 0 OR visual_analogue_score_magnitude > 10
+    mustBe: 0
+- name: scorad_score_itching
+  logicalType: object
+  description: A subjective observation by an individual about departure from normal function and which may indicate the presence
+    of disease or abnormality. Either self-recorded or recorded on the behalf of a patient by a clinician.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: scorad_score_id
+    logicalType: string
+    description: The scorad_score row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: scorad_score.id
+  - name: symptom_name
+    logicalType: string
+    description: 'Symptom name: The symptom experienced.'
+    required: true
+- name: scorad_score_itching_intensity
+  logicalType: object
+  description: Measures of the intensity of the symptom. Assumed to be current intensity unless otherwise specified but may
+    be used to capture e.g. maximal and  minimal intensity.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: scorad_score_itching_id
+    logicalType: string
+    description: The scorad_score_itching row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: scorad_score_itching.id
   - name: visual_analogue_score_magnitude
     logicalType: integer
     logicalTypeOptions:

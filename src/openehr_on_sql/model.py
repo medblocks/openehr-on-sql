@@ -32,6 +32,7 @@ class Group:
     fixed: dict[str, str] = field(default_factory=dict)  # role -> the value the template fixes, such as {"units": "mm[Hg]"}
     codes: dict[str, str] | None = None  # local codes held by their text (section 12.1): text -> code
     value_set: str | None = None  # the canonical URL of a FHIR value set that the codes come from (section 12.4)
+    state: CObject | None = None  # DV_STATE: the template's constraint, for is_terminal (section 12.5)
 
 
 @dataclass
@@ -66,6 +67,9 @@ class Table:
     rules: list[Rule] = field(default_factory=list)
     bindings: dict[int, Binding] = field(default_factory=dict)  # id(ELEMENT) -> binding
     children: dict[int, Table] = field(default_factory=dict)  # id(node) -> table below this one
+    # Section 9.2: at most n of these objects have a value; each is its columns and the tables below it.
+    exclusive: list[tuple[int, list[tuple[list[str], list[str]]]]] = field(default_factory=list)
+    name_columns: dict[int, str] = field(default_factory=dict)  # id(node) -> the column of its coded name (section 9.7)
     events: list[CObject] = field(default_factory=list)  # OBSERVATION: the events of the template
     default_event: int | None = None  # the event that an empty event column means (section 9.9)
     # The columns that the specification defines. Each is named `oe_<name>` when a column of the template

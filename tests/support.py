@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 from pathlib import Path
 
 import duckdb
@@ -14,7 +15,7 @@ from openehr_on_sql.opt import read_template
 TEMPLATES = Path(__file__).parent / "templates"
 NAMES = ["blood_pressure", "growth_chart", "news2", "kds_diagnose", "medication_order",
          "international_patient_summary", "treat_registry", "covid19_infection_report", "ccta_report",
-         "molecular_pathology", "breast_tumour_size", "ereferral"]
+         "molecular_pathology", "breast_tumour_size", "ereferral", "admin_test", "procedure"]
 
 DUCKDB_TYPES = {
     "string": "VARCHAR",
@@ -26,6 +27,9 @@ DUCKDB_TYPES = {
 }
 
 TZ = dt.timezone(dt.timedelta(hours=1))
+
+# A unit for each openEHR property code that the test templates give without units.
+PROPERTY_UNITS = {"119": "mg/mL", "124": "kg", "122": "m", "128": "s", "382": "mg", "380": "1"}
 
 # The one code that the sample data takes from each FHIR value set (section 12.4).
 MEMBER = {"system": "http://snomed.info/sct", "code": "24484000", "display": "Severe"}
@@ -61,10 +65,10 @@ def insert(con: duckdb.DuckDBPyConnection, contract: Contract, rows: dict[str, l
 
 
 def _text_of(element, code: str, terminology: str) -> str:
+    root = element if element.is_root else element.root
     if terminology == "local":
-        root = element if element.is_root else element.root
         return root.terms.get(code, {}).get("text") or code
-    return f"Term {code}"
+    return root.terms.get(f"{terminology}::{code}", {}).get("text") or f"Term {code}"
 
 
 def _in_range(interval, default: float = 1) -> float:
@@ -105,7 +109,8 @@ def group_values(t: Table, element, g: Group) -> dict:
         q = v.quantity[0] if v.quantity else None
         out = {c["magnitude"]: round(_in_range(q.magnitude if q else None), 1)}
         if "units" in c:
-            out[c["units"]] = q.units if q else "1"
+            # A template that gives only the property: a unit of that property (openEHR terminology).
+            out[c["units"]] = q.units if q else PROPERTY_UNITS.get(v.quantity_property, "1")
         return out
     if kind == "DV_COUNT":
         rng = next((m.primitive.get("range") for m in v.children("magnitude") if m.primitive), None)
@@ -125,7 +130,8 @@ def group_values(t: Table, element, g: Group) -> dict:
     if kind == "DV_TIME":
         return {c["value"]: dt.time(9, 30, tzinfo=TZ)}
     if kind == "DV_DURATION":
-        return {c["value"]: "PT1H"}
+        pattern = col(c["value"]).options.get("pattern")
+        return {c["value"]: next(d for d in ("PT1H", "P1D", "PT1S") if not pattern or re.match(pattern, d))}
     if kind == "DV_BOOLEAN":
         return {c["value"]: True}
     if kind == "DV_IDENTIFIER":
@@ -137,7 +143,8 @@ def group_values(t: Table, element, g: Group) -> dict:
     if kind == "DV_PARSABLE":
         return {c["value"]: "text", c["formalism"]: "text/plain"}
     if kind == "DV_MULTIMEDIA":
-        return {c["uri"]: "https://example.org/x.txt", c["media_type_code_string"]: "text/plain", c["size"]: 10,
+        media = (col(c["media_type_code_string"]).valid_values or ["text/plain"])[0]
+        return {c["uri"]: "https://example.org/x.txt", c["media_type_code_string"]: media, c["size"]: 10,
                 c["alternate_text"]: "x"}
     return {}
 
@@ -154,6 +161,16 @@ def _bindings(t: Table) -> list[Binding]:
 def fill(t: Table, row: dict) -> dict:
     for b in _bindings(t):
         row.update(group_values(t, b.element, b.groups[0]))
+    for column in t.name_columns.values():
+        # The last name the template allows, so that the export cannot pass by using the first (section 9.7).
+        row[column] = t.column(column).valid_values[-1]
+    for upper, children in t.exclusive:
+        # The cardinality of an attribute: only the first objects it allows have a value (section 9.2). The
+        # tables below the others get no rows.
+        for cols, below in [x for x in children if any(row.get(c) is not None for c in x[0])][upper:]:
+            for c in cols:
+                row[c] = None
+            row.setdefault("__no_rows", set()).update(below)
     return row
 
 
@@ -167,15 +184,17 @@ def sample_rows(contract: Contract, compositions: int = 2) -> dict[str, list[dic
         counter[0] += 1
         return f"{prefix}-{counter[0]}"
 
-    def below(t: Table, parent_id: str) -> None:
+    def below(t: Table, parent_id: str, skip: set[str] = frozenset()) -> None:
         for child in contract.children_of(t):
+            if child.name in skip:
+                continue
             n = 1 if child.unique_parent else 2
             for i in range(n):
                 row = {"id": new_id(child.name), child.parent_column: parent_id}
                 if child.position_column:
                     row[child.position_column] = i
                 rows[child.name].append(fill(child, row))
-                below(child, row["id"])
+                below(child, row["id"], row.pop("__no_rows", set()))
 
     if contract.value_sets:
         rows["value_set_member"] = [dict(MEMBER, value_set=url)
@@ -190,14 +209,14 @@ def sample_rows(contract: Contract, compositions: int = 2) -> dict[str, list[dic
             if entry.rm_type == "CLUSTER":
                 r = fill(entry, {"id": new_id(entry.name), "composition_id": cid})
                 rows[entry.name].append(r)
-                below(entry, r["id"])
+                below(entry, r["id"], r.pop("__no_rows", set()))
                 continue
             events = [e for e in entry.events] or [None]
             for i, ev in enumerate(events):
                 r = {"id": new_id(entry.name), "composition_id": cid}
                 if entry.position_column:
                     r[entry.position_column] = i
-                if entry.events:
+                if entry.time_column:  # an event's time, or an action's (sections 9.9 and 9.13)
                     r[entry.time_column] = dt.datetime(2026, 3, 1 + k, 9, 5 + i, tzinfo=TZ)
                 if entry.event_column and i != entry.default_event:
                     # The generic event leaves the column empty (section 9.9).
@@ -210,5 +229,5 @@ def sample_rows(contract: Contract, compositions: int = 2) -> dict[str, list[dic
                     if not fixed_width(target):
                         r[entry.width_column] = "PT1H"
                 rows[entry.name].append(fill(entry, r))
-                below(entry, r["id"])
+                below(entry, r["id"], r.pop("__no_rows", set()))
     return rows

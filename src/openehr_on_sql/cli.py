@@ -13,7 +13,7 @@ import yaml
 
 from . import __version__
 from .check import Connection, run_test
-from .compile import compile_template
+from .compile import VALUE_SET_TABLE, compile_template
 from .odcs import dump
 from .opt import read_template
 
@@ -137,6 +137,9 @@ def test(
             if not c.passed:
                 where = ".".join(x for x in (c.table, c.column) if x)
                 typer.echo(f"failed  {where}: {c.name}  ({c.detail})")
+        if any(c.table == VALUE_SET_TABLE and c.name.startswith("Every value set") for c in result.failed):
+            typer.echo(f"the codes of the value sets are not all in the table {VALUE_SET_TABLE}: expand them with "
+                       "`ehrsql value-sets expand` and load the file with `ehrsql value-sets load` (section 8.4)")
         passed = sum(c.passed for c in result.checks)
         typer.echo(f"{'passed' if result.passed else 'failed'}: {passed} of {len(result.checks)} checks passed")
     raise typer.Exit(0 if result.passed else 1)

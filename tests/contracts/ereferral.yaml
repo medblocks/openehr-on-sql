@@ -184,6 +184,13 @@ schema:
     logicalType: string
     description: 'Family name: Family name or Surname.'
     required: false
+  quality:
+  - id: composition_patient_personal_name_personal_name_structur_06f735
+    description: 'Structured name: when it has a value, so do Given name, Family name.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (structured_name_given_name IS NOT NULL OR structured_name_family_name IS NOT
+      NULL) AND ((structured_name_given_name IS NULL) OR (structured_name_family_name IS NULL))
+    mustBe: 0
 - name: composition_patient_personal_name_personal_name_middle_name
   logicalType: object
   description: Middle name or names.
@@ -219,9 +226,17 @@ schema:
     required: true
   quality:
   - id: middle_name_code
-    description: 'Middle name: the code is one that the template allows, with its terminology, and for a local code its text.'
+    description: 'Middle name: the code is one that the template allows, with its terminology, and its text when the template
+      gives one.'
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE middle_name_code IS NOT NULL AND NOT ((middle_name_terminology = 'local'))
+    mustBe: 0
+  - id: composition_patient_personal_name_personal_name_middle_n_529307
+    description: A row of composition_patient_personal_name_personal_name_middle_name gives Structured name a value, so its
+      parent row has Given name, Family name.
+    type: sql
+    query: SELECT COUNT(*) FROM {object} AS c JOIN composition_patient_personal_name_personal_name AS p ON c.composition_patient_personal_name_personal_name_id
+      = p.id WHERE (p.structured_name_given_name IS NULL) OR (p.structured_name_family_name IS NULL)
     mustBe: 0
 - name: composition_patient_address
   logicalType: object
@@ -430,9 +445,9 @@ schema:
     logicalType: string
     description: 'Email address: Email address.'
     required: true
-- name: healthcare_service_request
+- name: referral_request
   logicalType: object
-  description: Generic request for a range of different healthcare services e.g referral, lab request, equipment request.
+  description: Request for provision of a specified service by another healthcare provider or organisation.
   properties:
   - name: id
     logicalType: string
@@ -531,12 +546,12 @@ schema:
     description: 'Indefinite: If true, referral is for an indefinite period of time.'
     required: false
   quality:
-  - id: healthcare_service_request_once
-    description: The template allows Healthcare service request once in a composition.
+  - id: referral_request_once
+    description: The template allows Referral request once in a composition.
     type: sql
     query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
     mustBe: 0
-- name: healthcare_service_request_referred_by
+- name: referral_request_referred_by
   logicalType: object
   description: Professional demographics details including name(s) , addresse(s) and telecommunication contact details.
   properties:
@@ -547,19 +562,19 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_id
+  - name: referral_request_id
     logicalType: string
-    description: The healthcare_service_request row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The referral_request row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     unique: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request.id
+      to: referral_request.id
   - name: professional_details_professional_identifier
     logicalType: string
     description: 'Professional Identifier: Professional identifier of the individual.'
     required: false
-- name: healthcare_service_request_referred_by_personal_name
+- name: referral_request_referred_by_personal_name
   logicalType: object
   description: Details of personal name of an individual, provider or third party.
   properties:
@@ -570,15 +585,15 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_referred_by_id
+  - name: referral_request_referred_by_id
     logicalType: string
-    description: The healthcare_service_request_referred_by row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The referral_request_referred_by row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     unique: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_referred_by.id
-- name: healthcare_service_request_referred_by_personal_name_per_1a0097
+      to: referral_request_referred_by.id
+- name: referral_request_referred_by_personal_name_personal_name
   logicalType: object
   description: One or more names used by an individual.
   properties:
@@ -589,14 +604,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_referred_by_personal_name_id
+  - name: referral_request_referred_by_personal_name_id
     logicalType: string
-    description: The healthcare_service_request_referred_by_personal_name row that this row belongs to (openEHR on SQL, section
-      9.3).
+    description: The referral_request_referred_by_personal_name row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_referred_by_personal_name.id
+      to: referral_request_referred_by_personal_name.id
   - name: structured_name_given_name
     logicalType: string
     description: 'Given name: Given / personal / first name.'
@@ -605,7 +619,14 @@ schema:
     logicalType: string
     description: 'Family name: Family name or Surname.'
     required: false
-- name: healthcare_service_request_referred_by_personal_name_per_fe4d5b
+  quality:
+  - id: referral_request_referred_by_personal_name_personal_name_f197f5
+    description: 'Structured name: when it has a value, so do Given name, Family name.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (structured_name_given_name IS NOT NULL OR structured_name_family_name IS NOT
+      NULL) AND ((structured_name_given_name IS NULL) OR (structured_name_family_name IS NULL))
+    mustBe: 0
+- name: referral_request_referred_by_personal_name_personal_name_df8a30
   logicalType: object
   description: Middle name or names.
   properties:
@@ -616,14 +637,14 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_referred_by_personal_name_per_63c0c9
+  - name: referral_request_referred_by_personal_name_personal_name_id
     logicalType: string
-    description: The healthcare_service_request_referred_by_personal_name_per_1a0097 row that this row belongs to (openEHR
-      on SQL, section 9.3).
+    description: The referral_request_referred_by_personal_name_personal_name row that this row belongs to (openEHR on SQL,
+      section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_referred_by_personal_name_per_1a0097.id
+      to: referral_request_referred_by_personal_name_personal_name.id
   - name: middle_name
     logicalType: string
     description: 'Middle name: Middle name or names.'
@@ -640,11 +661,19 @@ schema:
     required: true
   quality:
   - id: middle_name_code
-    description: 'Middle name: the code is one that the template allows, with its terminology, and for a local code its text.'
+    description: 'Middle name: the code is one that the template allows, with its terminology, and its text when the template
+      gives one.'
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE middle_name_code IS NOT NULL AND NOT ((middle_name_terminology = 'local'))
     mustBe: 0
-- name: healthcare_service_request_referred_by_professional_role
+  - id: referral_request_referred_by_personal_name_personal_name_656024
+    description: A row of referral_request_referred_by_personal_name_personal_name_df8a30 gives Structured name a value, so
+      its parent row has Given name, Family name.
+    type: sql
+    query: SELECT COUNT(*) FROM {object} AS c JOIN referral_request_referred_by_personal_name_personal_name AS p ON c.referral_request_referred_by_personal_name_personal_name_id
+      = p.id WHERE (p.structured_name_given_name IS NULL) OR (p.structured_name_family_name IS NULL)
+    mustBe: 0
+- name: referral_request_referred_by_professional_role
   logicalType: object
   description: Role of a professional in care of an individual.
   properties:
@@ -655,13 +684,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_referred_by_id
+  - name: referral_request_referred_by_id
     logicalType: string
-    description: The healthcare_service_request_referred_by row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The referral_request_referred_by row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_referred_by.id
+      to: referral_request_referred_by.id
   - name: unstructured_role
     logicalType: string
     description: 'Unstructured role: Unstructured description of the role.'
@@ -675,7 +704,7 @@ schema:
         - Usual GP
         - Locum GP
       mustBe: 0
-- name: healthcare_service_request_referred_by_telecom_details
+- name: referral_request_referred_by_telecom_details
   logicalType: object
   description: Personal or organisational telephone, fax, and email details.
   properties:
@@ -686,14 +715,14 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_referred_by_id
+  - name: referral_request_referred_by_id
     logicalType: string
-    description: The healthcare_service_request_referred_by row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The referral_request_referred_by row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_referred_by.id
-- name: healthcare_service_request_referred_by_telecom_details_mode
+      to: referral_request_referred_by.id
+- name: referral_request_referred_by_telecom_details_mode
   logicalType: object
   description: A qualifier for a telecom contact, describing its context e.g. 'Work', 'Home'.   ENV 13606 - 4:2000 7.11.19.
   properties:
@@ -704,14 +733,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_referred_by_telecom_details_id
+  - name: referral_request_referred_by_telecom_details_id
     logicalType: string
-    description: The healthcare_service_request_referred_by_telecom_details row that this row belongs to (openEHR on SQL,
-      section 9.3).
+    description: The referral_request_referred_by_telecom_details row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_referred_by_telecom_details.id
+      to: referral_request_referred_by_telecom_details.id
   - name: mode
     logicalType: string
     description: 'Mode: A qualifier for a telecom contact, describing its context e.g. ''Work'', ''Home''.   ENV 13606 - 4:2000
@@ -727,7 +755,7 @@ schema:
         - Work
         - Contact
       mustBe: 0
-- name: healthcare_service_request_referred_by_telecom_details_telecoms
+- name: referral_request_referred_by_telecom_details_telecoms
   logicalType: object
   description: One or more telecoms contacts for an individual.
   properties:
@@ -738,14 +766,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_referred_by_telecom_details_id
+  - name: referral_request_referred_by_telecom_details_id
     logicalType: string
-    description: The healthcare_service_request_referred_by_telecom_details row that this row belongs to (openEHR on SQL,
-      section 9.3).
+    description: The referral_request_referred_by_telecom_details row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_referred_by_telecom_details.id
+      to: referral_request_referred_by_telecom_details.id
   - name: telecoms_type
     logicalType: string
     description: 'Telecoms type: Telecom mechanism e.g. telephone, facsimile, pager etc.  ENV 13606-4:2000 7.11.19'
@@ -781,7 +808,7 @@ schema:
     logicalType: string
     description: 'Extension: Telephone extension number.  ENV13606-4:2000 7.11.18.'
     required: false
-- name: healthcare_service_request_referred_by_telecom_details_e_3f5ee0
+- name: referral_request_referred_by_telecom_details_email_address
   logicalType: object
   description: Email address.
   properties:
@@ -792,19 +819,18 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_referred_by_telecom_details_id
+  - name: referral_request_referred_by_telecom_details_id
     logicalType: string
-    description: The healthcare_service_request_referred_by_telecom_details row that this row belongs to (openEHR on SQL,
-      section 9.3).
+    description: The referral_request_referred_by_telecom_details row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_referred_by_telecom_details.id
+      to: referral_request_referred_by_telecom_details.id
   - name: email_address
     logicalType: string
     description: 'Email address: Email address.'
     required: true
-- name: healthcare_service_request_referred_by_address
+- name: referral_request_referred_by_address
   logicalType: object
   description: To record details of one or more personal addresses.
   properties:
@@ -815,14 +841,14 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_referred_by_id
+  - name: referral_request_referred_by_id
     logicalType: string
-    description: The healthcare_service_request_referred_by row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The referral_request_referred_by row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_referred_by.id
-- name: healthcare_service_request_referred_by_address_address
+      to: referral_request_referred_by.id
+- name: referral_request_referred_by_address_address
   logicalType: object
   description: One or more adresses for an individual.
   properties:
@@ -833,14 +859,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_referred_by_address_id
+  - name: referral_request_referred_by_address_id
     logicalType: string
-    description: The healthcare_service_request_referred_by_address row that this row belongs to (openEHR on SQL, section
-      9.3).
+    description: The referral_request_referred_by_address row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_referred_by_address.id
+      to: referral_request_referred_by_address.id
   - name: address_type
     logicalType: string
     description: 'Address Type: The type of address.'
@@ -864,7 +889,7 @@ schema:
     logicalType: string
     description: 'Post code: Post code.'
     required: false
-- name: healthcare_service_request_referred_by_address_address_a_6a70b5
+- name: referral_request_referred_by_address_address_address_line
   logicalType: object
   description: A series of address lines.
   properties:
@@ -875,19 +900,18 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_referred_by_address_address_id
+  - name: referral_request_referred_by_address_address_id
     logicalType: string
-    description: The healthcare_service_request_referred_by_address_address row that this row belongs to (openEHR on SQL,
-      section 9.3).
+    description: The referral_request_referred_by_address_address row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_referred_by_address_address.id
+      to: referral_request_referred_by_address_address.id
   - name: address_line
     logicalType: string
     description: 'Address line: A series of address lines.'
     required: true
-- name: healthcare_service_request_referred_by_organisation
+- name: referral_request_referred_by_organisation
   logicalType: object
   description: Details of an organisation
   properties:
@@ -898,13 +922,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_referred_by_id
+  - name: referral_request_referred_by_id
     logicalType: string
-    description: The healthcare_service_request_referred_by row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The referral_request_referred_by row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_referred_by.id
+      to: referral_request_referred_by.id
   - name: name_of_organisation
     logicalType: string
     description: 'Name of Organisation: Name of the organisation'
@@ -913,9 +937,9 @@ schema:
     logicalType: string
     description: 'Identifier: Identifier of organisation'
     required: false
-- name: healthcare_service_request_patient_s_contact
+- name: referral_request_referred_to
   logicalType: object
-  description: Personal demographics including name(s) , addresse(s) and telecommunication contact details.
+  description: Professional demographics details including name(s) , addresse(s) and telecommunication contact details.
   properties:
   - name: id
     logicalType: string
@@ -924,20 +948,23 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_id
+  - name: referral_request_id
     logicalType: string
-    description: The healthcare_service_request row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The referral_request row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     unique: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request.id
-  - name: relationship_to_subject
+      to: referral_request.id
+  - name: professional_details_specialty
     logicalType: string
-    description: 'Relationship to subject: The relationship of this individual to the subject e.g. family member, informal
-      carer.'
+    description: 'Specialty: The speciality of the carer.'
     required: false
-- name: healthcare_service_request_patient_s_contact_personal_name
+  - name: professional_details_professional_identifier
+    logicalType: string
+    description: 'Professional Identifier: Professional identifier of the individual.'
+    required: false
+- name: referral_request_referred_to_personal_name
   logicalType: object
   description: Details of personal name of an individual, provider or third party.
   properties:
@@ -948,15 +975,15 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_patient_s_contact_id
+  - name: referral_request_referred_to_id
     logicalType: string
-    description: The healthcare_service_request_patient_s_contact row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The referral_request_referred_to row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     unique: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_patient_s_contact.id
-- name: healthcare_service_request_patient_s_contact_personal_na_2899c2
+      to: referral_request_referred_to.id
+- name: referral_request_referred_to_personal_name_personal_name
   logicalType: object
   description: One or more names used by an individual.
   properties:
@@ -967,14 +994,393 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_patient_s_contact_personal_name_id
+  - name: referral_request_referred_to_personal_name_id
     logicalType: string
-    description: The healthcare_service_request_patient_s_contact_personal_name row that this row belongs to (openEHR on SQL,
+    description: The referral_request_referred_to_personal_name row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: referral_request_referred_to_personal_name.id
+  - name: name_type
+    logicalType: string
+    description: 'Name Type: Type of name described.'
+    required: false
+    quality:
+    - id: name_type_valid_values
+      description: name_type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Preferred name
+        - Previous name
+        - Birth name
+        - AKA
+        - Alias
+        - Maiden name
+      mustBe: 0
+  - name: structured_name_given_name
+    logicalType: string
+    description: 'Given name: Given / personal / first name.'
+    required: false
+  - name: structured_name_family_name
+    logicalType: string
+    description: 'Family name: Family name or Surname.'
+    required: false
+  quality:
+  - id: referral_request_referred_to_personal_name_personal_name_47a3a8
+    description: 'Structured name: when it has a value, so do Given name, Family name.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (structured_name_given_name IS NOT NULL OR structured_name_family_name IS NOT
+      NULL) AND ((structured_name_given_name IS NULL) OR (structured_name_family_name IS NULL))
+    mustBe: 0
+  - id: referral_request_referred_to_personal_name_personal_name_2ef334
+    description: 'Personal name: at most 1 of its items have a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN name_type IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN structured_name_given_name
+      IS NOT NULL OR structured_name_family_name IS NOT NULL THEN 1 ELSE 0 END) > 1
+    mustBe: 0
+- name: referral_request_referred_to_personal_name_personal_name_983190
+  logicalType: object
+  description: Middle name or names.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: referral_request_referred_to_personal_name_personal_name_id
+    logicalType: string
+    description: The referral_request_referred_to_personal_name_personal_name row that this row belongs to (openEHR on SQL,
       section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_patient_s_contact_personal_name.id
+      to: referral_request_referred_to_personal_name_personal_name.id
+  - name: middle_name
+    logicalType: string
+    description: 'Middle name: Middle name or names.'
+    required: true
+  - name: middle_name_code
+    logicalType: string
+    description: Middle name. The key used by the terminology service to identify a concept or coordination of concepts. This
+      string is most likely parsable inside the terminology service, but nothing can be assumed about its syntax outside that
+      context.
+    required: true
+  - name: middle_name_terminology
+    logicalType: string
+    description: Middle name. Identifier of the distinct terminology from which the code_string (or its elements) was extracted.
+    required: true
+  quality:
+  - id: middle_name_code
+    description: 'Middle name: the code is one that the template allows, with its terminology, and its text when the template
+      gives one.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE middle_name_code IS NOT NULL AND NOT ((middle_name_terminology = 'local'))
+    mustBe: 0
+  - id: referral_request_referred_to_personal_name_personal_name_b5557c
+    description: A row of referral_request_referred_to_personal_name_personal_name_983190 gives Structured name a value, so
+      its parent row has Given name, Family name.
+    type: sql
+    query: SELECT COUNT(*) FROM {object} AS c JOIN referral_request_referred_to_personal_name_personal_name AS p ON c.referral_request_referred_to_personal_name_personal_name_id
+      = p.id WHERE (p.structured_name_given_name IS NULL) OR (p.structured_name_family_name IS NULL)
+    mustBe: 0
+- name: referral_request_referred_to_telecom_details
+  logicalType: object
+  description: Personal or organisational telephone, fax, and email details.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: referral_request_referred_to_id
+    logicalType: string
+    description: The referral_request_referred_to row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: referral_request_referred_to.id
+- name: referral_request_referred_to_telecom_details_mode
+  logicalType: object
+  description: A qualifier for a telecom contact, describing its context e.g. 'Work', 'Home'.   ENV 13606 - 4:2000 7.11.19.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: referral_request_referred_to_telecom_details_id
+    logicalType: string
+    description: The referral_request_referred_to_telecom_details row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: referral_request_referred_to_telecom_details.id
+  - name: mode
+    logicalType: string
+    description: 'Mode: A qualifier for a telecom contact, describing its context e.g. ''Work'', ''Home''.   ENV 13606 - 4:2000
+      7.11.19.'
+    required: true
+    quality:
+    - id: mode_valid_values
+      description: mode is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Home
+        - Work
+        - Contact
+      mustBe: 0
+- name: referral_request_referred_to_telecom_details_telecoms
+  logicalType: object
+  description: One or more telecoms contacts for an individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: referral_request_referred_to_telecom_details_id
+    logicalType: string
+    description: The referral_request_referred_to_telecom_details row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: referral_request_referred_to_telecom_details.id
+  - name: telecoms_type
+    logicalType: string
+    description: 'Telecoms type: Telecom mechanism e.g. telephone, facsimile, pager etc.  ENV 13606-4:2000 7.11.19'
+    required: true
+    quality:
+    - id: telecoms_type_valid_values
+      description: telecoms_type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Telephone
+        - Fax
+        - Mobile phone
+        - Pager
+      mustBe: 0
+  - name: unstuctured_telecoms
+    logicalType: string
+    description: 'Unstuctured telecoms: An unstructured description of telecoms.'
+    required: false
+  - name: structured_telecoms_country_code
+    logicalType: string
+    description: 'Country code: Telephone country code.  ENV13606-4:2000 7.11.18.'
+    required: false
+  - name: structured_telecoms_area_code
+    logicalType: string
+    description: 'Area code: Telephone area code.'
+    required: false
+  - name: structured_telecoms_number
+    logicalType: string
+    description: 'Number: Telephone number.'
+    required: false
+  - name: structured_telecoms_extension
+    logicalType: string
+    description: 'Extension: Telephone extension number.  ENV13606-4:2000 7.11.18.'
+    required: false
+- name: referral_request_referred_to_telecom_details_email_address
+  logicalType: object
+  description: Email address.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: referral_request_referred_to_telecom_details_id
+    logicalType: string
+    description: The referral_request_referred_to_telecom_details row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: referral_request_referred_to_telecom_details.id
+  - name: email_address
+    logicalType: string
+    description: 'Email address: Email address.'
+    required: true
+- name: referral_request_referred_to_address
+  logicalType: object
+  description: To record details of one or more personal addresses.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: referral_request_referred_to_id
+    logicalType: string
+    description: The referral_request_referred_to row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: referral_request_referred_to.id
+- name: referral_request_referred_to_address_address
+  logicalType: object
+  description: One or more adresses for an individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: referral_request_referred_to_address_id
+    logicalType: string
+    description: The referral_request_referred_to_address row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: referral_request_referred_to_address.id
+  - name: address_type
+    logicalType: string
+    description: 'Address Type: The type of address.'
+    required: true
+    quality:
+    - id: address_type_valid_values
+      description: address_type is one of the values that the template allows.
+      metric: invalidValues
+      arguments:
+        validValues:
+        - Residential
+        - Correspondence
+        - Business
+        - Temporary
+      mustBe: 0
+  - name: structured_address_property_number
+    logicalType: string
+    description: 'Property number: The number of the property.'
+    required: false
+  - name: post_code
+    logicalType: string
+    description: 'Post code: Post code.'
+    required: false
+- name: referral_request_referred_to_address_address_address_line
+  logicalType: object
+  description: A series of address lines.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: referral_request_referred_to_address_address_id
+    logicalType: string
+    description: The referral_request_referred_to_address_address row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: referral_request_referred_to_address_address.id
+  - name: address_line
+    logicalType: string
+    description: 'Address line: A series of address lines.'
+    required: true
+- name: referral_request_referred_to_organisation
+  logicalType: object
+  description: Details of an organisation
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: referral_request_referred_to_id
+    logicalType: string
+    description: The referral_request_referred_to row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: referral_request_referred_to.id
+  - name: name_of_organisation
+    logicalType: string
+    description: 'Name of Organisation: Name of the organisation'
+    required: true
+  - name: identifier
+    logicalType: string
+    description: 'Identifier: Identifier of organisation'
+    required: false
+- name: referral_request_patient_s_contact
+  logicalType: object
+  description: Personal demographics including name(s) , addresse(s) and telecommunication contact details.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: referral_request_id
+    logicalType: string
+    description: The referral_request row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: referral_request.id
+  - name: relationship_to_subject
+    logicalType: string
+    description: 'Relationship to subject: The relationship of this individual to the subject e.g. family member, informal
+      carer.'
+    required: false
+- name: referral_request_patient_s_contact_personal_name
+  logicalType: object
+  description: Details of personal name of an individual, provider or third party.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: referral_request_patient_s_contact_id
+    logicalType: string
+    description: The referral_request_patient_s_contact row that this row belongs to (openEHR on SQL, section 9.3).
+    required: true
+    unique: true
+    relationships:
+    - type: foreignKey
+      to: referral_request_patient_s_contact.id
+- name: referral_request_patient_s_contact_personal_name_personal_name
+  logicalType: object
+  description: One or more names used by an individual.
+  properties:
+  - name: id
+    logicalType: string
+    description: The key of the row (openEHR on SQL, section 9.5).
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: referral_request_patient_s_contact_personal_name_id
+    logicalType: string
+    description: The referral_request_patient_s_contact_personal_name row that this row belongs to (openEHR on SQL, section
+      9.3).
+    required: true
+    relationships:
+    - type: foreignKey
+      to: referral_request_patient_s_contact_personal_name.id
   - name: name_type
     logicalType: string
     description: 'Name Type: Type of name described.'
@@ -1004,7 +1410,21 @@ schema:
     logicalType: string
     description: 'Unstructured name: Name in free text unstructured format.'
     required: false
-- name: healthcare_service_request_patient_s_contact_personal_na_f8f98a
+  quality:
+  - id: referral_request_patient_s_contact_personal_name_persona_ac353e
+    description: 'Structured name: when it has a value, so do Given name, Family name.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (structured_name_given_name IS NOT NULL OR structured_name_family_name IS NOT
+      NULL) AND ((structured_name_given_name IS NULL) OR (structured_name_family_name IS NULL))
+    mustBe: 0
+  - id: referral_request_patient_s_contact_personal_name_persona_61efb5
+    description: 'Personal name: at most 1 of its items have a value.'
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (CASE WHEN name_type IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN structured_name_given_name
+      IS NOT NULL OR structured_name_family_name IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN unstructured_name IS NOT NULL THEN
+      1 ELSE 0 END) > 1
+    mustBe: 0
+- name: referral_request_patient_s_contact_personal_name_persona_8de829
   logicalType: object
   description: Middle name or names.
   properties:
@@ -1015,14 +1435,14 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_patient_s_contact_personal_na_6adbca
+  - name: referral_request_patient_s_contact_personal_name_persona_ce58d0
     logicalType: string
-    description: The healthcare_service_request_patient_s_contact_personal_na_2899c2 row that this row belongs to (openEHR
+    description: The referral_request_patient_s_contact_personal_name_personal_name row that this row belongs to (openEHR
       on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_patient_s_contact_personal_na_2899c2.id
+      to: referral_request_patient_s_contact_personal_name_personal_name.id
   - name: middle_name
     logicalType: string
     description: 'Middle name: Middle name or names.'
@@ -1039,11 +1459,20 @@ schema:
     required: true
   quality:
   - id: middle_name_code
-    description: 'Middle name: the code is one that the template allows, with its terminology, and for a local code its text.'
+    description: 'Middle name: the code is one that the template allows, with its terminology, and its text when the template
+      gives one.'
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE middle_name_code IS NOT NULL AND NOT ((middle_name_terminology = 'local'))
     mustBe: 0
-- name: healthcare_service_request_patient_s_contact_address
+  - id: referral_request_patient_s_contact_personal_name_persona_19dbe2
+    description: A row of referral_request_patient_s_contact_personal_name_persona_8de829 gives Structured name a value, so
+      its parent row has Given name, Family name.
+    type: sql
+    query: SELECT COUNT(*) FROM {object} AS c JOIN referral_request_patient_s_contact_personal_name_personal_name AS p ON
+      c.referral_request_patient_s_contact_personal_name_persona_ce58d0 = p.id WHERE (p.structured_name_given_name IS NULL)
+      OR (p.structured_name_family_name IS NULL)
+    mustBe: 0
+- name: referral_request_patient_s_contact_address
   logicalType: object
   description: To record details of one or more personal addresses.
   properties:
@@ -1054,14 +1483,14 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_patient_s_contact_id
+  - name: referral_request_patient_s_contact_id
     logicalType: string
-    description: The healthcare_service_request_patient_s_contact row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The referral_request_patient_s_contact row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_patient_s_contact.id
-- name: healthcare_service_request_patient_s_contact_address_address
+      to: referral_request_patient_s_contact.id
+- name: referral_request_patient_s_contact_address_address
   logicalType: object
   description: One or more adresses for an individual.
   properties:
@@ -1072,14 +1501,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_patient_s_contact_address_id
+  - name: referral_request_patient_s_contact_address_id
     logicalType: string
-    description: The healthcare_service_request_patient_s_contact_address row that this row belongs to (openEHR on SQL, section
-      9.3).
+    description: The referral_request_patient_s_contact_address row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_patient_s_contact_address.id
+      to: referral_request_patient_s_contact_address.id
   - name: address_type
     logicalType: string
     description: 'Address Type: The type of address.'
@@ -1103,7 +1531,7 @@ schema:
     logicalType: string
     description: 'Post code: Post code.'
     required: false
-- name: healthcare_service_request_patient_s_contact_address_add_54f101
+- name: referral_request_patient_s_contact_address_address_address_line
   logicalType: object
   description: A series of address lines.
   properties:
@@ -1114,19 +1542,19 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_patient_s_contact_address_address_id
+  - name: referral_request_patient_s_contact_address_address_id
     logicalType: string
-    description: The healthcare_service_request_patient_s_contact_address_address row that this row belongs to (openEHR on
-      SQL, section 9.3).
+    description: The referral_request_patient_s_contact_address_address row that this row belongs to (openEHR on SQL, section
+      9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_patient_s_contact_address_address.id
+      to: referral_request_patient_s_contact_address_address.id
   - name: address_line
     logicalType: string
     description: 'Address line: A series of address lines.'
     required: true
-- name: healthcare_service_request_patient_s_contact_telecom_details
+- name: referral_request_patient_s_contact_telecom_details
   logicalType: object
   description: Personal or organisational telephone, fax, and email details.
   properties:
@@ -1137,14 +1565,14 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_patient_s_contact_id
+  - name: referral_request_patient_s_contact_id
     logicalType: string
-    description: The healthcare_service_request_patient_s_contact row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The referral_request_patient_s_contact row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_patient_s_contact.id
-- name: healthcare_service_request_patient_s_contact_telecom_det_e6390d
+      to: referral_request_patient_s_contact.id
+- name: referral_request_patient_s_contact_telecom_details_mode
   logicalType: object
   description: A qualifier for a telecom contact, describing its context e.g. 'Work', 'Home'.   ENV 13606 - 4:2000 7.11.19.
   properties:
@@ -1155,14 +1583,14 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_patient_s_contact_telecom_details_id
+  - name: referral_request_patient_s_contact_telecom_details_id
     logicalType: string
-    description: The healthcare_service_request_patient_s_contact_telecom_details row that this row belongs to (openEHR on
-      SQL, section 9.3).
+    description: The referral_request_patient_s_contact_telecom_details row that this row belongs to (openEHR on SQL, section
+      9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_patient_s_contact_telecom_details.id
+      to: referral_request_patient_s_contact_telecom_details.id
   - name: mode
     logicalType: string
     description: 'Mode: A qualifier for a telecom contact, describing its context e.g. ''Work'', ''Home''.   ENV 13606 - 4:2000
@@ -1178,7 +1606,7 @@ schema:
         - Work
         - Contact
       mustBe: 0
-- name: healthcare_service_request_patient_s_contact_telecom_det_15c2c7
+- name: referral_request_patient_s_contact_telecom_details_telecoms
   logicalType: object
   description: One or more telecoms contacts for an individual.
   properties:
@@ -1189,14 +1617,14 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_patient_s_contact_telecom_details_id
+  - name: referral_request_patient_s_contact_telecom_details_id
     logicalType: string
-    description: The healthcare_service_request_patient_s_contact_telecom_details row that this row belongs to (openEHR on
-      SQL, section 9.3).
+    description: The referral_request_patient_s_contact_telecom_details row that this row belongs to (openEHR on SQL, section
+      9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_patient_s_contact_telecom_details.id
+      to: referral_request_patient_s_contact_telecom_details.id
   - name: telecoms_type
     logicalType: string
     description: 'Telecoms type: Telecom mechanism e.g. telephone, facsimile, pager etc.  ENV 13606-4:2000 7.11.19'
@@ -1232,7 +1660,7 @@ schema:
     logicalType: string
     description: 'Extension: Telephone extension number.  ENV13606-4:2000 7.11.18.'
     required: false
-- name: healthcare_service_request_patient_s_contact_telecom_det_719675
+- name: referral_request_patient_s_contact_telecom_details_email_f28fbf
   logicalType: object
   description: Email address.
   properties:
@@ -1243,21 +1671,21 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: healthcare_service_request_patient_s_contact_telecom_details_id
+  - name: referral_request_patient_s_contact_telecom_details_id
     logicalType: string
-    description: The healthcare_service_request_patient_s_contact_telecom_details row that this row belongs to (openEHR on
-      SQL, section 9.3).
+    description: The referral_request_patient_s_contact_telecom_details row that this row belongs to (openEHR on SQL, section
+      9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: healthcare_service_request_patient_s_contact_telecom_details.id
+      to: referral_request_patient_s_contact_telecom_details.id
   - name: email_address
     logicalType: string
     description: 'Email address: Email address.'
     required: true
-- name: exclusion_statement
+- name: exclusion_statement_problems_and_diagnoses
   logicalType: object
-  description: Statements that need to be positively recorded as absent or excluded.
+  description: Statements about problems and diagnoses that need to be positively recorded as absent or excluded.
   properties:
   - name: id
     logicalType: string
@@ -1273,7 +1701,7 @@ schema:
     relationships:
     - type: foreignKey
       to: composition.id
-- name: exclusion_statement_global_statement
+- name: exclusion_statement_problems_and_diagnoses_global_statement
   logicalType: object
   description: Global statements about the exclusion. This can be used to capture any information that is needed to be explicitly
     recorded as being absent or excluded within the record.
@@ -1285,13 +1713,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: exclusion_statement_id
+  - name: exclusion_statement_problems_and_diagnoses_id
     logicalType: string
-    description: The exclusion_statement row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The exclusion_statement_problems_and_diagnoses row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: exclusion_statement.id
+      to: exclusion_statement_problems_and_diagnoses.id
   - name: global_statement
     logicalType: string
     description: 'Global Statement: Global statements about the exclusion. This can be used to capture any information that
@@ -1329,18 +1757,14 @@ schema:
     logicalType: string
     description: 'Problem: Identification of the index problem.'
     required: true
-  - name: date_clinically_recognised
-    logicalType: date
-    description: 'Date clinically recognised: Date the problem was recognised by a healthcare provider.'
-    required: false
   - name: date_of_resolution
     logicalType: date
     description: 'Date of resolution: The date that the problem resolved or went into remission.'
     required: false
-- name: problem_at0000_1
+- name: diagnosis
   logicalType: object
-  description: A problem, condition or issue defined by a clinician which is deemed summative of a range of symptoms or concerns
-    of the person and a useful label of these.
+  description: A diagnosis defined by a clinician which is coded in an accepted terminology and may include the stage of the
+    condition and the diagnostic criteria
   properties:
   - name: id
     logicalType: string
@@ -1370,10 +1794,6 @@ schema:
     logicalType: string
     description: Diagnosis. Identifier of the distinct terminology from which the code_string (or its elements) was extracted.
     required: true
-  - name: date_clinically_recognised
-    logicalType: date
-    description: 'Date clinically recognised: Date the problem was recognised by clinicians'
-    required: false
   - name: date_of_resolution
     logicalType: date
     description: 'Date of resolution: The date that the problem resolved or went into remission'
@@ -1407,9 +1827,9 @@ schema:
     type: sql
     query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
     mustBe: 0
-- name: exclusion_statement_at0000_1
+- name: exclusion_statement_medications
   logicalType: object
-  description: Statements that need to be positively recorded as absent or excluded.
+  description: Statements about medications that need to be positively recorded as absent or excluded.
   properties:
   - name: id
     logicalType: string
@@ -1425,7 +1845,7 @@ schema:
     relationships:
     - type: foreignKey
       to: composition.id
-- name: exclusion_statement_at0000_1_global_statements
+- name: exclusion_statement_medications_global_statements
   logicalType: object
   description: The statement about the absence or exclusion. Use to capture any information that is needed to be explicitly
     recorded as being absent or excluded within the record.
@@ -1437,13 +1857,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: exclusion_statement_at0000_1_id
+  - name: exclusion_statement_medications_id
     logicalType: string
-    description: The exclusion_statement_at0000_1 row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The exclusion_statement_medications row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: exclusion_statement_at0000_1.id
+      to: exclusion_statement_medications.id
   - name: global_statements
     logicalType: string
     description: 'Global Statements: The statement about the absence or exclusion. Use to capture any information that is
@@ -1513,9 +1933,9 @@ schema:
     type: sql
     query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
     mustBe: 0
-- name: exclusion_statement_3
+- name: exclusion_statement_adverse_reaction
   logicalType: object
-  description: Statements that need to be positively recorded as absent or excluded.
+  description: Statements about Adverse Reactions that need to be positively recorded as absent or excluded.
   properties:
   - name: id
     logicalType: string
@@ -1531,7 +1951,7 @@ schema:
     relationships:
     - type: foreignKey
       to: composition.id
-- name: exclusion_statement_3_global_statement
+- name: exclusion_statement_adverse_reaction_global_statement
   logicalType: object
   description: Global statements about the exclusion. This can be used to capture any information that is needed to be explicitly
     recorded as being absent or excluded within the record.
@@ -1543,13 +1963,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: exclusion_statement_3_id
+  - name: exclusion_statement_adverse_reaction_id
     logicalType: string
-    description: The exclusion_statement_3 row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The exclusion_statement_adverse_reaction row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: exclusion_statement_3.id
+      to: exclusion_statement_adverse_reaction.id
   - name: global_statement
     logicalType: string
     description: 'Global Statement: Global statements about the exclusion. This can be used to capture any information that

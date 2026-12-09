@@ -4,7 +4,6 @@ import duckdb
 import pytest
 
 from openehr_on_sql.check import run_test
-from openehr_on_sql.terminology import TerminologyError
 from support import NAMES
 from conftest_db import load
 
@@ -39,6 +38,14 @@ BREAKS = [
     # A DV_EHR_URI has the scheme ehr (section 12.1); a CDR refuses any other.
     ("treat_registry", "adverse_reaction_risk_fhir_openehr", {"supporting_clinical_record_information": "https://example.org/x"},
      "supporting_clinical_record_information"),
+    # A coded name that is a choice holds one of the template's names (section 9.7).
+    ("treat_registry", "easi_score_redness", {"redness_name": "Itchiness"}, "redness_name"),
+    # Personal name allows one of its items: a name type or a structured name, not both (section 9.2).
+    ("ereferral", "referral_request_referred_to_personal_name_personal_name",
+     {"structured_name_given_name": "Ann", "structured_name_family_name": "Lee"}, None),
+    # A structured name, when present, has its family name (section 9.2).
+    ("ereferral", "referral_request_referred_to_personal_name_personal_name",
+     {"name_type": None, "structured_name_given_name": "Ann"}, None),
 ]
 
 
@@ -73,74 +80,43 @@ def test_one_ehr_per_subject(source, tmp_path):
     assert any(c.table == "ehr" and "duplicate" in c.name.lower() for c in result.failed)
 
 
-# Section 12.4: the codes of the FHIR value sets are in the table value_set_member.
+# Section 12.4: the codes of the FHIR value sets are in the table value_set_member. When they are not, the rules
+# fail: the test is the contract's rules alone, as any tool that runs an ODCS contract runs them.
+
+LOADED = "Every value set of this contract has the number of codes of its pinned expansion."
+
+
+def _failed(result) -> set[tuple[str, str]]:
+    return {(c.table, c.name) for c in result.failed}
+
 
 @pytest.mark.parametrize("source", SOURCES)
-def test_a_contract_with_value_sets_needs_them_loaded(source, tmp_path):
+def test_a_value_set_that_is_not_loaded_fails(source, tmp_path):
     data = load("kds_diagnose", tmp_path, lambda rows: rows["value_set_member"].pop(), source=source)
-    with pytest.raises(TerminologyError, match="has no codes of these value sets: http://terminology.hl7.org"):
-        run_test(data.contract_path, data.connection)
+    result = run_test(data.contract_path, data.connection)
+    assert not result.passed
+    assert ("value_set_member", LOADED) in _failed(result)
 
 
-def test_a_contract_with_value_sets_needs_their_table(tmp_path):
+def test_a_missing_value_set_table_fails(tmp_path):
     data = load("kds_diagnose", tmp_path)
     con = duckdb.connect(str(tmp_path / "kds_diagnose.duckdb"))
     con.execute("DROP TABLE value_set_member")
     con.close()
-    with pytest.raises(TerminologyError, match="there is no table value_set_member"):
-        run_test(data.contract_path, data.connection)
-
-
-def _rules_only(data):
-    """The contract's rules, run by the Data Contract CLI alone, as any ODCS tool runs them: no pin is checked."""
-    import yaml
-    from datacontract.data_contract import DataContract
-
-    contract, name = data.connection.contract(data.contract_path)
-    run = DataContract(data_contract_str=yaml.safe_dump(contract, sort_keys=False), server=name).test()
-    return {c.name: str(c.result).endswith("passed") for c in run.checks if c.model == "value_set_member"}
-
-
-LOADED = "Every value set of this contract has exactly the codes of its pinned expansion, by number."
-
-
-def _another_code(rows):
-    """A producer adds a code of its own to a value set."""
-    rows["value_set_member"].append(dict(rows["value_set_member"][0], code="999999"))
-
-
-def _a_swapped_code(rows):
-    """A producer replaces a code of a value set with another: the number of codes stays the same."""
-    rows["value_set_member"][0]["code"] = "999999"
+    result = run_test(data.contract_path, data.connection)
+    assert not result.passed
+    failed = _failed(result)
+    assert ("value_set_member", LOADED) in failed
+    # Every rule that checks codes against a value set fails too, and names the missing table.
+    assert any(c.table == "diagnose" and "value_set_member" in c.detail for c in result.failed), failed
 
 
 @pytest.mark.parametrize("source", SOURCES)
-def test_a_code_added_to_a_value_set_is_caught(source, tmp_path):
-    data = load("kds_diagnose", tmp_path, _another_code, source=source)
-    with pytest.raises(TerminologyError, match=r"does not hold the codes that the contract pins .*\(2 codes; the contract pins 1\)"):
-        run_test(data.contract_path, data.connection)
-    # The count rule is plain SQL: a tool that knows nothing of the pins still sees it.
-    assert _rules_only(data)[LOADED] is False
-
-
-@pytest.mark.parametrize("source", SOURCES)
-def test_a_swapped_code_is_caught_by_the_pin_alone(source, tmp_path):
-    data = load("kds_diagnose", tmp_path, _a_swapped_code, source=source)
-    with pytest.raises(TerminologyError, match=r"\(1 codes; the contract pins 1\)"):
-        run_test(data.contract_path, data.connection)
-    assert _rules_only(data)[LOADED] is True  # the count is the same; only the hash sees the change
-
-
-def test_a_contract_that_does_not_pin_its_value_sets_is_refused(tmp_path):
-    import yaml
-
-    data = load("kds_diagnose", tmp_path)
-    document = yaml.safe_load(data.contract_path.read_text())
-    table = next(o for o in document["schema"] if o["name"] == "value_set_member")
-    del table["customProperties"]
-    data.contract_path.write_text(yaml.safe_dump(document, sort_keys=False))
-    with pytest.raises(TerminologyError, match="does not pin the codes of these value sets"):
-        run_test(data.contract_path, data.connection)
+def test_a_code_added_to_a_value_set_fails(source, tmp_path):
+    def another_code(rows):
+        rows["value_set_member"].append(dict(rows["value_set_member"][0], code="999999"))
+    data = load("kds_diagnose", tmp_path, another_code, source=source)
+    assert ("value_set_member", LOADED) in _failed(run_test(data.contract_path, data.connection))
 
 
 @pytest.mark.parametrize("source", SOURCES)

@@ -532,7 +532,7 @@ schema:
       > 1) AS x
     mustBe: 0
   - id: value_set_member_loaded
-    description: Every value set of this contract has exactly the codes of its pinned expansion, by number.
+    description: Every value set of this contract has the number of codes of its pinned expansion.
     type: sql
     query: SELECT COUNT(*) FROM (SELECT 'http://hl7.org/fhir/ValueSet/condition-severity' AS value_set, 3 AS codes UNION ALL
       SELECT 'https://fhir.kbv.de/ValueSet/KBV_VS_SFHIR_ICD_DIAGNOSESICHERHEIT' AS value_set, 3 AS codes UNION ALL SELECT
@@ -542,24 +542,3 @@ schema:
       value_set, COUNT(*) AS codes FROM (SELECT DISTINCT value_set, system, code FROM {object}) AS d GROUP BY value_set) AS
       found ON found.value_set = needed.value_set WHERE found.codes IS NULL OR found.codes <> needed.codes
     mustBe: 0
-  customProperties:
-  - property: valueSetExpansions
-    value:
-    - url: http://hl7.org/fhir/ValueSet/condition-severity
-      codes: 3
-      sha256: bd9c7310e01a9aab0b8c61c79691aaf1aacc536e36170d67b84890ce0a695bf9
-    - url: https://fhir.kbv.de/ValueSet/KBV_VS_SFHIR_ICD_DIAGNOSESICHERHEIT
-      codes: 3
-      sha256: bd9c7310e01a9aab0b8c61c79691aaf1aacc536e36170d67b84890ce0a695bf9
-    - url: http://hl7.org/fhir/ValueSet/body-site
-      codes: 3
-      sha256: bd9c7310e01a9aab0b8c61c79691aaf1aacc536e36170d67b84890ce0a695bf9
-    - url: https://fhir.kbv.de/ValueSet/KBV_VS_SFHIR_ICD_SEITENLOKALISATION
-      codes: 3
-      sha256: bd9c7310e01a9aab0b8c61c79691aaf1aacc536e36170d67b84890ce0a695bf9
-    - url: http://fhir.de/ValueSet/lebensphase-de
-      codes: 3
-      sha256: bd9c7310e01a9aab0b8c61c79691aaf1aacc536e36170d67b84890ce0a695bf9
-    - url: http://terminology.hl7.org/ValueSet/condition-clinical
-      codes: 3
-      sha256: bd9c7310e01a9aab0b8c61c79691aaf1aacc536e36170d67b84890ce0a695bf9

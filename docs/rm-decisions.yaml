@@ -84,8 +84,8 @@ classes:
   DV_STATE:
     section: Data types
     attributes:
-      value: { treatment: flattened, columns: "<x>, <x>_code, <x>_terminology", reason: "A coded text. The attribute value adds no name part." }
-      is_terminal: { treatment: stored, columns: "<x>_is_terminal", reason: "Whether the state is terminal." }
+      value: { treatment: flattened, columns: "<x>, <x>_code, <x>_terminology; or <x> alone for local codes", reason: "The coded text of the state, with the columns and the rules of any coded text. The attribute value adds no name part (section 12.5)." }
+      is_terminal: { treatment: from the template, reason: "The value the template fixes, else false. Whether a state ends the state machine is part of the model, not of each row (section 12.5)." }
 
   DV_IDENTIFIER:
     section: Data types
@@ -274,7 +274,7 @@ classes:
   LOCATABLE:
     section: Common
     attributes:
-      name: { treatment: from the template, reason: "The name of the template node." }
+      name: { treatment: from the template, reason: "The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7)." }
       archetype_node_id: { treatment: from the template, reason: "The node id, or the archetype id at an archetype root." }
       uid: { treatment: assigned on commit, reason: "The CDR gives identifiers to the objects it stores." }
       links: { treatment: left out, reason: "A link points at another object by its URI in the CDR, which the contract does not hold." }
@@ -429,6 +429,42 @@ classes:
     attributes:
       protocol: { treatment: flattened, columns: "the columns of its elements", reason: "The elements that the template defines merge into the entry's row (section 9.2)." }
       guideline_id: { treatment: left out, reason: "A reference to a guideline, which a template does not constrain." }
+
+  OBSERVATION:
+    section: Entries
+    attributes:
+      data: { treatment: "flattened, no prefix", columns: "the columns of its events", reason: "Each row is one event of the history (section 9.9)." }
+      state: { treatment: left out, reason: "A second history of the subject's state, with events of its own. Archetypes record state on each event instead (EVENT.state, section 9.9): none of the observation archetypes of CKM defines this history." }
+
+  EVALUATION:
+    section: Entries
+    attributes:
+      data: { treatment: "flattened, no prefix", columns: "the columns of its elements", reason: "The elements that the template defines merge into the entry's row. Each row is one evaluation (section 9.12)." }
+
+  ADMIN_ENTRY:
+    section: Entries
+    attributes:
+      data: { treatment: "flattened, no prefix", columns: "the columns of its elements", reason: "The elements that the template defines merge into the entry's row. Each row is one admin entry (section 9.12)." }
+
+  ACTION:
+    section: Entries
+    attributes:
+      time: { treatment: stored, columns: "time", reason: "When the action was done (section 9.13)." }
+      ism_transition: { treatment: from the template, reason: "A row means the action was carried out: the state completed, with the template's completed careflow step, or the one step the template keeps (section 9.13)." }
+      instruction_details: { treatment: left out, reason: "A reference to an instruction by the identifier the CDR gave its composition, which a contract does not hold (section 9.13)." }
+      description: { treatment: "flattened, no prefix", columns: "the columns of its elements", reason: "The elements that the template defines merge into the action's row (section 9.13)." }
+
+  ISM_TRANSITION:
+    section: Entries
+    attributes:
+      current_state: { treatment: from the template, reason: "Completed, or the state of the one step the template keeps (section 9.13)." }
+      careflow_step: { treatment: from the template, reason: "The template's completed careflow step; none when it has more than one (section 9.13)." }
+      transition: { treatment: left out, reason: "A change of the state machine, which describes the workflow, not what was done (section 9.13)." }
+      reason: { treatment: left out, reason: "Archetypes model a reason as an element of the description (section 9.13)." }
+
+  INSTRUCTION_DETAILS:
+    section: Entries
+    all: { treatment: left out, reason: "ACTION.instruction_details is left out (section 9.13)." }
 
   INSTRUCTION:
     section: Entries
