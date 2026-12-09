@@ -642,8 +642,9 @@ class Compiler:
     # Structures, clusters and elements -------------------------------------
 
     def _structure(self, node: CObject, t: Table, parts: list[str], required: bool, path: str,
-                   rel: str) -> list[tuple[CObject, list[str]]]:
-        """The items of a structure or cluster; returns each item merged into the row with its columns."""
+                   rel: str) -> list[tuple[CObject, list[str], list[Table]]]:
+        """The items of a structure or cluster; returns each item that has a value in the row, or in tables
+        below it, with its columns and those tables."""
         merged = []
         for attr in node.attributes:
             if attr.name not in ("items", "item", "rows"):
@@ -653,27 +654,38 @@ class Compiler:
                 # The existence of `items` is 0..1 in the RM; an element's own occurrences say whether it is required.
                 start, tables = len(t.columns), set(t.children)
                 self._item(child, t, parts, required, f"{path}/{attr.name}", rel, attr.ordered)
-                if len(t.columns) > start:
-                    below = [c.name for k, c in t.children.items() if k not in tables]
-                    children.append(([c.name for c in t.columns[start:]], below))
-                    merged.append((child, children[-1][0]))
+                cols = [c.name for c in t.columns[start:]]
+                new = [c for k, c in t.children.items() if k not in tables]
+                if cols:
+                    children.append((cols, [c.name for c in new]))
+                if cols or new:
+                    merged.append((child, cols, new))
             self._cardinality(node, attr, t, children)
         return merged
 
-    def _mandatory(self, node: CObject, t: Table, own: list[str], merged: list[tuple[CObject, list[str]]],
-                   below: list[Table]) -> None:
+    def _mandatory(self, node: CObject, t: Table, own: list[str],
+                   merged: list[tuple[CObject, list[str], list[Table]]], below: list[Table]) -> None:
         """Section 9.2: an optional cluster merged into its parent has its mandatory items whenever it has a
-        value, in its own columns or in rows of the tables below it."""
-        needed = [(child, cols) for child, cols in merged if child.occurrences.min >= 1]
-        if not needed or not own:
+        value, in its own columns or in rows of the tables below it. A mandatory item has its value in its
+        columns, or in rows of its own tables."""
+        needed = [(child, cols, tables) for child, cols, tables in merged if child.occurrences.min >= 1]
+        if not needed or not (own or below):
             return
-        missing = " OR ".join(f"({' AND '.join(f'{c} IS NULL' for c in cols)})" for _child, cols in needed)
-        names = ", ".join(child.name for child, _cols in needed)
-        label = finish(f"{'_'.join([t.name, snake(node.name)])}_mandatory")
-        t.rules.append(Rule(label, f"{node.name}: when it has a value, so do {names}.",
-                            f"SELECT COUNT(*) FROM {{object}} WHERE ({' OR '.join(f'{c} IS NOT NULL' for c in own)}) AND ({missing})"))
+
+        def absent(cols: list[str], tables: list[Table]) -> str:
+            words = [f"p.{c} IS NULL" for c in cols]
+            words += [f"NOT EXISTS (SELECT 1 FROM {b.name} AS b WHERE b.{b.parent_column} = p.id)" for b in tables]
+            return f"({' AND '.join(words)})"
+
+        missing = " OR ".join(absent(cols, tables) for _child, cols, tables in needed)
+        names = ", ".join(child.name for child, _cols, _tables in needed)
+        if own:
+            label = finish(f"{'_'.join([t.name, snake(node.name)])}_mandatory")
+            t.rules.append(Rule(label, f"{node.name}: when it has a value, so do {names}.",
+                                f"SELECT COUNT(*) FROM {{object}} AS p WHERE ({' OR '.join(f'p.{c} IS NOT NULL' for c in own)}) "
+                                f"AND ({missing})"))
         for child in below:
-            rows_missing = " OR ".join(f"({' AND '.join(f'p.{c} IS NULL' for c in cols)})" for _c, cols in needed)
+            rows_missing = missing
             child.rules.append(Rule(finish(f"{child.name}_parent_mandatory"),
                                     f"A row of {child.name} gives {node.name} a value, so its parent row has {names}.",
                                     f"SELECT COUNT(*) FROM {{object}} AS c JOIN {t.name} AS p ON c.{child.parent_column} = p.id "

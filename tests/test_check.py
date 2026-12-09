@@ -1,5 +1,8 @@
 """Section 8.2: data is tested against its contract with the Data Contract CLI, in DuckDB and in PostgreSQL."""
 
+import tempfile
+from pathlib import Path
+
 import duckdb
 import pytest
 
@@ -140,3 +143,44 @@ def test_a_value_set_has_each_code_once(source, tmp_path):
     result = run_test(data.contract_path, data.connection)
     assert any(c.table == "value_set_member" and "once" in c.name for c in result.failed), \
         [(c.table, c.name) for c in result.failed]
+
+
+def _given_name_repeats():
+    """ereferral, with the mandatory Given name of the optional Structured name allowed to repeat: its value is then
+    in a table of its own, below the row that holds Family name."""
+    from lxml import etree
+    from openehr_on_sql.compile import compile_template
+    from openehr_on_sql.opt import read_template
+    from support import TEMPLATES
+    ns = "{http://schemas.openehr.org/v1}"
+    doc = etree.fromstring((TEMPLATES / "ereferral.opt").read_bytes())
+    for root in doc.iter(f"{ns}children"):
+        codes = {d.get("code") for d in root.findall(f"{ns}term_definitions")
+                 if d.findtext(f"{ns}items[@id='text']") == "Given name"}
+        for node in root.iter(f"{ns}children"):
+            if node.findtext(f"{ns}rm_type_name") == "ELEMENT" and node.findtext(f"{ns}node_id") in codes:
+                occ = node.find(f"{ns}occurrences")
+                occ.find(f"{ns}upper_unbounded").text = "true"
+                occ.remove(occ.find(f"{ns}upper"))
+    path = Path(tempfile.mkdtemp()) / "ereferral.opt"
+    path.write_bytes(etree.tostring(doc))
+    return compile_template(read_template(str(path)))
+
+
+@pytest.mark.parametrize("source", SOURCES)
+@pytest.mark.parametrize("given_names", [True, False])
+def test_a_mandatory_item_in_a_table_below_counts(given_names, source, tmp_path):
+    """Section 9.2: a mandatory item of an optional cluster can have its value in rows of its own table."""
+    contract = _given_name_repeats()
+    tables = [t.name for t in contract.tables if t.name.endswith("_given_name")]
+    assert tables
+
+    def drop(rows):
+        for t in tables:
+            rows[t] = []
+    data = load("ereferral", tmp_path, None if given_names else drop, source=source, contract=contract)
+    result = run_test(data.contract_path, data.connection)
+    if given_names:
+        assert result.passed, [(c.table, c.column, c.name, c.detail) for c in result.failed]
+    else:
+        assert any("so do Given name" in c.name for c in result.failed), [(c.table, c.name) for c in result.failed]

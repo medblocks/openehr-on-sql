@@ -188,8 +188,8 @@ schema:
   - id: composition_patient_personal_name_personal_name_structur_06f735
     description: 'Structured name: when it has a value, so do Given name, Family name.'
     type: sql
-    query: SELECT COUNT(*) FROM {object} WHERE (structured_name_given_name IS NOT NULL OR structured_name_family_name IS NOT
-      NULL) AND ((structured_name_given_name IS NULL) OR (structured_name_family_name IS NULL))
+    query: SELECT COUNT(*) FROM {object} AS p WHERE (p.structured_name_given_name IS NOT NULL OR p.structured_name_family_name
+      IS NOT NULL) AND ((p.structured_name_given_name IS NULL) OR (p.structured_name_family_name IS NULL))
     mustBe: 0
 - name: composition_patient_personal_name_personal_name_middle_name
   logicalType: object
@@ -623,8 +623,8 @@ schema:
   - id: referral_request_referred_by_personal_name_personal_name_f197f5
     description: 'Structured name: when it has a value, so do Given name, Family name.'
     type: sql
-    query: SELECT COUNT(*) FROM {object} WHERE (structured_name_given_name IS NOT NULL OR structured_name_family_name IS NOT
-      NULL) AND ((structured_name_given_name IS NULL) OR (structured_name_family_name IS NULL))
+    query: SELECT COUNT(*) FROM {object} AS p WHERE (p.structured_name_given_name IS NOT NULL OR p.structured_name_family_name
+      IS NOT NULL) AND ((p.structured_name_given_name IS NULL) OR (p.structured_name_family_name IS NULL))
     mustBe: 0
 - name: referral_request_referred_by_personal_name_personal_name_df8a30
   logicalType: object
@@ -1030,8 +1030,8 @@ schema:
   - id: referral_request_referred_to_personal_name_personal_name_47a3a8
     description: 'Structured name: when it has a value, so do Given name, Family name.'
     type: sql
-    query: SELECT COUNT(*) FROM {object} WHERE (structured_name_given_name IS NOT NULL OR structured_name_family_name IS NOT
-      NULL) AND ((structured_name_given_name IS NULL) OR (structured_name_family_name IS NULL))
+    query: SELECT COUNT(*) FROM {object} AS p WHERE (p.structured_name_given_name IS NOT NULL OR p.structured_name_family_name
+      IS NOT NULL) AND ((p.structured_name_given_name IS NULL) OR (p.structured_name_family_name IS NULL))
     mustBe: 0
   - id: referral_request_referred_to_personal_name_personal_name_2ef334
     description: 'Personal name: at most 1 of its items have a value.'
@@ -1414,8 +1414,8 @@ schema:
   - id: referral_request_patient_s_contact_personal_name_persona_ac353e
     description: 'Structured name: when it has a value, so do Given name, Family name.'
     type: sql
-    query: SELECT COUNT(*) FROM {object} WHERE (structured_name_given_name IS NOT NULL OR structured_name_family_name IS NOT
-      NULL) AND ((structured_name_given_name IS NULL) OR (structured_name_family_name IS NULL))
+    query: SELECT COUNT(*) FROM {object} AS p WHERE (p.structured_name_given_name IS NOT NULL OR p.structured_name_family_name
+      IS NOT NULL) AND ((p.structured_name_given_name IS NULL) OR (p.structured_name_family_name IS NULL))
     mustBe: 0
   - id: referral_request_patient_s_contact_personal_name_persona_61efb5
     description: 'Personal name: at most 1 of its items have a value.'

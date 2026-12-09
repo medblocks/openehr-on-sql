@@ -1906,7 +1906,7 @@ schema:
   - id: molecular_pathology_report_genetic_variant_transcript_re_5828ae
     description: 'Reported impact: when it has a value, so do Impact / Variantenklassifikation.'
     type: sql
-    query: SELECT COUNT(*) FROM {object} WHERE (reported_impact_impact_variantenklassifikation IS NOT NULL) AND ((reported_impact_impact_variantenklassifikation
+    query: SELECT COUNT(*) FROM {object} AS p WHERE (p.reported_impact_impact_variantenklassifikation IS NOT NULL) AND ((p.reported_impact_impact_variantenklassifikation
       IS NULL))
     mustBe: 0
 - name: molecular_pathology_report_genetic_variant_transcript_re_7f2034

@@ -237,10 +237,10 @@ schema:
     description: 'Strength (presentation): when it has a value, so do Strength numerator, Strength numerator unit, Strength
       denominator, Strength denominator unit.'
     type: sql
-    query: SELECT COUNT(*) FROM {object} WHERE (strength_presentation_strength_numerator IS NOT NULL OR strength_presentation_strength_numerator_unit
-      IS NOT NULL OR strength_presentation_strength_denominator IS NOT NULL OR strength_presentation_strength_denominator_unit
-      IS NOT NULL) AND ((strength_presentation_strength_numerator IS NULL) OR (strength_presentation_strength_numerator_unit
-      IS NULL) OR (strength_presentation_strength_denominator IS NULL) OR (strength_presentation_strength_denominator_unit
+    query: SELECT COUNT(*) FROM {object} AS p WHERE (p.strength_presentation_strength_numerator IS NOT NULL OR p.strength_presentation_strength_numerator_unit
+      IS NOT NULL OR p.strength_presentation_strength_denominator IS NOT NULL OR p.strength_presentation_strength_denominator_unit
+      IS NOT NULL) AND ((p.strength_presentation_strength_numerator IS NULL) OR (p.strength_presentation_strength_numerator_unit
+      IS NULL) OR (p.strength_presentation_strength_denominator IS NULL) OR (p.strength_presentation_strength_denominator_unit
       IS NULL))
     mustBe: 0
   - id: strength_concentration_magnitude_set_together
@@ -3475,7 +3475,7 @@ schema:
   - id: estimated_date_of_delivery_by_ultrasound_mandatory
     description: 'By ultrasound: when it has a value, so do Estimated date by ultrasound.'
     type: sql
-    query: SELECT COUNT(*) FROM {object} WHERE (by_ultrasound_estimated_date_by_ultrasound IS NOT NULL) AND ((by_ultrasound_estimated_date_by_ultrasound
+    query: SELECT COUNT(*) FROM {object} AS p WHERE (p.by_ultrasound_estimated_date_by_ultrasound IS NOT NULL) AND ((p.by_ultrasound_estimated_date_by_ultrasound
       IS NULL))
     mustBe: 0
   - id: estimated_date_of_delivery_once

@@ -53,8 +53,8 @@ class Loaded:
         self.open_source = open_source
 
 
-def load(name: str, folder: Path, mutate=None, source: str = "duckdb") -> Loaded:
-    contract = contract_for(name)
+def load(name: str, folder: Path, mutate=None, source: str = "duckdb", contract=None) -> Loaded:
+    contract = contract or contract_for(name)
     path = folder / f"{name}.yaml"
     rows = sample_rows(contract)
     document = yaml.safe_load(dump(contract))

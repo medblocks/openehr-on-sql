@@ -2251,8 +2251,8 @@ schema:
   - id: adverse_reaction_risk_fhir_openehr_fhir_record_provenanc_063bf2
     description: 'FHIR record provenance: when it has a value, so do Subject.'
     type: sql
-    query: SELECT COUNT(*) FROM {object} WHERE (fhir_record_provenance_subject IS NOT NULL OR fhir_record_provenance_recorder
-      IS NOT NULL) AND ((fhir_record_provenance_subject IS NULL))
+    query: SELECT COUNT(*) FROM {object} AS p WHERE (p.fhir_record_provenance_subject IS NOT NULL OR p.fhir_record_provenance_recorder
+      IS NOT NULL) AND ((p.fhir_record_provenance_subject IS NULL))
     mustBe: 0
 - name: adverse_reaction_risk_fhir_openehr_reaction_event
   logicalType: object
