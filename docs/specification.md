@@ -711,19 +711,19 @@ The template allows Body weight once in a composition, so the export writes the 
 
 Every column of a table must have a name of its own. Sometimes two columns would get the same name. Then one of them keeps the name, and the other changes. Which one keeps it:
 
-1. A key always keeps its name: `id` and `<parent table>_id` (section 9.3), and the columns of the `ehr` and `composition` tables (sections 13.8 and 14.4). A column of the template that would take it gets a node id added after its template name, as in rule 3.
+1. A key always keeps its name: `id` and `<parent table>_id` (section 9.3), and the columns of the `ehr` and `composition` tables (sections 13.8 and 14.4). A column of the template that would take it gets a number added after its template name, as in rule 3.
 2. Between a column of the template and any other column that this specification defines, the column of the template keeps the name. The specification's column takes the prefix `oe_`. These columns are `position` and `key` (section 9.3), and `event_type`, `time` and `width` (section 9.9).
-3. Between two columns that come from the template, the node that comes first in the template keeps the name. The other gets its node id added right after the node's name, so all the columns of that node move together.
+3. Between two columns that come from the template, the node that comes first in the template keeps the name. The other gets a number added right after the node's name, so all the columns of that node move together. The number is the first from 2 that gives names that clash with nothing: `_2`, then `_3`, and so on.
 
-The node id is written in snake case, like a name. The node id of a specialised archetype has dots, such as `at0000.1`, and becomes `at0000_1`, because a dot is not valid in an unquoted name and the data contract refuses it.
+A number is used rather than the node id because clones of one archetype in a template, such as two "Systemic therapy" observations in different sections, share a node id: at an archetype root it is always `at0000`, so it tells a reader nothing and does not separate a third clone. A number always gives a new name. A name the template already gives is skipped, so if the template has a node named "Result 2", the second "Result" becomes `result_3`.
 
 Rule 2 follows section 3.3. The names of the template are the names that clinicians reviewed, and a data team reads them first. The columns of this specification keep their plain names in almost every table, and take the prefix only where a clash makes them. `oe_` starts with a letter, so it is a valid name in every engine without quotes, which a leading `_` is not.
 
 For example, the Blood pressure archetype has an element "Position". An entry table has no `position` column unless the template orders it (section 9.3), so the element's column is simply `position`. If the table did have a position, the element would keep `position` and the column of section 9.3 would be `oe_position`. In the same way, an element named "Time" in an observation takes `time`, and the time of the event becomes `oe_time`.
 
-Tables follow the same rules. The tables that this specification defines always keep their names: `ehr`, `composition` and `value_set_member` (sections 13.8, 14.4 and 12.4). Between two tables of the template, the first keeps the name and the other gets its node id added, as in rule 3. So a template whose entry is named "Value set member" has the table `value_set_member_at0000`, and the table of value set members keeps its name in every contract, whether or not that contract uses it.
+Tables follow the same rules. The tables that this specification defines always keep their names: `ehr`, `composition` and `value_set_member` (sections 13.8, 14.4 and 12.4). Between two tables of the template, the first keeps the name and the other gets a number added, as in rule 3. So a template whose entry is named "Value set member" has the table `value_set_member_2`, and the table of value set members keeps its name in every contract, whether or not that contract uses it.
 
-The rule compares whole column names, after they are cut to 63 bytes, so a clash can come from two different elements. Suppose Body weight also had an element "Weight units", a DV_TEXT, after "Weight". Its column would be `weight_units`, the same as the units column of "Weight". "Weight" comes first and keeps the name, so the new element's column becomes `weight_units_at0030`, if its node id is `at0030`.
+The rule compares whole column names, after they are cut to 63 bytes, so a clash can come from two different elements. Suppose Body weight also had an element "Weight units", a DV_TEXT, after "Weight". Its column would be `weight_units`, the same as the units column of "Weight". "Weight" comes first and keeps the name, so the new element's column becomes `weight_units_2`.
 
 ### 9.11 Activities of an instruction
 

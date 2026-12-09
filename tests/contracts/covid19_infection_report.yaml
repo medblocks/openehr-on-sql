@@ -1283,7 +1283,7 @@ schema:
     logicalType: string
     description: 'Country: Country - a nation as commonly understood or generally accepted.'
     required: false
-- name: symptoms_at0000
+- name: symptoms_2
   logicalType: object
   description: The subjective clinical history of the subject of care as recorded directly by the subject, or reported to
     a clinician by the subject or a carer.
@@ -1308,7 +1308,7 @@ schema:
       timezone: true
     description: Time of this event. If the width is non-zero, it is the time point of the trailing edge of the event.
     required: true
-- name: symptoms_at0000_symptoms_after_test
+- name: symptoms_2_symptoms_after_test
   logicalType: object
   description: Symptoms known to be indicators of suspected Covid-19 infection
   properties:
@@ -1319,13 +1319,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: symptoms_at0000_id
+  - name: symptoms_2_id
     logicalType: string
-    description: The symptoms_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The symptoms_2 row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: symptoms_at0000.id
+      to: symptoms_2.id
   - name: symptom_sign_name
     logicalType: string
     description: 'Symptom/Sign name: The name of the reported symptom or sign.'
@@ -1369,7 +1369,7 @@ schema:
     query: SELECT COUNT(*) FROM {object} WHERE symptom_sign_name_code IS NOT NULL AND NOT ((symptom_sign_name_terminology
       = 'SNOMED-CT' AND symptom_sign_name_code = '315642008' AND symptom_sign_name = 'Influenza-like symptoms'))
     mustBe: 0
-- name: admission_to_hospital_at0000
+- name: admission_to_hospital_2
   logicalType: object
   description: Covid_19_Admission
   properties:

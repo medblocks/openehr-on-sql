@@ -1785,7 +1785,7 @@ schema:
     description: 'Diagnostic category: Category of the problem or diagnosis within a specified episode of care and/or local
       care context.'
     required: true
-- name: problem_diagnosis_at0000
+- name: problem_diagnosis_3
   logicalType: object
   description: Details about a single identified health condition, injury, disability or any other issue which impacts on
     the physical, mental and/or social well-being of an individual.
@@ -1855,7 +1855,7 @@ schema:
       timezone: true
     description: 'Last updated: The date this problem or diagnosis was last updated.'
     required: false
-- name: problem_diagnosis_at0000_body_site
+- name: problem_diagnosis_3_body_site
   logicalType: object
   description: Identification of a simple body site for the location of the problem or diagnosis.
   properties:
@@ -1866,18 +1866,18 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: problem_diagnosis_at0000_id
+  - name: problem_diagnosis_3_id
     logicalType: string
-    description: The problem_diagnosis_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The problem_diagnosis_3 row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: problem_diagnosis_at0000.id
+      to: problem_diagnosis_3.id
   - name: body_site
     logicalType: string
     description: 'Body site: Identification of a simple body site for the location of the problem or diagnosis.'
     required: true
-- name: problem_diagnosis_at0000_cause
+- name: problem_diagnosis_3_cause
   logicalType: object
   description: A cause, set of causes, or manner of causation of the problem or diagnosis.
   properties:
@@ -1888,18 +1888,18 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: problem_diagnosis_at0000_id
+  - name: problem_diagnosis_3_id
     logicalType: string
-    description: The problem_diagnosis_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The problem_diagnosis_3 row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: problem_diagnosis_at0000.id
+      to: problem_diagnosis_3.id
   - name: cause
     logicalType: string
     description: 'Cause: A cause, set of causes, or manner of causation of the problem or diagnosis.'
     required: true
-- name: problem_diagnosis_at0000_ccta_specific
+- name: problem_diagnosis_3_ccta_specific
   logicalType: object
   description: The local measurement of arterial blood pressure which is a surrogate for arterial pressure in the systemic
     circulation.
@@ -1911,13 +1911,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: problem_diagnosis_at0000_id
+  - name: problem_diagnosis_3_id
     logicalType: string
-    description: The problem_diagnosis_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The problem_diagnosis_3 row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: problem_diagnosis_at0000.id
+      to: problem_diagnosis_3.id
   - name: systolic
     logicalType: number
     description: 'Systolic, in mm[Hg]: Peak systemic arterial blood pressure  - measured in systolic or contraction phase
@@ -1939,7 +1939,7 @@ schema:
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE (diastolic < 0 OR diastolic >= 1000)
     mustBe: 0
-- name: problem_diagnosis_at0000_problem_diagnosis_qualifier
+- name: problem_diagnosis_3_problem_diagnosis_qualifier
   logicalType: object
   description: Contextual or temporal qualifier for a specified problem or diagnosis.
   properties:
@@ -1950,13 +1950,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: problem_diagnosis_at0000_id
+  - name: problem_diagnosis_3_id
     logicalType: string
-    description: The problem_diagnosis_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The problem_diagnosis_3 row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: problem_diagnosis_at0000.id
+      to: problem_diagnosis_3.id
   - name: diagnostic_status
     logicalType: string
     description: 'Diagnostic status: Stage or phase of diagnostic process.'
@@ -2074,7 +2074,7 @@ schema:
     logicalType: boolean
     description: 'Admission diagnosis?: Was the problem or diagnosis present at admission?'
     required: false
-- name: problem_diagnosis_at0000_problem_diagnosis_qualifier_dia_00d660
+- name: problem_diagnosis_3_problem_diagnosis_qualifier_diagnost_d4861f
   logicalType: object
   description: Category of the problem or diagnosis within a specified episode of care and/or local care context.
   properties:
@@ -2085,20 +2085,20 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: problem_diagnosis_at0000_problem_diagnosis_qualifier_id
+  - name: problem_diagnosis_3_problem_diagnosis_qualifier_id
     logicalType: string
-    description: The problem_diagnosis_at0000_problem_diagnosis_qualifier row that this row belongs to (openEHR on SQL, section
+    description: The problem_diagnosis_3_problem_diagnosis_qualifier row that this row belongs to (openEHR on SQL, section
       9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: problem_diagnosis_at0000_problem_diagnosis_qualifier.id
+      to: problem_diagnosis_3_problem_diagnosis_qualifier.id
   - name: diagnostic_category
     logicalType: string
     description: 'Diagnostic category: Category of the problem or diagnosis within a specified episode of care and/or local
       care context.'
     required: true
-- name: problem_diagnosis_1_at0000
+- name: problem_diagnosis_1_2
   logicalType: object
   description: Details about a single identified health condition, injury, disability or any other issue which impacts on
     the physical, mental and/or social well-being of an individual.
@@ -2169,12 +2169,12 @@ schema:
     description: 'Last updated: The date this problem or diagnosis was last updated.'
     required: false
   quality:
-  - id: problem_diagnosis_1_at0000_once
+  - id: problem_diagnosis_1_2_once
     description: 'The template allows Problem/Diagnosis #1 once in a composition.'
     type: sql
     query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
     mustBe: 0
-- name: problem_diagnosis_1_at0000_body_site
+- name: problem_diagnosis_1_2_body_site
   logicalType: object
   description: Identification of a simple body site for the location of the problem or diagnosis.
   properties:
@@ -2185,18 +2185,18 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: problem_diagnosis_1_at0000_id
+  - name: problem_diagnosis_1_2_id
     logicalType: string
-    description: The problem_diagnosis_1_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The problem_diagnosis_1_2 row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: problem_diagnosis_1_at0000.id
+      to: problem_diagnosis_1_2.id
   - name: body_site
     logicalType: string
     description: 'Body site: Identification of a simple body site for the location of the problem or diagnosis.'
     required: true
-- name: problem_diagnosis_1_at0000_cause
+- name: problem_diagnosis_1_2_cause
   logicalType: object
   description: A cause, set of causes, or manner of causation of the problem or diagnosis.
   properties:
@@ -2207,18 +2207,18 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: problem_diagnosis_1_at0000_id
+  - name: problem_diagnosis_1_2_id
     logicalType: string
-    description: The problem_diagnosis_1_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The problem_diagnosis_1_2 row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: problem_diagnosis_1_at0000.id
+      to: problem_diagnosis_1_2.id
   - name: cause
     logicalType: string
     description: 'Cause: A cause, set of causes, or manner of causation of the problem or diagnosis.'
     required: true
-- name: problem_diagnosis_2_at0000
+- name: problem_diagnosis_2_2
   logicalType: object
   description: Details about a single identified health condition, injury, disability or any other issue which impacts on
     the physical, mental and/or social well-being of an individual.
@@ -2293,12 +2293,12 @@ schema:
     description: 'Last updated: The date this problem or diagnosis was last updated.'
     required: false
   quality:
-  - id: problem_diagnosis_2_at0000_once
+  - id: problem_diagnosis_2_2_once
     description: 'The template allows Problem/Diagnosis #2 once in a composition.'
     type: sql
     query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
     mustBe: 0
-- name: problem_diagnosis_2_at0000_body_site
+- name: problem_diagnosis_2_2_body_site
   logicalType: object
   description: Identification of a simple body site for the location of the problem or diagnosis.
   properties:
@@ -2309,18 +2309,18 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: problem_diagnosis_2_at0000_id
+  - name: problem_diagnosis_2_2_id
     logicalType: string
-    description: The problem_diagnosis_2_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The problem_diagnosis_2_2 row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: problem_diagnosis_2_at0000.id
+      to: problem_diagnosis_2_2.id
   - name: body_site
     logicalType: string
     description: 'Body site: Identification of a simple body site for the location of the problem or diagnosis.'
     required: true
-- name: problem_diagnosis_2_at0000_cause
+- name: problem_diagnosis_2_2_cause
   logicalType: object
   description: A cause, set of causes, or manner of causation of the problem or diagnosis.
   properties:
@@ -2331,13 +2331,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: problem_diagnosis_2_at0000_id
+  - name: problem_diagnosis_2_2_id
     logicalType: string
-    description: The problem_diagnosis_2_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The problem_diagnosis_2_2 row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: problem_diagnosis_2_at0000.id
+      to: problem_diagnosis_2_2.id
   - name: cause
     logicalType: string
     description: 'Cause: A cause, set of causes, or manner of causation of the problem or diagnosis.'

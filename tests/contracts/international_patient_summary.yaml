@@ -1354,7 +1354,7 @@ schema:
     logicalType: string
     description: 'Manifestation: Clinical symptoms and/or signs that are observed or associated with the adverse reaction.'
     required: true
-- name: exclusion_global_at0000
+- name: exclusion_global_2
   logicalType: object
   description: An overall statement of exclusion about all Problems/diagnoses, Family history, Medications, Procedures, Adverse
     reactions or other clinical items that are either not currently present, or have not been present in the past.
@@ -1390,12 +1390,12 @@ schema:
         - No known food allergies
       mustBe: 0
   quality:
-  - id: exclusion_global_at0000_once
+  - id: exclusion_global_2_once
     description: The template allows Exclusion - global once in a composition.
     type: sql
     query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
     mustBe: 0
-- name: absence_of_information_at0000
+- name: absence_of_information_2
   logicalType: object
   description: Statement that specified health information is not available for inclusion in the health record or extract
     at the time of recording.
@@ -1433,7 +1433,7 @@ schema:
     description: 'Last updated: The date at which the absence was last updated.'
     required: false
   quality:
-  - id: absence_of_information_at0000_once
+  - id: absence_of_information_2_once
     description: The template allows Absence of information once in a composition.
     type: sql
     query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
@@ -3239,7 +3239,7 @@ schema:
     type: sql
     query: SELECT COUNT(*) FROM {object} WHERE (diastolic < 0 OR diastolic >= 1000)
     mustBe: 0
-- name: problem_diagnosis_at0000
+- name: problem_diagnosis_2
   logicalType: object
   description: Details about a single identified health condition, injury, disability or any other issue which impacts on
     the physical, mental and/or social well-being of an individual.
@@ -3291,12 +3291,12 @@ schema:
     description: 'Last updated: The date this problem or diagnosis was last updated.'
     required: false
   quality:
-  - id: problem_diagnosis_at0000_once
+  - id: problem_diagnosis_2_once
     description: The template allows Problem/Diagnosis once in a composition.
     type: sql
     query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
     mustBe: 0
-- name: problem_diagnosis_at0000_body_site
+- name: problem_diagnosis_2_body_site
   logicalType: object
   description: Identification of a simple body site for the location of the problem or diagnosis.
   properties:
@@ -3307,18 +3307,18 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: problem_diagnosis_at0000_id
+  - name: problem_diagnosis_2_id
     logicalType: string
-    description: The problem_diagnosis_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The problem_diagnosis_2 row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: problem_diagnosis_at0000.id
+      to: problem_diagnosis_2.id
   - name: body_site
     logicalType: string
     description: 'Body site: Identification of a simple body site for the location of the problem or diagnosis.'
     required: true
-- name: problem_diagnosis_at0000_problem_diagnosis_qualifier
+- name: problem_diagnosis_2_problem_diagnosis_qualifier
   logicalType: object
   description: Contextual or temporal qualifier for a specified problem or diagnosis.
   properties:
@@ -3329,14 +3329,14 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: problem_diagnosis_at0000_id
+  - name: problem_diagnosis_2_id
     logicalType: string
-    description: The problem_diagnosis_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The problem_diagnosis_2 row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     unique: true
     relationships:
     - type: foreignKey
-      to: problem_diagnosis_at0000.id
+      to: problem_diagnosis_2.id
   - name: active_inactive
     logicalType: string
     description: 'Active/Inactive?: Category that supports division of problems and diagnoses into Active or Inactive problem

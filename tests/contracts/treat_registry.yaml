@@ -1475,7 +1475,7 @@ schema:
     logicalType: string
     description: 'Reason for hospitalisation: The reason for hospitalisation.'
     required: false
-- name: systemic_therapy_at0000
+- name: systemic_therapy_2
   logicalType: object
   description: Summarised dermatology therapy for registry use.
   properties:
@@ -1520,12 +1520,12 @@ schema:
     description: 'Current therapy?: Is this a currently used treatment?'
     required: false
   quality:
-  - id: systemic_therapy_at0000_events
+  - id: systemic_therapy_2_events
     description: An observation has at most 1 event(s).
     type: sql
     query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
     mustBe: 0
-- name: systemic_therapy_at0000_specific_therapy
+- name: systemic_therapy_2_specific_therapy
   logicalType: object
   description: Details of specific therapies within a category.
   properties:
@@ -1536,13 +1536,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: systemic_therapy_at0000_id
+  - name: systemic_therapy_2_id
     logicalType: string
-    description: The systemic_therapy_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The systemic_therapy_2 row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: systemic_therapy_at0000.id
+      to: systemic_therapy_2.id
   - name: start_date
     logicalType: timestamp
     logicalTypeOptions:
@@ -1598,7 +1598,7 @@ schema:
     query: SELECT COUNT(*) FROM {object} WHERE (frequency_of_therapy_units = '/d' AND (frequency_of_therapy_magnitude < 0))
       OR (frequency_of_therapy_units = '/yr' AND (frequency_of_therapy_magnitude < 0))
     mustBe: 0
-- name: systemic_therapy_at0000_specific_therapy_dermatology_the_a1a42d
+- name: systemic_therapy_2_specific_therapy_dermatology_therapy_90750f
   logicalType: object
   description: Details of specifc dermatology therapies for registry purposes.
   properties:
@@ -1609,14 +1609,14 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: systemic_therapy_at0000_specific_therapy_id
+  - name: systemic_therapy_2_specific_therapy_id
     logicalType: string
-    description: The systemic_therapy_at0000_specific_therapy row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The systemic_therapy_2_specific_therapy row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     unique: true
     relationships:
     - type: foreignKey
-      to: systemic_therapy_at0000_specific_therapy.id
+      to: systemic_therapy_2_specific_therapy.id
   - name: systemic_therapy_sytemic_therapy_type
     logicalType: string
     description: 'Sytemic therapy type: The type of systemic therapy.'
@@ -1635,7 +1635,7 @@ schema:
         - Intramuscular
         - Intravenous
       mustBe: 0
-- name: phototherapy_at0000
+- name: phototherapy_2
   logicalType: object
   description: Summarised dermatology therapy for registry use.
   properties:
@@ -1680,12 +1680,12 @@ schema:
     description: 'Current therapy?: Is this a currently used treatment?'
     required: false
   quality:
-  - id: phototherapy_at0000_events
+  - id: phototherapy_2_events
     description: An observation has at most 1 event(s).
     type: sql
     query: SELECT COUNT(*) FROM (SELECT composition_id FROM {object} GROUP BY composition_id HAVING COUNT(*) > 1) AS x
     mustBe: 0
-- name: phototherapy_at0000_specific_therapy
+- name: phototherapy_2_specific_therapy
   logicalType: object
   description: Details of specific therapies within a category.
   properties:
@@ -1696,13 +1696,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: phototherapy_at0000_id
+  - name: phototherapy_2_id
     logicalType: string
-    description: The phototherapy_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The phototherapy_2 row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: phototherapy_at0000.id
+      to: phototherapy_2.id
   - name: start_date
     logicalType: timestamp
     logicalTypeOptions:
@@ -1758,7 +1758,7 @@ schema:
     query: SELECT COUNT(*) FROM {object} WHERE (frequency_of_therapy_units = '/d' AND (frequency_of_therapy_magnitude < 0))
       OR (frequency_of_therapy_units = '/yr' AND (frequency_of_therapy_magnitude < 0))
     mustBe: 0
-- name: phototherapy_at0000_specific_therapy_dermatology_therapy_dc602e
+- name: phototherapy_2_specific_therapy_dermatology_therapy_summ_ae1b9b
   logicalType: object
   description: Details of specifc dermatology therapies for registry purposes.
   properties:
@@ -1769,14 +1769,14 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: phototherapy_at0000_specific_therapy_id
+  - name: phototherapy_2_specific_therapy_id
     logicalType: string
-    description: The phototherapy_at0000_specific_therapy row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The phototherapy_2_specific_therapy row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     unique: true
     relationships:
     - type: foreignKey
-      to: phototherapy_at0000_specific_therapy.id
+      to: phototherapy_2_specific_therapy.id
   - name: phototherapy_phototherapy_type
     logicalType: string
     description: 'Phototherapy type: The type of phototherapy.'
@@ -2398,7 +2398,7 @@ schema:
     query: SELECT COUNT(*) FROM {object} AS c JOIN adverse_reaction_risk_fhir_openehr AS p ON c.adverse_reaction_risk_fhir_openehr_id
       = p.id WHERE (p.fhir_record_provenance_subject IS NULL)
     mustBe: 0
-- name: problem_diagnosis_at0000
+- name: problem_diagnosis_2
   logicalType: object
   description: An issue or obstacle which adversely impacts on the physical, mental and/or social well-being of an individual.
     The definition of a problem is deliberately kept rather loose and inclusive of a formal biomedical diagnosis so as to
@@ -2431,7 +2431,7 @@ schema:
         - Allergic rhinoconjuntivitis
         - Asthma
       mustBe: 0
-- name: problem_diagnosis_at0000_supporting_clinical_evidence
+- name: problem_diagnosis_2_supporting_clinical_evidence
   logicalType: object
   description: Useful information on the internet about this condition.
   properties:
@@ -2442,13 +2442,13 @@ schema:
     primaryKey: true
     primaryKeyPosition: 1
     unique: true
-  - name: problem_diagnosis_at0000_id
+  - name: problem_diagnosis_2_id
     logicalType: string
-    description: The problem_diagnosis_at0000 row that this row belongs to (openEHR on SQL, section 9.3).
+    description: The problem_diagnosis_2 row that this row belongs to (openEHR on SQL, section 9.3).
     required: true
     relationships:
     - type: foreignKey
-      to: problem_diagnosis_at0000.id
+      to: problem_diagnosis_2.id
   - name: supporting_clinical_evidence
     logicalType: string
     logicalTypeOptions:
@@ -3620,7 +3620,7 @@ schema:
       (redness = 1 AND redness_symbol = 'Mild') OR (redness = 2 AND redness_symbol = 'Moderate') OR (redness = 3 AND redness_symbol
       = 'Severe'))
     mustBe: 0
-- name: easi_score_redness_at0009
+- name: easi_score_redness_2
   logicalType: object
   description: The level of severity of the symptom for a representative part of the body area.
   properties:

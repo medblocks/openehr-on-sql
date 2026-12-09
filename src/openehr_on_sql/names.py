@@ -88,14 +88,17 @@ class Namer:
         return name in self.taken and name not in self.soft
 
     def group(self, parts: list[str], node_index: int, node_id: str, suffixes: dict[str, list[str]]) -> dict[str, str]:
-        """Names for the columns of one node. On a clash, the node id goes after the node's name."""
-        for attempt in range(2):
+        """Names for the columns of one node. On a clash, a number goes after the node's name: 2, then 3 and so on,
+        the first that clashes with nothing (section 9.10)."""
+        base = parts[node_index]
+        for n in range(1, 1000):
+            if n > 1:
+                parts = parts.copy()
+                parts[node_index] = f"{base}_{n}"
             names = {role: finish("_".join(p for p in parts + suffix if p)) for role, suffix in suffixes.items()}
-            clash = any(self._blocked(n) for n in names.values()) or len(set(names.values())) < len(names)
-            if not clash or attempt == 1 or not node_id:
+            clash = any(self._blocked(x) for x in names.values()) or len(set(names.values())) < len(names)
+            if not clash:
                 break
-            parts = parts.copy()
-            parts[node_index] = f"{parts[node_index]}_{snake(node_id)}"
         if any(self._blocked(n) for n in names.values()):
             raise ValueError(f"column names collide: {sorted(names.values())}")
         for n in names.values():

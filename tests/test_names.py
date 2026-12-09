@@ -31,7 +31,7 @@ def test_long_names_are_cut_with_a_hash():
 def test_a_key_keeps_its_name():
     namer = Namer(["id", "composition_id"])
     cols = namer.group(["id"], 0, "at0008", {"value": []})
-    assert cols == {"value": "id_at0008"}
+    assert cols == {"value": "id_2"}
 
 
 def test_a_column_of_the_specification_gives_its_name_up():
@@ -48,4 +48,13 @@ def test_the_first_node_keeps_its_name():
     first = namer.group(["weight"], 0, "at0004", {"magnitude": ["magnitude"], "units": ["units"]})
     second = namer.group(["weight_units"], 0, "at0030", {"value": []})
     assert first["units"] == "weight_units"
-    assert second["value"] == "weight_units_at0030"
+    assert second["value"] == "weight_units_2"
+
+
+def test_clones_with_the_same_name_are_numbered():
+    """Section 9.10: the first keeps the name, the next take 2, 3 and so on, skipping a name already taken."""
+    namer = Namer()
+    names = [namer.group(["result"], 0, "at0078", {"value": []})["value"] for _ in range(2)]
+    namer.group(["result_3"], 0, "at0099", {"value": []})  # a node of the template named "Result 3"
+    names.append(namer.group(["result"], 0, "at0078", {"value": []})["value"])
+    assert names == ["result", "result_2", "result_4"]

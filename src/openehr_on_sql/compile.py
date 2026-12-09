@@ -418,7 +418,8 @@ class Compiler:
         return t
 
     def _unique_table(self, name: str, node: CObject | None) -> str:
-        candidate = finish(f"{name}_{snake(node.node_id)}" if node is not None and node.node_id else f"{name}_2")
+        # Section 9.10: the first number from 2 that gives a name of its own.
+        candidate = finish(f"{name}_2")
         i = 2
         while candidate in self.table_names.taken:
             i += 1
