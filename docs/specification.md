@@ -819,13 +819,13 @@ A `Terminology_term` adds the text of the term, as `<x>_text`. In a data value, 
 | `Iso8601_duration` | `string` | `format: iso8601-duration` |
 | `Iso8601_timezone` | `string` | `format: iso8601-timezone` |
 
-openEHR allows partial dates and times, such as `2020` or `2020-05`, and times with no offset. A contract does not: a date MUST be a complete calendar date, and a date and time or a time MUST be complete and carry an offset. A producer MUST NOT complete a partial value with defaults of the engine or the session.
+openEHR allows partial dates and times, such as `2020` or `2020-05`, and times with no offset. A contract does not, unless the template forbids a complete value (below): a date MUST be a complete calendar date, and a date and time or a time MUST be complete and carry an offset. A producer MUST NOT complete a partial value with defaults of the engine or the session.
 
 Partial values are rare in structured data, and no engine type holds them, so allowing them would make every date column text. That would fail the test that the tables work with the usual tools (section 3.3).
 
 ODCS has no duration type. A duration is ISO 8601 text, such as `PT30M`.
 
-A template can forbid part of a date or time with `XX` in its pattern, such as `yyyy-??-XX` for a date without a day. Such an element can never hold a complete value, so it cannot be a column of a contract. The compiler warns, and the element has no columns. A contract template that needs the element must allow a complete value (section 5).
+A template can forbid part of a date or time with `XX` in its pattern, such as `yyyy-??-XX` for a date without a day. The modeller says that the value is known only to that precision: the year, and perhaps the month, in which a problem was first recognised. Such a value can never be complete, so it is the exception to the rule above. Its column is a `string`, with a `pattern` option that allows exactly the values of the template's pattern: a field in letters is required, `??` is optional and `XX` is not allowed. `yyyy-??-XX` becomes `^\d{4}(-\d{2})?$`, which allows `2019` and `2019-03`. A value with a time carries an offset, as every time of a contract does. The export writes the text as the value of the DV_DATE, DV_DATE_TIME or DV_TIME. This follows section 3.3: the template keeps the modeller's intent, and a complete date would claim a precision the data does not have.
 
 A template can limit the fields of a duration with a pattern, such as `PYMWD` (years, months, weeks and days) or `PTS` (seconds only). The duration's column then has a `pattern` option that allows only those fields: `PYMWD` becomes `^-?P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?$`. A CDR refuses a duration with a field the pattern does not allow, such as `PT1H` where the pattern is `PYMWD`.
 

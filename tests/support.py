@@ -139,6 +139,12 @@ def group_values(t: Table, element, g: Group) -> dict:
         if "type" in c:
             out[c["type"]] = ptype
         return out
+    if kind in ("DV_DATE", "DV_DATE_TIME", "DV_TIME") and col(c["value"]).logical_type == "string":
+        # A partial value (section 10.3): the most complete one that the template allows.
+        pattern = col(c["value"]).options["pattern"]
+        return {c["value"]: next(x for x in ("2026-03-01T09:30:00+01:00", "2026-03-01T09:30+01:00", "2026-03-01T09+01:00",
+                                             "2026-03-01", "2026-03", "2026", "09:30:00+01:00", "09:30+01:00", "09+01:00")
+                                 if re.match(pattern, x))}
     if kind == "DV_DATE":
         return {c["value"]: dt.date(2026, 3, 1)}
     if kind == "DV_DATE_TIME":

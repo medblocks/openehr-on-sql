@@ -49,6 +49,8 @@ BREAKS = [
     # A structured name, when present, has its family name (section 9.2).
     ("ereferral", "referral_request_referred_to_personal_name_personal_name",
      {"name_type": None, "structured_name_given_name": "Ann"}, None),
+    # A date that the template keeps partial has no day (section 10.3).
+    ("ereferral", "problem", {"date_clinically_recognised": "2019-03-01"}, "date_clinically_recognised"),
     # An interval's lower bound is not greater than its upper bound, and two quantities have the same units (section 10.4).
     ("international_patient_summary", "medication_statement_dosage",
      {"dose_amount_quantity": None, "dose_amount_interval_lower_magnitude": 10.0, "dose_amount_interval_lower_units": "mg",

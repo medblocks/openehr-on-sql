@@ -269,6 +269,37 @@ def partial_date(constraint: CObject) -> str | None:
     return None
 
 
+OFFSET = r"(Z|[+-]\d{2}(:?\d{2})?)"
+
+
+def partial_regex(pattern: str) -> str:
+    """Section 10.3: the values that a date or time pattern with XX allows, as a regular expression.
+
+    A field in letters is required, ?? is optional and XX is not allowed; a field that is optional or not allowed
+    ends the value there. A value with a time has an offset, as every time of a contract does.
+    """
+    date, t, time = pattern.partition("T")
+    if not t and ":" in date:
+        date, time = "", date
+    fields = [("-" if i else "", f) for i, f in enumerate(date.split("-") if date else [])]
+    fields += [((":" if i else ("T" if date else "")), f) for i, f in enumerate(time.split(":") if time else [])]
+    first_time = len(fields) - len(time.split(":")) if time else None
+    tail = ""
+    for i in range(len(fields) - 1, -1, -1):
+        sep, f = fields[i]
+        if f.upper() == "XX":
+            tail = ""
+            continue
+        part = sep + (r"\d{4}" if len(f) == 4 else r"\d{2}")
+        if time and i == len(fields) - 1:
+            part += r"(\.\d+)?"  # the fraction of a second
+        part += tail
+        if i == first_time:
+            part += OFFSET
+        tail = f"({part})?" if f == "??" else part
+    return f"^{tail}$"
+
+
 def _set_together(columns: list[str]) -> str:
     nulls = " AND ".join(f"{c} IS NULL" for c in columns)
     sets = " AND ".join(f"{c} IS NOT NULL" for c in columns)
@@ -843,6 +874,10 @@ class Compiler:
         Returns the column specs, the fixed values, the local codes by their text, and a note for the description.
         """
         spec = _spec(kind, v)
+        if kind in ("DV_DATE", "DV_DATE_TIME", "DV_TIME") and partial_date(v):
+            # Section 10.3: a value the template keeps partial is text in the form the template allows.
+            pattern = partial_date(v)
+            return [("value", [], "string", {"pattern": partial_regex(pattern)}, True)], {}, None, f", partial ({pattern})"
         if kind == "DV_QUANTITY" and len(v.quantity) == 1 and v.quantity[0].units:
             # One allowed unit: the unit is not a column (section 12.1).
             units = v.quantity[0].units
@@ -870,10 +905,6 @@ class Compiler:
             if g is not None:
                 g.rm_type, g.state = "DV_STATE", v
             return g
-        if kind in ("DV_DATE", "DV_DATE_TIME", "DV_TIME") and partial_date(v):
-            self.warnings.append(f"{path}: the template does not allow a complete value ({partial_date(v)}), which a "
-                                 "contract requires (section 10.3); the element has no columns for it.")
-            return None
         namer = self.namers[t.name]
         inner = None
         fixed, codes, note = {}, None, ""

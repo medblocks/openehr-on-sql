@@ -1757,6 +1757,12 @@ schema:
     logicalType: string
     description: 'Problem: Identification of the index problem.'
     required: true
+  - name: date_clinically_recognised
+    logicalType: string
+    logicalTypeOptions:
+      pattern: ^\d{4}(-\d{2})?$
+    description: 'Date clinically recognised, partial (yyyy-??-XX): Date the problem was recognised by a healthcare provider.'
+    required: false
   - name: date_of_resolution
     logicalType: date
     description: 'Date of resolution: The date that the problem resolved or went into remission.'
@@ -1794,6 +1800,12 @@ schema:
     logicalType: string
     description: Diagnosis. Identifier of the distinct terminology from which the code_string (or its elements) was extracted.
     required: true
+  - name: date_clinically_recognised
+    logicalType: string
+    logicalTypeOptions:
+      pattern: ^\d{4}(-\d{2})?$
+    description: 'Date clinically recognised, partial (yyyy-??-XX): Date the problem was recognised by clinicians'
+    required: false
   - name: date_of_resolution
     logicalType: date
     description: 'Date of resolution: The date that the problem resolved or went into remission'

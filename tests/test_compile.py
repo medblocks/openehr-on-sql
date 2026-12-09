@@ -524,3 +524,18 @@ def test_a_bare_interval_alone_has_no_columns():
     c = _compile(_edit("breast_tumour_size", alone))
     assert any("does not say the type of the bounds" in w for w in c.warnings)
     assert not any(col.name.startswith("collection_date_time") for t in c.tables for col in t.columns)
+
+
+@pytest.mark.parametrize("pattern, good, bad", [
+    ("yyyy-??-XX", ["2019", "2019-03"], ["2019-03-01", "19"]),
+    ("yyyy-mm-XX", ["2019-03"], ["2019"]),
+    ("yyyy-mm-ddTXX:XX:XX", ["2019-03-01"], ["2019-03-01T10Z"]),
+    ("yyyy-mm-ddTHH:??:XX", ["2019-03-01T10Z", "2019-03-01T10:30+01:00"], ["2019-03-01T10", "2019-03-01"]),
+    ("HH:MM:XX", ["10:30Z"], ["10:30", "10:30:15Z"]),
+])
+def test_a_partial_pattern_allows_its_values_only(pattern, good, bad):
+    """Section 10.3: XX forbids a field, ?? makes it optional, and a time has an offset."""
+    import re
+    from openehr_on_sql.compile import partial_regex
+    rx = partial_regex(pattern)
+    assert all(re.match(rx, v) for v in good) and not any(re.match(rx, v) for v in bad), rx
