@@ -1,0 +1,5 @@
+round_id,mrn,recorded_at,nurse,acvpu,spo2_scale,on_oxygen,o2_device,o2_flow_lpm
+R-501,2001,2026-03-05 06:00,Nurse Kemi Adeyemi,A,1,N,,
+R-502,2002,2026-03-05 06:05,Nurse Kemi Adeyemi,A,1,N,,
+R-503,2003,2026-03-05 06:10,Nurse Kemi Adeyemi,C,2,N,,
+R-511,2002,2026-03-05 10:00,Nurse Tom Hughes,A,1,Y,Nasal cannula,2

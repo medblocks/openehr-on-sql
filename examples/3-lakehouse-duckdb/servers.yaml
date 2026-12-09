@@ -1,0 +1,5 @@
+servers:
+  - server: silver
+    type: duckdb
+    database: lake.duckdb
+    schema: silver

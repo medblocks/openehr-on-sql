@@ -52,7 +52,7 @@ def test_one_observation_holds_both_events(tmp_path):
 
 
 # Templates whose compositions a CDR still refuses, and why. Each is listed under "What is not
-# supported yet" in README.md. The marks are strict: when the export is fixed, the test fails
+# supported yet" in CLI.md. The marks are strict: when the export is fixed, the test fails
 # until its mark is taken away.
 REFUSED: dict[tuple[str, str], str] = {}
 

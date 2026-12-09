@@ -459,7 +459,7 @@ class Compiler:
             Column("ehr_id", "string", quote(("EHR", "ehr_id")), required=True, primary_key=True, unique=True),
             Column("subject_id", "string", quote(("EHR_STATUS", "subject"), ("OBJECT_REF", "id")), required=True),
             Column("subject_namespace", "string", quote(("EHR_STATUS", "subject"), ("OBJECT_REF", "namespace")),
-                   required=True, options={"pattern": r"^[a-zA-Z][a-zA-Z0-9_.:\/&?=+-]*$"}),
+                   required=True, options={"pattern": r"^[a-zA-Z][a-zA-Z0-9_:\/&?+-]*$"}),
         ]
         ehr.rules.append(Rule("ehr_one_per_subject", "One subject of care has one EHR.",
                               duplicate_of=["subject_namespace", "subject_id"]))

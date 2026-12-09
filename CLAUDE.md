@@ -7,7 +7,7 @@ This repository holds the openEHR on SQL specification (`docs/specification.md`)
 The implementation is the reference implementation of the specification. They must never disagree.
 
 - Every change to the code that changes what it does (the tables and columns a template compiles to, the rules of a contract, how data is tested, how compositions are built or committed) MUST change the relevant section of `docs/specification.md` in the same change.
-- Every change to the normative sections of the specification (8 to 16, and Appendix A) MUST be implemented in the same change, or listed under "What is not supported yet" in `README.md`.
+- Every change to the normative sections of the specification (8 to 16, and Appendix A) MUST be implemented in the same change, or listed under "What is not supported yet" in `CLI.md`.
 - When the code shows that the specification is wrong or incomplete, fix the specification, and say so in the change.
 - A change that does not change behaviour, such as a refactoring or a test, needs no change to the specification.
 - After a change to the compiler, regenerate the example contracts with `UPDATE_CONTRACTS=1 uv run pytest`, and check their diff against the specification.

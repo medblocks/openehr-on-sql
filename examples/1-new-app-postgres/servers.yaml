@@ -1,0 +1,7 @@
+servers:
+  - server: app
+    type: postgres
+    host: localhost
+    port: 5433
+    database: growth
+    schema: public

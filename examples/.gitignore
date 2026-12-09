@@ -1,0 +1,10 @@
+# What the examples generate when they run.
+*.duckdb
+*.duckdb.wal
+ledger.json
+out/
+quickstart/blood_pressure.yaml
+1-new-app-postgres/growth_chart.yaml
+1-new-app-postgres/schema.sql
+2-existing-app-sqlserver/blood_pressure.yaml
+3-lakehouse-duckdb/news2.yaml
