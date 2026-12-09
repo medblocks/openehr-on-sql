@@ -1,0 +1,37 @@
+# The services of this example. Start them with `docker compose up -d`, stop them with `docker compose down`.
+name: openehr-on-sql-example-2
+services:
+  # The clinic application's database.
+  clinic-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Clinic-Passw0rd"
+    ports:
+      - "1433:1433"
+
+  # An openEHR CDR to export to, at http://localhost:8095/ehrbase/rest/openehr/v1
+  ehrbase-db:
+    image: ehrbase/ehrbase-v2-postgres:16.2
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      EHRBASE_USER_ADMIN: ehrbase
+      EHRBASE_PASSWORD_ADMIN: ehrbase
+      EHRBASE_USER: ehrbase_restricted
+      EHRBASE_PASSWORD: ehrbase_restricted
+  ehrbase:
+    image: ehrbase/ehrbase:2.11.0
+    depends_on:
+      - ehrbase-db
+    # EHRbase exits when its database is not ready yet; try again.
+    restart: on-failure
+    environment:
+      DB_URL: jdbc:postgresql://ehrbase-db:5432/ehrbase
+      DB_USER_ADMIN: ehrbase
+      DB_PASS_ADMIN: ehrbase
+      DB_USER: ehrbase_restricted
+      DB_PASS: ehrbase_restricted
+    ports:
+      - "8095:8080"

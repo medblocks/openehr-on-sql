@@ -1,0 +1,7 @@
+servers:
+  - server: clinic
+    type: sqlserver
+    host: localhost
+    port: 1433
+    database: Clinic
+    schema: openehr
