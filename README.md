@@ -4,18 +4,9 @@ openEHR on SQL turns an openEHR operational template into a data contract: table
 
 Status: working draft 0.1.
 
-## Contents
+Read the [specification](docs/specification.md).
 
-| path | what it is |
-| --- | --- |
-| [`src/openehr_on_sql/`](src/openehr_on_sql/) | The reference implementation: a command line with `compile`, `test` and `export`. |
-| [`tests/`](tests/) | Tests, example templates, and the contracts they compile to ([`tests/contracts/`](tests/contracts/)). |
-| [`docs/specification.md`](docs/specification.md) | The specification. Sections 1 to 7 are informative; sections 8 to 16 and Appendix A are normative. |
-| [`docs/rm-decisions.yaml`](docs/rm-decisions.yaml) | The treatment of every Reference Model attribute, with its reason. Appendix A is generated from it. |
-| [`scripts/rm_appendix.py`](scripts/rm_appendix.py) | Writes Appendix A from the decisions and the BMM files. |
-| [`sources/openehr-bmm/`](sources/openehr-bmm/) | The computable definitions of RM 1.1.0 and BASE 1.2.0, from [openEHR/specifications-ITS-BMM](https://github.com/openEHR/specifications-ITS-BMM). |
-
-## The command line
+## Quickstart
 
 The command line, `ehrsql`, implements the four operations of section 8. It needs Python 3.12 or later. With [uv](https://docs.astral.sh/uv/):
 
