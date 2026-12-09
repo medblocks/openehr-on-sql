@@ -1,0 +1,36 @@
+[project]
+name = "openehr-on-sql"
+version = "0.1.0"
+description = "Compile openEHR templates into ODCS data contracts, test data against them, and export it to an openEHR CDR"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = [
+  "datacontract-cli[duckdb,postgres]>=1.2.12,<1.3",  # check.connect uses its Ibis connections module
+  "duckdb>=1.1",
+  "httpx>=0.27",
+  "lxml>=5",
+  "psycopg[binary]>=3.2",
+  "pyyaml>=6",
+  "typer>=0.12",
+]
+
+[project.scripts]
+ehrsql = "openehr_on_sql.cli:app"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/openehr_on_sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = [
+  "ignore::DeprecationWarning:ibis.*",
+  "ignore::Warning:ibis.*",
+]
