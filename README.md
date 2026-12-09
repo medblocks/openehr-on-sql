@@ -1,40 +1,140 @@
 # openEHR on SQL
 openEHR on SQL compiles an openEHR template into ordinary tables, and checks your data against them where the data already is: in PostgreSQL, SQL Server, DuckDB, Snowflake, Databricks or any other SQL engine. When the data passes, it can be exported to any openEHR CDR as valid compositions.
 
-Systolic blood pressure, which openEHR stores at
+The rest of this page follows one template from start to finish: the openEHR **Blood Pressure** template, with one patient's visit and two readings. The files are in [`examples/quickstart`](examples/quickstart/).
 
-```
-/content[openEHR-EHR-OBSERVATION.blood_pressure.v2]/data[at0001]/events[at0006]/data[at0003]/items[at0004]/value/magnitude
-```
+## Install
 
-is the column `systolic` in the table `blood_pressure`. Everything the clinical modeller decided is kept: the elements, their types and units, which ones are required, the allowed values and the terminology bindings. The noisy generic structures that carry them in openEHR are omitted in the tables.
-
-[Read the specification](docs/specification.md)
-
-## Data contracts
-openEHR on SQL uses [Open Data Contract Standard](https://bitol-io.github.io/open-data-contract-standard/) (ODCS), an open standard for data contracts. The contract that a template compiles to is a plain YAML file. Data catalogues and data quality tools read it as it is, and any tool that runs the rules of an ODCS contract can test your data against it. The rules are SQL, so they run in your engine, next to your data.
-
-So conformance to openEHR becomes something you can test, one template at a time, in the database you already run. The template is the single source of truth throughout: it defines the contract, the contract checks the data, and the CDR checks each composition against the same template again.
-
-The [specification](docs/specification.md) defines the contract, how data is tested against it, and how it becomes openEHR compositions. Sections 2 and 3 explain the reasoning.
-
-## Get started
-
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and git. There is nothing to clone or install:
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and git.
 
 ```sh
-curl -sL https://github.com/medblocks/openehr-on-sql/archive/refs/heads/main.tar.gz \
-  | tar xz --strip-components=2 openehr-on-sql-main/examples/quickstart
-cd quickstart
-alias ehrsql='uvx --from git+https://github.com/medblocks/openehr-on-sql ehrsql'
+uv tool install git+https://github.com/medblocks/openehr-on-sql   # puts ehrsql on your PATH
+git clone https://github.com/medblocks/openehr-on-sql
+cd openehr-on-sql/examples/quickstart
+```
 
-ehrsql compile blood_pressure.opt -o blood_pressure.yaml            # the template becomes a contract
-uvx --from 'duckdb-cli~=1.5.0' duckdb quickstart.duckdb < data.sql   # one patient's visit, in DuckDB
-ehrsql test blood_pressure.yaml --servers servers.yaml               # passed: 88 of 88 checks passed
+## 1. The template
+
+[`blood_pressure.opt`](examples/quickstart/blood_pressure.opt) is an operational template, 2,527 lines of XML. This is the part that defines systolic pressure, trimmed:
+
+```xml
+<children xsi:type="C_COMPLEX_OBJECT">
+  <rm_type_name>ELEMENT</rm_type_name>
+  <node_id>at0004</node_id>                          <!-- "Systolic" -->
+  <attributes xsi:type="C_SINGLE_ATTRIBUTE">
+    <rm_attribute_name>value</rm_attribute_name>
+    <children xsi:type="C_DV_QUANTITY">
+      <list>
+        <magnitude><lower>0.0</lower><upper>1000.0</upper></magnitude>
+        <units>mm[Hg]</units>
+      </list>
+    </children>
+  </attributes>
+</children>
+```
+
+## 2. The contract
+
+```sh
+ehrsql compile blood_pressure.opt -o blood_pressure.yaml
+```
+
+The template becomes a data contract: a YAML file in the [Open Data Contract Standard](https://bitol-io.github.io/open-data-contract-standard/) (ODCS), an open standard that data catalogues and data quality tools already read. It lists the tables, their columns and types, and the rules the data must follow. The path above becomes the column `systolic` in the table `blood_pressure`. Position, which the template codes, gets the list of values it allows. Trimmed:
+
+```yaml
+- name: blood_pressure
+  properties:
+  - name: systolic
+    logicalType: number
+    description: 'Systolic, in mm[Hg]: Peak systemic arterial blood pressure - measured in systolic or contraction phase of the heart cycle.'
+    required: false
+  - name: position
+    logicalType: string
+    quality:
+    - id: position_valid_values
+      metric: invalidValues
+      arguments:
+        validValues: [Standing, Sitting, Reclining, Lying, Lying with tilt to left]
+      mustBe: 0
+  quality:
+  - id: systolic_range
+    type: sql
+    query: SELECT COUNT(*) FROM {object} WHERE (systolic < 0.0 OR systolic >= 1000.0)
+    mustBe: 0
+```
+
+Everything the clinical modeller decided is kept: the elements, their types and units, which ones are required, the allowed values and the terminology bindings. The generic structures that carry them in openEHR (`data[at0001]/events[at0006]/data[at0003]`) are left out.
+
+## 3. The tables
+
+The contract has three tables: `ehr` (one row per patient), `composition` (one row per visit) and `blood_pressure` (one row per reading). [`data.sql`](examples/quickstart/data.sql) creates them in DuckDB:
+
+```sql
+CREATE TABLE blood_pressure (
+  id             VARCHAR NOT NULL PRIMARY KEY,
+  composition_id VARCHAR NOT NULL REFERENCES composition (id),
+  time           TIMESTAMPTZ NOT NULL,
+  systolic       DOUBLE,
+  diastolic      DOUBLE,
+  position       VARCHAR,
+  -- and the template's other elements
+);
+
+INSERT INTO blood_pressure (id, composition_id, time, systolic, diastolic, position, cuff_size, method, comment) VALUES
+  ('bp-1', 'visit-1', '2026-03-01 09:05:00+01:00', 142, 91, 'Sitting', 'Adult', 'Auscultation', NULL),
+  ('bp-2', 'visit-1', '2026-03-01 09:10:00+01:00', 138, 88, 'Sitting', 'Adult', 'Auscultation', 'After 5 minutes of rest');
+```
+
+```sh
+uvx --from 'duckdb-cli~=1.5.0' duckdb quickstart.duckdb < data.sql
+```
+
+## 4. Test
+
+[`servers.yaml`](examples/quickstart/servers.yaml) says where the tables are. The rules of the contract are SQL, so they run in the database, next to the data:
+
+```sh
+ehrsql test blood_pressure.yaml --servers servers.yaml
+```
+
+```text
+passed: 88 of 88 checks passed
+```
+
+Record a position the template does not allow, and the test says which rule failed:
+
+```sh
+uvx --from 'duckdb-cli~=1.5.0' duckdb quickstart.duckdb -c "UPDATE blood_pressure SET position = 'Seated' WHERE id = 'bp-1'"
+ehrsql test blood_pressure.yaml --servers servers.yaml
+```
+
+```text
+failed  blood_pressure.position: Check that field position has invalid_count = 0  (Actual invalid_count(position) was 1, expected = 0)
+failed: 87 of 88 checks passed
+```
+
+Any tool that runs the rules of an ODCS contract can run the same test. Set the position back to `Sitting` before going on.
+
+## 5. Export
+
+```sh
 ehrsql export blood_pressure.yaml blood_pressure.opt --servers servers.yaml --dry-run out/
 ```
 
-`out/visit-1.json` is the visit as an openEHR composition. The [quickstart](examples/quickstart/) goes through the same steps one at a time, and shows what a failed test looks like.
+`out/visit-1.json` is the visit as a canonical openEHR COMPOSITION. Each row of `blood_pressure` is an event, and `systolic` is back at its path:
+
+```json
+{
+  "_type": "ELEMENT",
+  "name": { "_type": "DV_TEXT", "value": "Systolic" },
+  "archetype_node_id": "at0004",
+  "value": { "_type": "DV_QUANTITY", "magnitude": 142.0, "units": "mm[Hg]" }
+}
+```
+
+With `--cdr <url>` in place of `--dry-run`, the export commits each composition to an openEHR CDR, which checks it against the same template again.
+
+The [specification](docs/specification.md) defines the contract, how data is tested against it, and how it becomes openEHR compositions. Sections 2 and 3 explain the reasoning.
 
 ## Examples
 
