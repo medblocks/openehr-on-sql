@@ -65,7 +65,7 @@ This is a working draft. Points in this document and in the specification that a
 
 ### 1.6 Feedback
 
-TBD: where feedback should go (openEHR Discourse ITS category, GitHub issues on the repository).
+Feedback goes to the issues of the repository on GitHub: <https://github.com/medblocks/openehr-on-sql/issues>.
 
 ### 1.7 Conformance
 
