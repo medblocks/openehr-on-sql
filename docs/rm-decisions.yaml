@@ -143,7 +143,7 @@ classes:
   DV_QUANTIFIED:
     section: Data types
     attributes:
-      magnitude_status: { treatment: left out, reason: "Values such as <5 are rare in structured data. A later version can add a column." }
+      magnitude_status: { treatment: left out, reason: "A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template." }
       accuracy: { treatment: left out, reason: "Accuracy is a property of the device or method, rarely of a value." }
 
   DV_AMOUNT:

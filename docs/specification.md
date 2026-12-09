@@ -1661,7 +1661,7 @@ Inherits from `DV_ORDERED`.
 
 | attribute | from | occurrences | type | treatment | columns | reason |
 |---|---|---|---|---|---|---|
-| `magnitude_status` |  | 0..1 | `String` | left out |  | Values such as <5 are rare in structured data. A later version can add a column. |
+| `magnitude_status` |  | 0..1 | `String` | left out |  | A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template. |
 | `accuracy` |  | 0..1 | `Any` | left out |  | Accuracy is a property of the device or method, rarely of a value. |
 | `normal_status` | DV_ORDERED | 0..1 | `CODE_PHRASE` | left out |  | Interpretation of a value. A consumer can derive it from reference ranges. |
 | `normal_range` | DV_ORDERED | 0..1 | `DV_INTERVAL` | left out |  | A range for each value would double the columns. Templates give ranges as constraints. |
@@ -1677,7 +1677,7 @@ Inherits from `DV_QUANTIFIED`.
 |---|---|---|---|---|---|---|
 | `accuracy_is_percent` |  | 0..1 | `Boolean` | left out |  | Accuracy is left out. |
 | `accuracy` |  | 0..1 | `Real` | left out |  | Accuracy is left out. |
-| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | Values such as <5 are rare in structured data. A later version can add a column. |
+| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template. |
 | `normal_status` | DV_ORDERED | 0..1 | `CODE_PHRASE` | left out |  | Interpretation of a value. A consumer can derive it from reference ranges. |
 | `normal_range` | DV_ORDERED | 0..1 | `DV_INTERVAL` | left out |  | A range for each value would double the columns. Templates give ranges as constraints. |
 | `other_reference_ranges` | DV_ORDERED | 0..* | `List<REFERENCE_RANGE<DV_ORDERED>>` | left out |  | A list would need its own table. |
@@ -1691,7 +1691,7 @@ Inherits from `DV_QUANTIFIED`.
 | attribute | from | occurrences | type | treatment | columns | reason |
 |---|---|---|---|---|---|---|
 | `accuracy` |  | 0..1 | `DV_AMOUNT` | left out |  | Accuracy is left out. |
-| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | Values such as <5 are rare in structured data. A later version can add a column. |
+| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template. |
 | `normal_status` | DV_ORDERED | 0..1 | `CODE_PHRASE` | left out |  | Interpretation of a value. A consumer can derive it from reference ranges. |
 | `normal_range` | DV_ORDERED | 0..1 | `DV_INTERVAL` | left out |  | A range for each value would double the columns. Templates give ranges as constraints. |
 | `other_reference_ranges` | DV_ORDERED | 0..* | `List<REFERENCE_RANGE<DV_ORDERED>>` | left out |  | A list would need its own table. |
@@ -1713,7 +1713,7 @@ Inherits from `DV_AMOUNT`.
 | `units_display_name` |  | 0..1 | `String` | left out |  | Display text. |
 | `accuracy_is_percent` | DV_AMOUNT | 0..1 | `Boolean` | left out |  | Accuracy is left out. |
 | `accuracy` | DV_AMOUNT | 0..1 | `Real` | left out |  | Accuracy is left out. |
-| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | Values such as <5 are rare in structured data. A later version can add a column. |
+| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template. |
 | `normal_status` | DV_ORDERED | 0..1 | `CODE_PHRASE` | left out |  | Interpretation of a value. A consumer can derive it from reference ranges. |
 
 #### DV_COUNT
@@ -1729,7 +1729,7 @@ Inherits from `DV_AMOUNT`.
 | `other_reference_ranges` |  | 0..* | `List<REFERENCE_RANGE<DV_COUNT>>` | left out |  | See DV_ORDERED. |
 | `accuracy_is_percent` | DV_AMOUNT | 0..1 | `Boolean` | left out |  | Accuracy is left out. |
 | `accuracy` | DV_AMOUNT | 0..1 | `Real` | left out |  | Accuracy is left out. |
-| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | Values such as <5 are rare in structured data. A later version can add a column. |
+| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template. |
 | `normal_status` | DV_ORDERED | 0..1 | `CODE_PHRASE` | left out |  | Interpretation of a value. A consumer can derive it from reference ranges. |
 
 #### DV_PROPORTION
@@ -1748,7 +1748,7 @@ Inherits from `PROPORTION_KIND`, `DV_AMOUNT`.
 | `other_reference_ranges` |  | 0..* | `List<REFERENCE_RANGE<DV_PROPORTION>>` | left out |  | See DV_ORDERED. |
 | `accuracy_is_percent` | DV_AMOUNT | 0..1 | `Boolean` | left out |  | Accuracy is left out. |
 | `accuracy` | DV_AMOUNT | 0..1 | `Real` | left out |  | Accuracy is left out. |
-| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | Values such as <5 are rare in structured data. A later version can add a column. |
+| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template. |
 | `normal_status` | DV_ORDERED | 0..1 | `CODE_PHRASE` | left out |  | Interpretation of a value. A consumer can derive it from reference ranges. |
 
 #### DV_ORDINAL
@@ -1788,7 +1788,7 @@ Inherits from `DV_ABSOLUTE_QUANTITY`.
 | attribute | from | occurrences | type | treatment | columns | reason |
 |---|---|---|---|---|---|---|
 | `accuracy` |  | 0..1 | `DV_DURATION` | left out |  | Accuracy is left out. |
-| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | Values such as <5 are rare in structured data. A later version can add a column. |
+| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template. |
 | `normal_status` | DV_ORDERED | 0..1 | `CODE_PHRASE` | left out |  | Interpretation of a value. A consumer can derive it from reference ranges. |
 | `normal_range` | DV_ORDERED | 0..1 | `DV_INTERVAL` | left out |  | A range for each value would double the columns. Templates give ranges as constraints. |
 | `other_reference_ranges` | DV_ORDERED | 0..* | `List<REFERENCE_RANGE<DV_ORDERED>>` | left out |  | A list would need its own table. |
@@ -1803,7 +1803,7 @@ Inherits from `DV_TEMPORAL`, `Iso8601_date`.
 |---|---|---|---|---|---|---|
 | `value` |  | 1..1 | `String` | stored | `<x>` | A complete date (section 10.3). |
 | `accuracy` | DV_TEMPORAL | 0..1 | `DV_DURATION` | left out |  | Accuracy is left out. |
-| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | Values such as <5 are rare in structured data. A later version can add a column. |
+| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template. |
 | `normal_status` | DV_ORDERED | 0..1 | `CODE_PHRASE` | left out |  | Interpretation of a value. A consumer can derive it from reference ranges. |
 | `normal_range` | DV_ORDERED | 0..1 | `DV_INTERVAL` | left out |  | A range for each value would double the columns. Templates give ranges as constraints. |
 | `other_reference_ranges` | DV_ORDERED | 0..* | `List<REFERENCE_RANGE<DV_ORDERED>>` | left out |  | A list would need its own table. |
@@ -1818,7 +1818,7 @@ Inherits from `DV_TEMPORAL`, `Iso8601_time`.
 |---|---|---|---|---|---|---|
 | `value` |  | 1..1 | `String` | stored | `<x>` | A complete time with an offset (section 10.3). |
 | `accuracy` | DV_TEMPORAL | 0..1 | `DV_DURATION` | left out |  | Accuracy is left out. |
-| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | Values such as <5 are rare in structured data. A later version can add a column. |
+| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template. |
 | `normal_status` | DV_ORDERED | 0..1 | `CODE_PHRASE` | left out |  | Interpretation of a value. A consumer can derive it from reference ranges. |
 | `normal_range` | DV_ORDERED | 0..1 | `DV_INTERVAL` | left out |  | A range for each value would double the columns. Templates give ranges as constraints. |
 | `other_reference_ranges` | DV_ORDERED | 0..* | `List<REFERENCE_RANGE<DV_ORDERED>>` | left out |  | A list would need its own table. |
@@ -1833,7 +1833,7 @@ Inherits from `DV_TEMPORAL`, `Iso8601_date_time`.
 |---|---|---|---|---|---|---|
 | `value` |  | 1..1 | `String` | stored | `<x>` | A complete date and time with an offset (section 10.3). |
 | `accuracy` | DV_TEMPORAL | 0..1 | `DV_DURATION` | left out |  | Accuracy is left out. |
-| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | Values such as <5 are rare in structured data. A later version can add a column. |
+| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template. |
 | `normal_status` | DV_ORDERED | 0..1 | `CODE_PHRASE` | left out |  | Interpretation of a value. A consumer can derive it from reference ranges. |
 | `normal_range` | DV_ORDERED | 0..1 | `DV_INTERVAL` | left out |  | A range for each value would double the columns. Templates give ranges as constraints. |
 | `other_reference_ranges` | DV_ORDERED | 0..* | `List<REFERENCE_RANGE<DV_ORDERED>>` | left out |  | A list would need its own table. |
@@ -1849,7 +1849,7 @@ Inherits from `DV_AMOUNT`, `Iso8601_duration`.
 | `value` |  | 1..1 | `String` | stored | `<x>` | An ISO 8601 duration as text. |
 | `accuracy_is_percent` | DV_AMOUNT | 0..1 | `Boolean` | left out |  | Accuracy is left out. |
 | `accuracy` | DV_AMOUNT | 0..1 | `Real` | left out |  | Accuracy is left out. |
-| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | Values such as <5 are rare in structured data. A later version can add a column. |
+| `magnitude_status` | DV_QUANTIFIED | 0..1 | `String` | left out |  | A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template. |
 | `normal_status` | DV_ORDERED | 0..1 | `CODE_PHRASE` | left out |  | Interpretation of a value. A consumer can derive it from reference ranges. |
 | `normal_range` | DV_ORDERED | 0..1 | `DV_INTERVAL` | left out |  | A range for each value would double the columns. Templates give ranges as constraints. |
 | `other_reference_ranges` | DV_ORDERED | 0..* | `List<REFERENCE_RANGE<DV_ORDERED>>` | left out |  | A list would need its own table. |
