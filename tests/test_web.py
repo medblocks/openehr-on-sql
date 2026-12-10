@@ -43,3 +43,23 @@ def test_dqx_has_the_contract_rules():
     checks = yaml.safe_load(r.text)
     functions = {c["check"]["function"] for c in checks}
     assert {"is_not_null", "is_unique", "foreign_key", "is_in_list", "sql_expression"} <= functions
+
+
+def test_uploads_are_kept_with_what_compiling_did(monkeypatch):
+    import web.app
+
+    kept = []
+    monkeypatch.setattr(web.app, "keep", lambda xml, name, outcome, *rest, **kw: kept.append((name, outcome)))
+    with open("tests/templates/blood_pressure.opt", "rb") as f:
+        client.post("/api/compile", files={"template": ("bp.opt", f)})
+    with open("tests/templates/ereferral.opt", "rb") as f:
+        client.post("/api/compile", files={"template": ("ereferral.opt", f)})
+    client.post("/api/compile", files={"template": ("x.opt", b"not xml")})
+    client.get("/api/examples/news2")  # examples are not uploads
+    assert kept == [("bp.opt", "compiled"), ("ereferral.opt", "refused"), ("x.opt", "error")]
+
+
+def test_nothing_is_kept_without_a_bucket():
+    from web import keep
+
+    assert keep.BUCKET == "" and keep.keep(b"<t/>", "t.opt", "compiled") is None
