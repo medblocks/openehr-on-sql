@@ -137,7 +137,7 @@ Any tool that runs the rules of an ODCS contract can run the same test. The [Dat
 
 ### With the Data Contract CLI
 
-The file `ehrsql compile` writes is a plain ODCS contract, so the Data Contract CLI reads it as it is, with no `ehrsql`. The one thing it leaves out is where the data is, so that the same contract serves every database. `datacontract test` reads that from the contract's `servers` section, so add [`servers.yaml`](examples/quickstart/servers.yaml) to a copy:
+The compiled contract is plain ODCS, so the Data Contract CLI can test it without `ehrsql`. Add the servers to a copy first:
 
 ```sh
 cat blood_pressure.yaml servers.yaml > blood_pressure.duckdb.yaml
@@ -145,17 +145,10 @@ datacontract test blood_pressure.duckdb.yaml --server local
 ```
 
 ```text
-🟢 Data contract is valid. Ran 88 checks. Took 0.35 seconds.
+🟢 Data contract is valid. Ran 88 checks.
 ```
 
-These are the same 88 checks as `ehrsql test`. With the position `Seated` from above, the table it prints marks the same rule failed, and the command exits with 1:
-
-```text
-│ failed │ Check that field position has invalid_count = 0 │ blood_pressure.position │ Actual invalid_count(position) was 1, expected = 0 │
-🔴 Data contract is invalid, found the following errors:
-```
-
-In a CI pipeline, `--output-format junit --output results.xml` writes the result as a JUnit report. The rest of the Data Contract CLI works on the compiled contract too: `datacontract lint blood_pressure.yaml` checks it against the ODCS schema, and `datacontract export` writes it in other formats, for example dbt models with `datacontract export dbt-models blood_pressure.yaml --output models.yml`. Templates bound to terminologies have rules that look codes up in value sets; load the codes first ([TERMINOLOGY.md](TERMINOLOGY.md)), or those rules fail.
+It runs the same checks as `ehrsql test`. For CI, add `--output-format junit --output results.xml`.
 
 ## 5. Export
 
