@@ -115,3 +115,74 @@ The export builds the header of a COMPOSITION from its row, the template and the
 The category and the setting are the template's constraints when it has them; the values above are the defaults. A date and time is written as ISO 8601 in UTC, such as `++2026-03-01T08:00:00+00:00++`. A timestamp column keeps the instant, but most engines do not keep the offset it was written with, so UTC is the one form that every data source gives the same way.
 
 How the content and `other_context` are built from their tables follows xref:table_mapping.adoc[Table mapping] and xref:types.adoc[Types]. Wherever the template fixes a value that has no column, the export writes it from the template: the unit of a quantity with one unit, the code and terminology of a local code from its text (xref:types.adoc#_column_groups[Column groups]), the math function and a fixed width of an interval event, and the generic event of a row whose `event_type` is empty (xref:table_mapping.adoc#_events_of_an_observation[Events of an observation]).
+
+=== Example: from SQL row to canonical OBSERVATION
+
+Using the "Weight check" template from xref:contract_lifecycle.adoc#_at_a_glance_from_opt_to_sql_tables[Contract lifecycle], consider one row in `body_weight`:
+
+[%header%autowidth.stretch]
+|===
+|id |composition_id |event_type |time |weight_magnitude |weight_units |state_of_dress
+|`w1` |`c1` |`Birth` |`2026-03-01T08:15:00Z` |`3.4` |`kg` |`Naked`
+|===
+
+Using the template's paths and local code definitions, the exporter converts this row into a canonical `OBSERVATION` inside the `COMPOSITION.content` array:
+
+[source,json]
+----
+{
+  "_type": "OBSERVATION",
+  "name": { "_type": "DV_TEXT", "value": "Body weight" },
+  "archetype_node_id": "openEHR-EHR-OBSERVATION.body_weight.v2",
+  "language": { "terminology_id": { "value": "ISO_639-1" }, "code_string": "en" },
+  "encoding": { "terminology_id": { "value": "IANA_character-sets" }, "code_string": "UTF-8" },
+  "subject": { "_type": "PARTY_SELF" },
+  "data": {
+    "_type": "HISTORY",
+    "name": { "_type": "DV_TEXT", "value": "History" },
+    "archetype_node_id": "at0002",
+    "origin": { "value": "2026-03-01T08:15:00+00:00" },
+    "events": [
+      {
+        "_type": "POINT_EVENT",
+        "name": { "_type": "DV_TEXT", "value": "Birth" },
+        "archetype_node_id": "at0026",
+        "time": { "value": "2026-03-01T08:15:00+00:00" },
+        "data": {
+          "_type": "ITEM_TREE",
+          "name": { "_type": "DV_TEXT", "value": "Simple" },
+          "archetype_node_id": "at0001",
+          "items": [
+            {
+              "_type": "ELEMENT",
+              "name": { "_type": "DV_TEXT", "value": "Weight" },
+              "archetype_node_id": "at0004",
+              "value": { "_type": "DV_QUANTITY", "magnitude": 3.4, "units": "kg" }
+            }
+          ]
+        },
+        "state": {
+          "_type": "ITEM_TREE",
+          "name": { "_type": "DV_TEXT", "value": "State" },
+          "archetype_node_id": "at0008",
+          "items": [
+            {
+              "_type": "ELEMENT",
+              "name": { "_type": "DV_TEXT", "value": "State of dress" },
+              "archetype_node_id": "at0009",
+              "value": {
+                "_type": "DV_CODED_TEXT",
+                "value": "Naked",
+                "defining_code": {
+                  "terminology_id": { "value": "local" },
+                  "code_string": "at0013"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
+----
