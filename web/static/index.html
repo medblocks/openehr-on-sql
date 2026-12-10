@@ -14,7 +14,7 @@
       <div class="brand-row">
         <a class="brand" href="https://medblocks.com" aria-label="Medblocks"><img src="logo.webp" alt="Medblocks" width="136" height="32"></a>
         <span class="divider" aria-hidden="true"></span>
-        <span class="product">openEHR on SQL</span>
+        <a class="product" href="./" id="home-link">openEHR on SQL</a>
       </div>
       <nav class="nav">
         <a href="https://github.com/medblocks/openehr-on-sql/blob/main/docs/specification.md" target="_blank" rel="noopener">Specification</a>
@@ -30,11 +30,11 @@
 
     <div class="layout">
       <aside class="side">
-        <label class="upload">
-          <input type="file" id="file" accept=".opt,.xml,application/xml,text/xml" hidden>
+        <input type="file" id="file" accept=".opt,.xml,application/xml,text/xml" hidden>
+        <button type="button" class="upload" id="home">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
           <span>Upload your <code>.opt</code></span>
-        </label>
+        </button>
         <p class="hint">or drop it anywhere on the page</p>
         <p class="side-label">Examples</p>
         <ul class="examples" id="examples"></ul>

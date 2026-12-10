@@ -42,6 +42,8 @@ async function main() {
   $("bundle").addEventListener("click", bundle);
   $("toggle-warnings").addEventListener("click", () => { $("warnings").hidden = !$("warnings").hidden; });
   setupUpload();
+  $("home").addEventListener("click", home);
+  $("home-link").addEventListener("click", (e) => { e.preventDefault(); home(); });
 
   const params = new URLSearchParams(location.search);
   const f = params.get("format");
@@ -156,6 +158,14 @@ function setParam(name, value) {
   const url = new URL(location.href);
   value ? url.searchParams.set(name, value) : url.searchParams.delete(name);
   history.replaceState(null, "", url);
+}
+
+// Back to the first view: the upload box, with the arrow to the examples.
+function home() {
+  for (const b of document.querySelectorAll(".examples button")) b.setAttribute("aria-pressed", "false");
+  setParam("example", null);
+  show("empty");
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 async function loadExample(key) {
