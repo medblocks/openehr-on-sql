@@ -53,7 +53,7 @@ h1, h2, h3 { font-family: var(--serif); margin: 0; letter-spacing: -.01em; }
 
 /* Layout */
 .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; padding-bottom: 24px; }
-@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 .panel { background: #fff; border: 1px solid var(--gray-200); border-radius: 10px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
 .pad { padding: 14px 16px; }
 .pad-x { padding-left: 16px; padding-right: 16px; }
@@ -211,3 +211,17 @@ select { font: 500 .8rem var(--sans); padding: 4px 26px 4px 8px; border-radius: 
 .hljs-meta { color: var(--gray-500); }
 .hljs-title.class_, .hljs-title.function_ { color: #0e7490; }
 .mermaid-view .relationshipLabel, .mermaid-view .edgeLabel { font-size: 11px; color: var(--gray-500); }
+
+/* The first view: nothing loaded yet. */
+.empty { position: relative; min-height: 500px; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 200px 24px 48px; }
+@media (max-width: 860px) { .empty { min-height: 0; padding-top: 40px; } }
+.dropbox { display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(460px, 100%); padding: 40px 24px; border: 1.5px dashed #93c5fd; border-radius: 12px; background: var(--blue-50); color: var(--gray-600); text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+.dropbox:hover { border-color: var(--blue); background: var(--blue-100); }
+.dropbox svg { width: 36px; height: 36px; color: var(--blue); margin-bottom: 4px; }
+.dropbox strong { color: var(--gray-900); font-size: 1.05rem; }
+.dropbox span { font-size: .9rem; }
+.empty-note { max-width: 460px; margin: 0; text-align: center; color: var(--gray-500); font-size: .84rem; }
+.try { position: absolute; left: 6px; top: 64px; display: flex; align-items: flex-start; color: var(--blue); pointer-events: none; }
+.squiggle { width: 190px; height: 100px; flex: none; }
+.scribble { margin: 84px 0 0 -40px; font: 1.15rem/1.2 "Bradley Hand", "Segoe Print", "Chalkboard SE", "Comic Sans MS", cursive; white-space: nowrap; transform: rotate(-3deg); }
+@media (max-width: 860px) { .try { display: none; } }

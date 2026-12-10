@@ -19,6 +19,7 @@
       <nav class="nav">
         <a href="https://github.com/medblocks/openehr-on-sql/blob/main/docs/specification.md" target="_blank" rel="noopener">Specification</a>
         <a href="https://github.com/medblocks/openehr-on-sql" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/medblocks/openehr-on-sql/issues" target="_blank" rel="noopener">File an issue</a>
         <a class="cta" href="https://medblocks.com/contact" data-umami-event="contact-page-visit" data-umami-event-from="openehr-on-sql">Book a Call</a>
       </nav>
     </div>
@@ -40,6 +41,22 @@
       </aside>
 
       <section class="panel main">
+        <div id="empty" class="empty" hidden>
+          <div class="try" aria-hidden="true">
+            <svg class="squiggle" viewBox="0 0 230 120" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M222 92 C 196 112, 150 110, 138 84 C 128 60, 160 46, 168 66 C 177 90, 128 104, 96 88 C 70 75, 52 52, 16 40"/>
+              <path d="M16 40 L 33 36 M16 40 L 27 53"/>
+            </svg>
+            <span class="scribble">or try one of<br>these examples</span>
+          </div>
+          <label class="dropbox" for="file">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+            <strong>Upload an openEHR template</strong>
+            <span>Drop an <code>.opt</code> file here, or click to choose one.</span>
+          </label>
+          <p class="empty-note">You get its tables, data quality rules and a diagram of how the tables join, with the contract as ODCS, SQL, dbt, Great Expectations, DQX, Excel and more.</p>
+        </div>
+
         <div id="loading" class="loading big" hidden><span class="spinner"></span> Compiling…</div>
 
         <div id="refused" class="pad" hidden>

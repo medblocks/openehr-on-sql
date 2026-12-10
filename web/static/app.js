@@ -47,8 +47,10 @@ async function main() {
   const f = params.get("format");
   if (f === "contract" || meta.formats.some((x) => x.id === f)) state.view = f;
   selectTab();
+  // Start empty: the visitor uploads a template or picks an example. A link with ?example= opens that example.
   const key = params.get("example");
-  loadExample(meta.examples.some((e) => e.key === key) ? key : meta.examples[0].key);
+  if (meta.examples.some((e) => e.key === key)) loadExample(key);
+  else show("empty");
 }
 
 /* ---------- tabs ---------- */
@@ -147,7 +149,7 @@ function setupUpload() {
 }
 
 function show(which) {
-  for (const id of ["loading", "refused", "contract"]) $(id).hidden = id !== which;
+  for (const id of ["empty", "loading", "refused", "contract"]) $(id).hidden = id !== which;
 }
 
 function setParam(name, value) {
