@@ -27,3 +27,13 @@ docker run -p 8080:8080 openehr-on-sql-web
 The page is served at <https://medblocks.com/openehr-on-sql/>. The website (the `medblocks/medblocks.com` repository, `src/middleware.ts`) proxies that path to the Cloud Run service `openehr-on-sql` in `us-central1`, project `our-velocity-330707`. It scales to zero when nobody uses it, and to at most 3 instances.
 
 Every push to `main` that changes `src/`, `web/`, the example templates or the dependencies runs [`.github/workflows/deploy-web.yml`](../.github/workflows/deploy-web.yml): the web tests, then a new image and a new revision. GitHub signs in to Google Cloud through workload identity federation (the `openehr-on-sql` provider of the `github-actions` pool, which accepts only this repository's `main` branch) as `github-openehr-on-sql@`, which can only push images and deploy this one service. The service runs as `openehr-on-sql-run@`, which has no permissions.
+
+## Uploaded templates
+
+Each uploaded template is kept once in the private bucket `gs://medblocks-openehr-on-sql-uploads`, under `templates/<sha256>.opt`, so a template that fails can be added to `tests/templates`. Its metadata says what compiling it did (`outcome`: compiled, refused or error, with the `detail`), the file name, the template id and the version of `ehrsql`. [`keep.py`](keep.py) writes it on its own thread after compiling, so the page does not wait. It is on only where `UPLOADS_BUCKET` is set (the Cloud Run service); the service may create objects in the bucket, not read or replace them. Examples are not kept.
+
+To list the ones that did not compile:
+
+```sh
+gcloud storage objects list 'gs://medblocks-openehr-on-sql-uploads/templates/*' --format='table(name,metadata.outcome,metadata.filename,metadata.detail)' | grep -v compiled
+```

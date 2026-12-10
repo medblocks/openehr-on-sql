@@ -28,6 +28,7 @@ from openehr_on_sql.odcs import dump
 from openehr_on_sql.opt import read_template
 
 from .dqx import to_dqx
+from .keep import keep
 from .erd import to_mermaid
 
 log = logging.getLogger("ehrsql.web")
@@ -178,7 +179,17 @@ async def compile_upload(template: UploadFile = File(...)) -> dict:
     xml = await template.read(MAX_TEMPLATE + 1)
     if len(xml) > MAX_TEMPLATE:
         raise HTTPException(413, "the template is larger than 10 MB")
-    return _compile(xml, template.filename or "the template")
+    name = template.filename or "the template"
+    try:
+        result = _compile(xml, name)
+    except HTTPException as e:
+        keep(xml, name, "error", str(e.detail), version=__version__)
+        raise
+    if result["ok"]:
+        keep(xml, name, "compiled", f"{len(result['warnings'])} warnings", result["template_id"], __version__)
+    else:
+        keep(xml, name, "refused", result["error"], result["template_id"], __version__)
+    return result
 
 
 @lru_cache(maxsize=16)
