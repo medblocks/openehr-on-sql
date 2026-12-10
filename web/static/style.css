@@ -66,12 +66,6 @@ h1, h2, h3 { font-family: var(--serif); margin: 0; letter-spacing: -.01em; }
 .upload svg { width: 16px; height: 16px; }
 .hint { margin: 4px 0 0; text-align: center; font-size: .72rem; color: var(--gray-400); }
 .side-label { font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--gray-400); margin: 14px 0 4px 8px; }
-.examples { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
-.examples li { min-width: 0; }
-.examples button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 7px 10px; border-radius: 6px; cursor: pointer; font-size: .9rem; color: var(--gray-700); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.examples button:hover { background: #fff; color: var(--gray-950); }
-.examples button[aria-pressed="true"] { background: var(--blue-50); color: var(--blue-700); font-weight: 600; }
-.examples button:focus-visible { outline: 2px solid var(--blue); }
 
 /* Head */
 .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 6px; }
@@ -224,9 +218,17 @@ select { font: 500 .8rem var(--sans); padding: 4px 26px 4px 8px; border-radius: 
 .squiggle { width: 190px; height: 100px; flex: none; }
 .scribble { margin: 84px 0 0 -40px; font: 1.15rem/1.2 "Bradley Hand", "Segoe Print", "Chalkboard SE", "Comic Sans MS", cursive; white-space: nowrap; transform: rotate(-3deg); }
 @media (max-width: 860px) { .try { display: none; } }
-.examples .ex-title { display: block; }
-.examples .ex-desc { display: block; margin-top: 1px; font-size: .78rem; line-height: 1.35; color: var(--gray-500); font-weight: 400; white-space: normal; }
-.examples button[aria-pressed="true"] .ex-desc { color: var(--blue-700); opacity: .8; }
 a.product { color: inherit; }
 a.product:hover { color: var(--blue); }
 .upload:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* Examples: one card, a line between each, the selected one marked by a bar on the left. */
+.examples { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+.examples li + li { border-top: 1px solid var(--gray-100); }
+.examples button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 9px 12px; cursor: pointer; color: var(--gray-700); font-size: .9rem; box-shadow: inset 3px 0 0 transparent; transition: background .12s; }
+.examples button:hover { background: var(--gray-50); }
+.examples button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.examples button[aria-pressed="true"] { background: var(--gray-50); box-shadow: inset 3px 0 0 var(--blue); }
+.examples .ex-title { display: block; font-weight: 500; color: var(--gray-900); }
+.examples button[aria-pressed="true"] .ex-title { font-weight: 600; color: var(--gray-950); }
+.examples .ex-desc { display: block; margin-top: 2px; font-size: .78rem; line-height: 1.4; color: var(--gray-500); }
