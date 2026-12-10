@@ -2,29 +2,29 @@ include::partial$module_vars.adoc[]
 
 = Introduction
 
-== 1. Preface
+== Preface
 
-=== 1.1 Purpose
+=== Purpose
 
-openEHR on SQL expresses openEHR operational templates as *data contracts*: sets of tables with typed columns, keys, value sets and rules that any SQL engine can hold and any data team can implement. Data that conforms to the data contract can be exported, without loss of anything the contract holds, as valid canonical COMPOSITIONs into any openEHR CDR.
+openEHR on SQL projects an openEHR operational template (OPT) into a set of ordinary SQL tables, together with the keys, value sets, and validation rules needed to test data held in any relational database or analytical SQL engine. These table definitions and rules are published as a *data contract* in the link:https://bitol-io.github.io/open-data-contract-standard/latest/[Open Data Contract Standard (ODCS)]. Data that conforms to the contract can be exported, without loss of anything the contract holds, as valid canonical `COMPOSITION` instances into any openEHR CDR holding the same template.
 
-This specification has three parts (xref:design.adoc#_4_parts_of_the_specification[section 4]):
+This specification defines three parts (xref:design.adoc#_parts_of_the_specification[Parts of the specification]):
 
-. *Computable definitions.* A contract template compiles, deterministically, into a contract that both machines and people can read, written in the open standard for data contracts (the link:https://bitol-io.github.io/open-data-contract-standard/latest/[Open Data Contract Standard], ODCS)
-. *Validation.* Rules, tools and recommendations that check data held in any supported target against its contract, so a producer (xref:design.adoc#_3_2_contexts_of_use_producers_and_consumers[section 3.2]) can show that its data conforms. This serves the same goal as ODCS.
-. *Export.* A pipeline that turns conforming data into canonical COMPOSITIONs and commits them to an openEHR CDR that holds the same operational template.
+. *Compile.* A contract template compiles, deterministically, into an ODCS data contract that both machines and people can read.
+. *Validate.* Rules and checks test tables or views in any supported SQL engine against the contract, so a producer (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use, producers and consumers]) can prove its data conforms.
+. *Export.* A deterministic mapping converts conforming rows into canonical `COMPOSITION` instances committed to an openEHR CDR through the REST API.
 
-To make the contracts implementable by people who are not openEHR specialists, the specification deliberately simplifies the Reference Model. It keeps everything the clinical modeller specified, and replaces the generic structures that carry it with ordinary tables and columns (xref:design.adoc#_3_design_principles[section 3]).
+To make the tables straightforward for teams who are not openEHR specialists, the specification deliberately simplifies the Reference Model. It keeps everything the clinical modeller specified and projects the generic containers that carry it into ordinary tables and columns (xref:design.adoc#_design_principles[Design principles]).
 
-The contracts may be used inside a clinical application, at the edge of one, or in a data lake that brings many sources together. The specification does not favour one of these, and xref:design.adoc#_3_2_contexts_of_use_producers_and_consumers[section 3.2] describes each.
+The same contract works inside a clinical application, at the edge of an existing system, or in a data lake that brings many sources together (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use, producers and consumers]).
 
-=== 1.2 Audience
+=== Audience
 
 * The openEHR community: clinical modellers, CDR vendors and specification editors.
 * Vendors of clinical systems that do not run on openEHR, but whose data should be available in openEHR form.
 * Data engineers and analysts who build health data platforms on SQL engines and data lakes.
 
-=== 1.3 Related documents
+=== Related documents
 
 openEHR specifications:
 
@@ -38,107 +38,182 @@ openEHR specifications:
 
 Other standards and practice:
 
-* Open Data Contract Standard (ODCS) v3.
+* link:https://bitol-io.github.io/open-data-contract-standard/latest/[Open Data Contract Standard (ODCS)] v3 (Linux Foundation / Bitol), and link:https://martinfowler.com/articles/data-contracts.html[Data Contracts] (Simon Harrer and Arif Wider, martinfowler.com) as an introduction to the concept.
 * The medallion (bronze, silver, gold) pattern for data lakes.
 * link:https://hl7.org/fhir/uv/bulkdata/[HL7 FHIR Bulk Data Access] and the link:https://ohdsi.github.io/CommonDataModel/[OHDSI OMOP Common Data Model], as examples of export and tabular formats that other health standards provide.
 * link:https://build.fhir.org/ig/FHIR/sql-on-fhir-v2/[SQL on FHIR v2] (HL7), whose ViewDefinitions turn FHIR resources into portable tabular views.
 
-=== 1.4 Nomenclature
+=== Nomenclature
 
 The following terms are used in this document with the meanings given here.
 
 * *Archetype*: a maximal, clinician-authored model of one clinical concept.
 * *Template*: an operational template (ADL 1.4) that constrains one or more archetypes. In common openEHR practice, one template corresponds to one form or document.
-* *Contract*: the set of tables that one template compiles to, with their columns, keys and rules. Sections xref:interface_and_tables.adoc#_9_mapping_the_reference_model_to_tables[9] to xref:ehr_and_composition.adoc#_14_composition[14] define it.
-* *Table*: a set of rows with named columns that an engine can query, whether it is stored as a table or defined as a view. In ODCS terms, a schema object. The contract does not say which one a producer uses (xref:interface_and_tables.adoc#_8_1_compile[section 8.1]).
-* *Contract template*: the maximal template for one use case, from which a contract is compiled. It covers everything the use case needs to represent, so every narrower template for the same use case fits within it (xref:design.adoc#_5_contract_templates[section 5]).
-* *Producer*: the party that publishes data conforming to a contract and is accountable for its conformance, in the sense of ODCS. In openEHR terms, it operates an originating or intermediate system of the feeder chain (Common IM §3.1.3). A role, not a kind of organisation (xref:design.adoc#_3_2_contexts_of_use_producers_and_consumers[section 3.2]).
+* *Contract*: the set of tables that one template compiles to, with their columns, keys and rules. xref:table_mapping.adoc[Table mapping] through xref:ehr_and_composition.adoc[EHR and COMPOSITION] define it.
+* *Table*: a set of rows with named columns that an engine can query, whether it is stored as a table or defined as a view. In ODCS terms, a schema object. The contract does not say which one a producer uses (xref:contract_lifecycle.adoc#_compile[Compile]).
+* *Contract template*: the maximal template for one use case, from which a contract is compiled. It covers everything the use case needs to represent, so every narrower template for the same use case fits within it (xref:design.adoc#_contract_templates[Contract templates]).
+* *Producer*: the party that publishes data conforming to a contract and is accountable for its conformance, in the sense of ODCS. In openEHR terms, it operates an originating or intermediate system of the feeder chain (Common IM §3.1.3). A role, not a kind of organisation (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use, producers and consumers]).
 * *Consumer*: a party that reads conforming data and relies on the contract, including the exporter and the CDR it commits to.
 * *Vendor*: a supplier of a clinical system or a CDR. A vendor is a producer only when it publishes conforming data.
 * *CDR*: an openEHR Clinical Data Repository that implements the REST API.
-* *Engine*: the database or data lake engine that holds the tables, such as PostgreSQL, DuckDB, Databricks, Snowflake or BigQuery.
+* *Engine*: the database or data lake engine that holds the tables, such as PostgreSQL, Microsoft SQL Server, Oracle, IBM Db2, DuckDB, Databricks, Snowflake or BigQuery.
 * *Data lake*: any analytical data platform in which an organisation brings together data copied from many sources, to transform and query it. This includes a data warehouse (structured tables, optimised for queries), a data lake in the narrow sense (raw files in cheap object storage) and a lakehouse (both: open table formats such as Apache Iceberg on object storage, queried with SQL). Examples are Databricks, Snowflake, BigQuery and Microsoft Fabric. This document uses "data lake" for all three. A data lake is analytical. It is not the system in which clinical work is recorded.
 
-=== 1.5 Status
+=== Status
 
 This is a working draft. Points in this document and in the specification that are not yet settled are marked *TBD*.
 
-=== 1.6 Feedback
+=== Feedback
 
 Feedback goes to the issues of the repository on GitHub: https://github.com/medblocks/openehr-on-sql/issues.
 
-=== 1.7 Conformance
+=== Conformance
 
-Conformance is defined on *data*, not on systems: a set of tables conforms to a contract when every table and column exists with the right type and every rule of the contract holds on every row (xref:validation_and_export.adoc#_15_1_conformance_of_the_data[section 15.1]). xref:design.adoc#_4_2_validation[Section 4.2] describes how this is checked. An exporter conforms when every conforming row set it reads becomes a composition that the CDR accepts against the same template (xref:design.adoc#_4_3_export[section 4.3]).
+Conformance is defined on *data*, not on systems: a set of tables conforms to a contract when every table and column exists with the right type and every rule of the contract holds on every row (xref:validation_and_export.adoc#_conformance_of_the_data[Conformance of the data]). xref:design.adoc#_validate[Validate] describes how this is checked. An exporter conforms when every conforming row set it reads becomes a composition that the CDR accepts against the same template (xref:design.adoc#_export[Export]).
 
-Defining conformance on data, not on systems, lets the same contract apply in each of the three contexts in xref:design.adoc#_3_2_contexts_of_use_producers_and_consumers[section 3.2].
+Defining conformance on data, not on systems, lets the same contract apply in each of the three contexts in xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use, producers and consumers].
 
 In the normative sections, the key words MUST, MUST NOT, SHOULD and MAY are used as in link:https://www.rfc-editor.org/rfc/rfc2119[RFC 2119].
 
-== 2. Background
+== Background
 
-=== 2.1 What openEHR set out to do
+=== Clinical models as a shared foundation
 
-openEHR was designed to build a better electronic health record. The Architecture Overview describes the aim as a patient-centric, lifelong, shared-care record (§3.2). The systems it lists are mostly records: shared-care and regional EHRs, national summary EHRs, GP systems and hospital EMRs (§3.3). The CDR, runtime templates and the REST API serve that aim: applications built on one platform, reading and writing one record, through standard interfaces.
+openEHR separates clinician-authored domain models from software and storage technology. Archetypes capture clinical concepts maximally and are reviewed in the open; operational templates (OPTs) constrain those archetypes for specific clinical use cases.
 
-=== 2.2 What lasts: the clinical models
-
-The lasting contribution of openEHR is multi-level modelling and the models it has produced. Clinicians author archetypes that describe clinical concepts maximally. These are reviewed in the open and kept separate from any software. The Architecture Overview states what this separation is for:
+The Architecture Overview states the purpose of this separation:
 
 ____
 archetypes now constitute a technology-independent, single-source expression of domain semantics, used to drive database schemas, software logic, GUI screen definitions, message schemas and all other technical expressions of the semantics. (§4.1.2)
 ____
 
-A table definition and a data contract are two more of those technical expressions. This specification is one way to produce them.
+An openEHR CDR with its REST API is the primary transactional platform built on these models. Relational table definitions and data contracts are another technical expression of the same clinical models, extending where archetypes and templates can be used.
 
-=== 2.3 New builds and existing systems
+=== Deployment architectures
 
-The Architecture Overview separates two situations. In a new build, where data is created through the openEHR APIs, "there is no issue". In "almost all other situations, existing data sources and sinks have to be accounted for", and "most hospital and GP products have their own private models of data and terminology usage" (§14.1).
+==== Direct CDR architecture
 
-Most organisations that adopt openEHR are in the second situation:
+In a typical openEHR deployment today, clinical applications sit directly on top of an openEHR CDR and communicate with it through the openEHR REST API. That architecture works well for a shared clinical record, but every application team has to learn the Reference Model, compositions, template paths, and the openEHR REST API. Real clinical applications also need models that are outside the core EHR or less widely adopted in openEHR today, such as demographics, billing, inventory, or scheduling.
 
-* They already run clinical systems in production, usually on transactional SQL databases.
-* The data those systems capture is shaped by their workflows. A vendor cannot easily expose open, template-compatible compositions without rebuilding the workflows that produce the data.
-* The openEHR REST API is a platform interface. Supporting it in practice means becoming a CDR, or keeping a CDR in sync. There is no smaller conformance point.
-* Moving the source of truth from an existing system to a new CDR is a large and risky step, so many organisations do not take it.
+[mermaid]
+....
+flowchart TD
+  A0["Clinical Apps"] -->|openEHR REST API| CDR0[("openEHR CDR")]
+....
 
-____
-*++[++Diagram 1: new build versus existing systems.++]++* Left: applications on one openEHR CDR through the REST API. Right: several existing systems, each with its own database and model, and the open question of how their data reaches openEHR form.
-____
+_Figure 2. Direct CDR architecture: applications communicate directly with a CDR through the openEHR REST API._
 
-=== 2.4 What openEHR already planned for
+==== Application-owned relational database
 
-openEHR addressed this from the start:
+With openEHR on SQL, application developers compile an operational template into SQL tables and build directly on their own relational database. Clinical tables live alongside other application models (such as demographics, billing, or inventory) with familiar SQL tooling and relational transactional guarantees. When clinical data needs to join a shared record, the same contract validates the tables and exports canonical compositions to a CDR.
 
-* *Integration archetypes* (Architecture Overview §14.2–14.3, Integration IM). The data conversion architecture has two steps. First, source data becomes `GENERIC_ENTRY` structures that mirror the source. Then mappings transform those into designed archetypes.
-* *The EHR Extract* (EHR Extract IM). It covers non-openEHR environments (§2.2.2) and expects that developers of such systems "may decide to provide an openEHR-compatible export gateway" (§2.3.6). The Generic Extract (§6) is designed for systems that "do not natively contain standardised data of any kind".
+[mermaid]
+....
+flowchart TD
+  A1["Clinical App"] --> DB1[("App SQL Database<br/>Contract tables &amp; other models")]
+  DB1 --> VE1["Validate &amp; Export"]
+  VE1 --> CDR1[("openEHR CDR")]
+....
 
-So both uses this specification serves, integrating copied data and exporting from a vendor's own system, were already within openEHR's scope. What has been missing is a form of integration and export that a vendor or a data team can produce with the tools they already use. Neither mechanism has filled that role in practice.
+_Figure 3. Application-owned relational database: contract tables sit alongside non-clinical tables in the application's own database._
 
-Integration archetypes:
+==== Data lake integration
 
-* Both steps happen inside an openEHR system. Source data must first be committed as compositions, and each transformation produces new compositions. openEHR has no concept of a view or a derived dataset, so every intermediate layer is a stored copy. A layered pipeline such as the medallion pattern (<<_2_5_how_data_platforms_have_changed,section 2.5>>) cannot be expressed in openEHR as it stands.
-* The specifications do not define how the mappings between integration and designed archetypes are written; the Architecture Overview leaves them to "archetype authors using tools" (§14.3). There is no standard to version, test or share them with.
-* openEHR systems are transactional by design. They are optimised for reading and writing one patient's record, not for the bulk, set-based transformations of ELT.
-* Few production systems known to the authors use integration archetypes.
+Organisations already running hospital EMRs, lab systems, or GP products copy source data into a data lake and use standard SQL transformations (such as the medallion pattern: bronze, silver, gold) to project that data into conforming openEHR tables or views. Contract validation runs at scale inside the data lake, and conforming rows export to a CDR through the exact same pipeline.
 
-The EHR Extract:
+[mermaid]
+....
+flowchart TD
+  S1["Hospital EMR"] --> BR[("Bronze: Raw copies")]
+  S2["Lab System"] --> BR
+  S3["GP System"] --> BR
+  BR --> SI[("Silver: Contract tables or views")]
+  SI --> VE2["Validate &amp; Export"]
+  VE2 --> CDR2[("openEHR CDR")]
+....
 
-* It carries the full Reference Model, the versioned-object serialisation and a message envelope. Producing one requires most of what a CDR already does.
-* Some of its use cases, such as multiple-patient batch send (§2.3.2), still have open "To Be Determined" points.
-* The REST API defines no Extract endpoint, and the platform conformance specification has no tests for it.
-* The specification has not changed since its last amendment in May 2016.
-* No vendor known to the authors has implemented it in production.
+_Figure 4. Data lake integration: source data is transformed into contract tables or views, validated at scale, and exported._
 
-=== 2.5 How data platforms have changed
+In both new builds and existing systems, teams adopt one openEHR template at a time using relational tooling they already know, while validation and export to an openEHR CDR work identically.
 
-Since the core openEHR specifications were written, the place where an organisation's data comes together has moved:
+=== Relationship to existing openEHR integration mechanisms
 
-* *SQL is the common language.* Most clinical applications store data in relational databases, and there are many more SQL engineers than openEHR engineers.
-* *The data lake is the centre of gravity.* Organisations copy data from many sources into a data lake (Databricks, Snowflake, BigQuery, Fabric, or open formats such as Apache Iceberg). Storage and compute are separated, and the engines are columnar.
-* *ELT has replaced ETL.* Raw data is loaded first, then transformed inside the platform with versioned, tested SQL, with lineage and documentation. The transformations are usually arranged in layers. The most common arrangement is the medallion pattern: raw copies of source data (bronze) are refined into cleaned, conformed models (silver), and then into tables shaped for a use case (gold).
-* *Data contracts are how teams agree on data.* A producer publishes the shape, types, rules and meaning of a dataset, and a consumer tests against it. ODCS standardises this.
+openEHR already provides two architectural mechanisms for working with non-openEHR sources:
 
-Other health standards meet data teams there. FHIR provides Bulk Data export as files with one resource per line, and SQL on FHIR defines portable views that turn FHIR resources into tables for analytics. OMOP is a set of table definitions. FHIR and OMOP were widely adopted partly because a producer can generate them without rebuilding its system. A FHIR producer can implement only the resources and profiles that matter to it, and still take part.
+* *Integration archetypes* (Architecture Overview §14.2–14.3, Integration IM) define a two-step conversion inside an openEHR system: source data is first represented using `GENERIC_ENTRY` structures and then transformed into designed clinical archetypes.
+* *The EHR Extract* (EHR Extract IM) defines an RM-level exchange format, including provision of data from non-openEHR systems (§2.3.6) and the Generic Extract (§6).
 
-openEHR has more complete clinical models than either, but no such entry point. There is no way to ask a producer for one clinical concept, or a specific set of fields, without asking it to adopt the openEHR platform as a whole: the Reference Model, compositions, templates at runtime and the REST API. That is an all-or-nothing request, and most producers decline it. The result is that data producers stay outside openEHR, and the value its models could unlock today, from data that already exists, stays locked.
+openEHR on SQL complements both mechanisms for relational and analytical environments:
+
+* For organisations that already run layered SQL pipelines (such as ETL and ELT pipelines in a data warehouse or lakehouse), openEHR on SQL allows the source-to-model transformation to happen directly in SQL views and tables, using versioned SQL transforms and standard data quality checks, before or alongside committing compositions to a CDR.
+* For vendors of existing relational clinical systems, openEHR on SQL provides a lightweight tabular export target scoped to individual templates, without requiring full RM message serialisation.
+
+=== SQL platforms and healthcare data standards
+
+Across healthcare organisations, relational databases (such as Microsoft SQL Server, Oracle, IBM Db2, and PostgreSQL) and analytical SQL platforms (such as DuckDB, Snowflake, Databricks, BigQuery, and Microsoft Fabric) are widely used to store and combine data from multiple clinical systems. Data teams commonly work with:
+
+* *SQL* as the shared language for schema definition, transformation, and analytics.
+* *Layered ETL and ELT pipelines*, such as the medallion pattern (raw bronze copies, cleaned and conformed silver tables, and use-case gold tables).
+* *Data contracts*, which specify the structure, types, semantics, and automated quality rules of a dataset.
+
+Other healthcare standards provide tabular entry points for these platforms, such as the OHDSI OMOP Common Data Model and HL7 SQL on FHIR. openEHR on SQL brings openEHR's clinician-authored operational templates to the same ecosystem, allowing producers to adopt openEHR models incrementally while retaining deterministic export to canonical openEHR `COMPOSITION` instances.
+
+=== What is a data contract?
+
+Readers from the openEHR community are familiar with operational templates (OPTs), archetypes, and CDR validation, as well as OpenAPI for REST interfaces, but may not have encountered *data contracts* or *ODCS*.
+
+Just as OpenAPI defines the interface of a REST API (endpoints, request and response shapes, and validation rules) so producers and consumers can agree without guesswork, a *data contract* defines the interface of a tabular dataset. It is a single, versioned, machine-readable file that describes the contents and guarantees of a set of tables: their schema, logical types, keys, clinical descriptions, and automated data quality rules. Data contracts are becoming the industry standard for publishing and consuming data reliably across teams, applications, and analytical platforms.
+
+In openEHR, an operational template together with the Reference Model defines what valid clinical data looks like, and the CDR validates compositions on commit. In the SQL world, a `CREATE TABLE` statement only defines table names, column names, and engine-specific storage types. It does not carry clinical descriptions, terminology bindings, allowed value sets, or cross-column rules in a form that works across Microsoft SQL Server, Oracle, IBM Db2, PostgreSQL, DuckDB, Snowflake, Databricks, and BigQuery. A data contract fills that gap.
+
+Data contracts also follow a *contract-first* workflow that matches openEHR's clinical-model-first approach: the contract is defined and reviewed before data is produced, and producers run automated checks against it (for example in CI/CD or on every pipeline build) to prove their tables conform.
+
+The link:https://bitol-io.github.io/open-data-contract-standard/latest/[Open Data Contract Standard (ODCS)], hosted by the Bitol project at the Linux Foundation, is the open, vendor-neutral YAML format for writing data contracts. Publishing a compiled openEHR template as an ODCS file means any SQL engineer, data catalogue, or data quality tool can read and validate the tables using standard tooling, without needing openEHR-specific software.
+
+For example, a simplified excerpt of an ODCS contract for a `blood_pressure` table looks like this:
+
+[source,yaml]
+----
+apiVersion: v3.2.0
+kind: DataContract
+name: Blood Pressure
+schema:
+  - name: blood_pressure
+    logicalType: object
+    description: Local measurement of arterial blood pressure.
+    properties:
+      - name: systolic
+        logicalType: number
+        required: true
+        description: Peak systemic arterial blood pressure (mm[Hg]).
+        logicalTypeOptions:
+          minimum: 0
+          maximum: 1000
+      - name: position
+        logicalType: string
+        description: The position of the individual at the time of measurement.
+        quality:
+          - metric: invalidValues
+            arguments:
+              validValues: ["Standing", "Sitting", "Reclining", "Lying"]
+            mustBe: 0
+    quality:
+      - id: systolic_and_diastolic_valid
+        type: sql
+        description: Systolic pressure must be greater than diastolic pressure.
+        query: |
+          SELECT COUNT(*) FROM {object}
+          WHERE systolic <= diastolic
+        mustBe: 0
+----
+
+[%header%autowidth.stretch]
+|===
+|REST / openEHR concept |Data contract (ODCS) equivalent
+|OpenAPI specification / Operational Template (OPT) |Data contract (one ODCS YAML file)
+|Archetypes and elements |Schema objects (tables), properties (columns), and their descriptions
+|RM and template constraints |Logical types, keys, required flags, value sets, and SQL quality rules
+|CDR validation on commit |Automated contract testing against the tables or views
+|===
+
+For a broader introduction to data contracts in enterprise data engineering, see link:https://martinfowler.com/articles/data-contracts.html[Data Contracts] on martinfowler.com.

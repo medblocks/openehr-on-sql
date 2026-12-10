@@ -127,26 +127,38 @@ def star(text: str) -> str:
 NUMBER = r"\d+(?:\.\d+)*"
 
 
-def section_targets() -> dict[str, str]:
-    """Each section number of the specification, as the target of an xref."""
-    targets: dict[str, str] = {}
-    for page in sorted(TARGET.parent.glob("*.adoc")):
-        for line in page.read_text("utf-8").splitlines():
-            match = re.match(rf"(=+) (({NUMBER})\.? .*)$", line)
-            if match is None:
-                continue
-            title_id = "_" + re.sub(r"[ .\-]+", "_", re.sub(r"[^ \w\-.]+", "", match.group(2).lower())).rstrip("_")
-            fragment = "" if len(match.group(1)) == 1 else f"#{title_id}"
-            targets[match.group(3)] = f"{page.name}{fragment}"
-    return targets
+SECTION_TARGETS: dict[str, tuple[str, str]] = {
+    "3.2": ("design.adoc#_contexts_of_use_producers_and_consumers", "Contexts of use"),
+    "3.3": ("design.adoc#_reflecting_the_modellers_intent", "Reflecting the modeller's intent"),
+    "8.1": ("contract_lifecycle.adoc#_compile", "Compile"),
+    "9.2": ("table_mapping.adoc#_an_object_that_does_not_repeat_merges_into_its_parent", "Flattening non-repeating objects"),
+    "9.4": ("table_mapping.adoc#_a_reference_to_another_object", "References"),
+    "9.7": ("table_mapping.adoc#_names_from_the_template", "Names from the template"),
+    "9.9": ("table_mapping.adoc#_events_of_an_observation", "Events of an observation"),
+    "9.11": ("table_mapping.adoc#_activities_of_an_instruction", "Activities of an instruction"),
+    "9.12": ("table_mapping.adoc#_evaluations_and_admin_entries", "Evaluations and admin entries"),
+    "9.13": ("table_mapping.adoc#_actions", "Actions"),
+    "10.3": ("types.adoc#_dates_and_times", "Dates and times"),
+    "12.1": ("types.adoc#_column_groups", "Column groups"),
+    "12.4": ("types.adoc#_codes_from_a_fhir_value_set", "Codes from a FHIR value set"),
+    "12.5": ("types.adoc#_states", "States"),
+    "13.1": ("ehr_and_composition.adoc#_the_ehr_class", "The EHR class"),
+    "13.6": ("ehr_and_composition.adoc#_ehr_status", "EHR_STATUS"),
+    "17": ("rm_mapping.adoc", "Reference Model mapping"),
+}
 
 
-def link_sections(text: str, targets: dict[str, str]) -> str:
-    """Turn "section 3.3" and "sections 9 to 12" into links to those sections."""
+def section_targets() -> dict[str, tuple[str, str]]:
+    """Each legacy section number of the specification, mapped to (xref target, topic label)."""
+    return SECTION_TARGETS
 
-    def link(number: str, label: str) -> str:
-        target = targets.get(number)
-        return label if target is None else f"xref:{target}[{label}]"
+
+def link_sections(text: str, targets: dict[str, tuple[str, str]]) -> str:
+    """Turn "section 3.3" into topic links."""
+
+    def link(number: str, fallback: str) -> str:
+        entry = targets.get(number)
+        return fallback if entry is None else f"xref:{entry[0]}[{entry[1]}]"
 
     text = re.sub(
         rf"\b(sections )({NUMBER}(?:(?:, | and | or | to ){NUMBER})+)",

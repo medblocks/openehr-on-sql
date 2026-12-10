@@ -2,29 +2,29 @@ include::partial$module_vars.adoc[]
 
 = Validation and export
 
-== 15. Constraints and validation
+== Constraints and validation
 
-The rules of a contract come from three places: the Reference Model, the template, and the shape of the contract itself. Each rule is written in ODCS, so that any tool that runs ODCS rules can test a target (xref:interface_and_tables.adoc#_8_2_test[section 8.2]).
+The rules of a contract come from three places: the Reference Model, the template, and the shape of the contract itself. Each rule is written in ODCS, so that any tool that runs ODCS rules can test a target (xref:contract_lifecycle.adoc#_validate[Validate]).
 
 [%header%autowidth.stretch]
 |===
-|rule |from |in ODCS
+|Rule |From |In ODCS
 |a table exists, with every column, and each column has its logical type |the contract |a schema object, its properties and their `logicalType`
 |a key |the contract |`primaryKey: true` and `unique: true`
 |a foreign key |the contract |`relationships` with `type: foreignKey`
 |a combination is unique, such as `+(<parent>_id, position)+` or `(subject_namespace, subject_id)` |the contract |a schema-level `quality` rule with `metric: duplicateValues` and `arguments.properties`
 |a column is required |the template: an element whose lower occurrence is at least 1, in a container that is required too; the RM: a mandatory attribute of a required group |`required: true`
 |allowed values of one column: the texts of local codes, units, the numbers of an ordinal, event names |the template: a list of local codes, the units of a quantity, the values of an ordinal, the events of an observation |a `quality` rule with `metric: invalidValues`, `arguments.validValues` and `mustBe: 0`
-|a code is one that the template allows, with its terminology, and its text when the template gives one |the template: a list of codes in a terminology, the symbols of an ordinal |a `quality` rule with `type: sql` (xref:types.adoc#_12_1_column_groups[section 12.1])
-|a code is a code of a FHIR value set, with its code system |the template: a `C_CODE_REFERENCE` to a FHIR value set |a `quality` rule with `type: sql` that reads the table `value_set_member` (xref:types.adoc#_12_4_codes_from_a_fhir_value_set[section 12.4])
+|a code is one that the template allows, with its terminology, and its text when the template gives one |the template: a list of codes in a terminology, the symbols of an ordinal |a `quality` rule with `type: sql` (xref:types.adoc#_column_groups[Column groups])
+|a code is a code of a FHIR value set, with its code system |the template: a `C_CODE_REFERENCE` to a FHIR value set |a `quality` rule with `type: sql` that reads the table `value_set_member` (xref:types.adoc#_codes_from_a_fhir_value_set[Codes from a FHIR value set])
 |a pattern |the template: a string pattern; the RM: the namespace pattern |`logicalTypeOptions.pattern`
 |a range |the template: the range of an integer, a real, a count or a date |`logicalTypeOptions.minimum` and `maximum`
 |a rule that reads more than one column |the RM: columns set together, a denominator that is not zero, the bounds of an interval, at most one group of a choice; the template: a range for each unit of a quantity, an element that is required inside an optional cluster, the width of the interval events that leave it open |a `quality` rule with `type: sql`, a query that counts the rows that break it, and `mustBe: 0`
 |===
 
-A value set that the template lists as codes becomes a rule over the code, its terminology and, for a local code, its text, checked as one value (xref:types.adoc#_12_1_column_groups[section 12.1]). Local codes held by their text are one column, so their rule is a list of allowed values. A binding to a FHIR value set is checked against the codes of the value set in the table `value_set_member` (xref:types.adoc#_12_4_codes_from_a_fhir_value_set[section 12.4]). A binding of any other form is refused (xref:interface_and_tables.adoc#_8_1_compile[section 8.1]).
+A value set that the template lists as codes becomes a rule over the code, its terminology and, for a local code, its text, checked as one value (xref:types.adoc#_column_groups[Column groups]). Local codes held by their text are one column, so their rule is a list of allowed values. A binding to a FHIR value set is checked against the codes of the value set in the table `value_set_member` (xref:types.adoc#_codes_from_a_fhir_value_set[Codes from a FHIR value set]). A binding of any other form is refused (xref:contract_lifecycle.adoc#_compile[Compile]).
 
-A rule that reads more than one column is written in a portable subset of SQL: comparison, `between`, `in`, `is null`, `and`, `or`, `not`, `case`, `count`, `count(distinct …)` and `floor`, a subquery in `from` with `group by` and `having` for a rule over the rows of one parent, and `exists`, `union all`, `distinct` and `left join` for the rules of xref:types.adoc#_12_4_codes_from_a_fhir_value_set[section 12.4]. It names its table as `+{object}+`, which it may give an alias. Only the rules of xref:types.adoc#_12_4_codes_from_a_fhir_value_set[section 12.4] name another table, `value_set_member`. For example, the columns of a quantity are set together:
+A rule that reads more than one column is written in a portable subset of SQL: comparison, `between`, `in`, `is null`, `and`, `or`, `not`, `case`, `count`, `count(distinct …)` and `floor`, a subquery in `from` with `group by` and `having` for a rule over the rows of one parent, and `exists`, `union all`, `distinct` and `left join` for the rules of xref:types.adoc#_codes_from_a_fhir_value_set[Codes from a FHIR value set]. It names its table as `+{object}+`, which it may give an alias. Only the rules of xref:types.adoc#_codes_from_a_fhir_value_set[Codes from a FHIR value set] name another table, `value_set_member`. For example, the columns of a quantity are set together:
 
 [source,yaml]
 ----
@@ -38,26 +38,26 @@ quality:
     mustBe: 0
 ----
 
-=== 15.1 Conformance of the data
+=== Conformance of the data
 
 Data conforms to a contract when every rule of the contract passes on it: every table and column exists with its logical type, and no row breaks a rule.
 
-Conforming data is not yet a valid composition in every case. The CDR validates every composition against the template when it is committed (<<_16_conversion_to_openehr,section 16>>), and that stays the last check.
+Conforming data is not yet a valid composition in every case. The CDR validates every composition against the template when it is committed (<<_conversion_to_openehr,Conversion to openEHR>>), and that stays the last check.
 
-== 16. Conversion to openEHR
+== Conversion to openEHR
 
 The export reads the conforming tables and the template, and commits one composition for each row of `composition` to a CDR through the openEHR link:https://specifications.openehr.org/releases/ITS-REST/latest/[REST API].
 
-=== 16.1 Steps
+=== Steps
 
 . *Template.* `POST /definition/template/adl1.4` with the template. A response of 201 (created) or 409 (already there) is success.
-. *EHR.* For each row of `ehr` that a composition row refers to: `+PUT /ehr/{ehr_id}+` with the EHR_STATUS of <<_16_2_the_ehr_status,section 16.2>>. If the EHR exists already, `+GET /ehr/{ehr_id}+` and check that its subject is the row's subject; a different subject is a failure of every composition of that EHR.
-. *Composition.* For each row of `composition`: build the COMPOSITION (<<_16_3_the_composition,section 16.3>>) and `+POST /ehr/{ehr_id}/composition+`.
+. *EHR.* For each row of `ehr` that a composition row refers to: `+PUT /ehr/{ehr_id}+` with the EHR_STATUS of <<_the_ehr_status,The EHR_STATUS>>. If the EHR exists already, `+GET /ehr/{ehr_id}+` and check that its subject is the row's subject; a different subject is a failure of every composition of that EHR.
+. *Composition.* For each row of `composition`: build the COMPOSITION (<<_the_composition,The COMPOSITION>>) and `+POST /ehr/{ehr_id}/composition+`.
 . *Ledger.* Record `composition.id`, with the uid that the CDR returned. A later export skips the rows that the ledger has.
 
-=== 16.2 The EHR_STATUS
+=== The EHR_STATUS
 
-The export builds the EHR_STATUS of an `ehr` row from the row and from the treatments of xref:ehr_and_composition.adoc#_13_6_ehr_status[section 13.6]:
+The export builds the EHR_STATUS of an `ehr` row from the row and from the treatments of xref:ehr_and_composition.adoc#_ehr_status[EHR_STATUS]:
 
 [source,json]
 ----
@@ -83,9 +83,9 @@ The export builds the EHR_STATUS of an `ehr` row from the row and from the treat
 }
 ----
 
-=== 16.3 The COMPOSITION
+=== The COMPOSITION
 
-The export builds the header of a COMPOSITION from its row, the template and the settings of the export, as sections xref:ehr_and_composition.adoc#_14_1_composition[14.1] to xref:ehr_and_composition.adoc#_14_3_party_identified_the_composer[14.3] say:
+The export builds the header of a COMPOSITION from its row, the template and the settings of the export, as xref:ehr_and_composition.adoc#_composition[COMPOSITION] say:
 
 [source,json]
 ----
@@ -114,4 +114,4 @@ The export builds the header of a COMPOSITION from its row, the template and the
 
 The category and the setting are the template's constraints when it has them; the values above are the defaults. A date and time is written as ISO 8601 in UTC, such as `++2026-03-01T08:00:00+00:00++`. A timestamp column keeps the instant, but most engines do not keep the offset it was written with, so UTC is the one form that every data source gives the same way.
 
-How the content and `other_context` are built from their tables is covered in later sections. Wherever the template fixes a value that has no column, the export writes it from the template: the unit of a quantity with one unit, the code and terminology of a local code from its text (xref:types.adoc#_12_1_column_groups[section 12.1]), the math function and a fixed width of an interval event, and the generic event of a row whose `event_type` is empty (xref:interface_and_tables.adoc#_9_9_events_of_an_observation[section 9.9]).
+How the content and `other_context` are built from their tables follows xref:table_mapping.adoc[Table mapping] and xref:types.adoc[Types]. Wherever the template fixes a value that has no column, the export writes it from the template: the unit of a quantity with one unit, the code and terminology of a local code from its text (xref:types.adoc#_column_groups[Column groups]), the math function and a fixed width of an interval event, and the generic event of a row whose `event_type` is empty (xref:table_mapping.adoc#_events_of_an_observation[Events of an observation]).

@@ -1,0 +1,129 @@
+include::partial$module_vars.adoc[]
+
+= Contract lifecycle
+
+An implementation of openEHR on SQL provides three core operations: *Compile*, *Validate*, and *Export*. Each operation is defined by its inputs and its outputs. The names are illustrative; an implementation can expose them as a command line (for example `compile`, `test`, `export`), a library, or a service.
+
+== Compile
+
+*Input:* One operational template (ADL 1.4). +
+*Output:* One data contract, in the link:https://bitol-io.github.io/open-data-contract-standard/latest/[Open Data Contract Standard] (ODCS) version 3.2.0, as YAML.
+
+Compilation MUST be a pure function of the template: the same template gives the same contract. It MUST NOT need any other input, such as archetype files, access to CKM, or a mapping file.
+
+The contract has the `ehr` table (xref:ehr_and_composition.adoc#_ehr[EHR]), the `composition` table (xref:ehr_and_composition.adoc#_composition[COMPOSITION]), and the tables of the template's content. The contract holds no openEHR paths or custom properties. Which template node each column holds follows from the rules of xref:table_mapping.adoc[Table mapping] and xref:types.adoc[Types], and the export reads the template to rebuild the compositions (<<_export,Export>>).
+
+Each table of the contract is an ODCS schema object with `logicalType: object`. The contract does not give it a `physicalType`. Whether a producer stores it as a table or defines it as a view is a choice of the place that holds the data, not of the template, so the same contract serves both (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use, producers and consumers]). Nothing in validation or export needs a stored table: both only read. When an ODCS tool needs a `physicalType`, the producer adds it to its own copy of the contract.
+
+Every table and column has a `description`, and every description has a source. The description is never written for the occasion:
+
+* *A table or column holding a template node:* the node's description in the template, in the template's language, after the node's name. A column that holds one attribute of a data value adds the documentation of that attribute.
+* *A table or column holding an RM attribute:* the documentation of the class or attribute in the Reference Model, quoted from the BMM files of RM 1.1.0 and BASE 1.2.0 without the class or attribute name. A column that flattens a path quotes, in order, each attribute of the path that adds to its name (xref:table_mapping.adoc#_an_object_that_does_not_repeat_merges_into_its_parent[An object that does not repeat merges into its parent]), such as `EHR_STATUS.subject` and then `OBJECT_REF.id` for `subject_id`. Which attribute a column holds is stated in xref:ehr_and_composition.adoc[EHR and COMPOSITION].
+* *A column defined by this specification (such as a key):* what the column is, and the section of this specification that defines it, such as "The key of the row (openEHR on SQL, xref:table_mapping.adoc#_keys[Keys])."
+
+The first paragraph of the documentation is quoted, without Markdown marks. An attribute that the Reference Model does not document, such as `DV_COUNT.magnitude`, is quoted with the documentation of its class. A node of the template that has no description is described by its name, and the compiler warns. This follows xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent]: the meaning that the modeller wrote is kept, and a reader of the contract can trace every description back to openEHR.
+
+*A template that a contract cannot hold is refused.* The compiler MUST refuse a template that has any of these, and give no contract:
+
+* an element that allows any data type (xref:types.adoc#_column_groups[Column groups]);
+* a data type that xref:types.adoc#_column_groups[Column groups] does not list, or DV_PARAGRAPH;
+* an interval whose template does not say the type of its bounds (xref:types.adoc#_intervals[Intervals]);
+* a `referenceSetUri` that is not a FHIR value set in the form of xref:types.adoc#_codes_from_a_fhir_value_set[Codes from a FHIR value set];
+* an entry, or a node in content or in a structure, of a type that xref:table_mapping.adoc[Table mapping] and xref:types.adoc[Types] do not cover;
+* an internal reference, or an event's reference, to a node that the template does not have;
+* a choice that xref:table_mapping.adoc[Table mapping] and xref:types.adoc[Types] require the contract template to close, such as an action with no completed careflow step.
+
+The compiler names each node it refuses, with its path in the template and the section that the node breaks, so the modeller can fix the template. A contract that left such a node out would no longer hold all that the modeller specified, and a producer could not tell. This follows xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent] and xref:design.adoc#_contract_templates[Contract templates]: the contract template closes the choices, and what it cannot close is a fault of the template, to be fixed in the template.
+
+[[_expanding_and_loading_external_value_sets]]
+=== Expanding and loading external value sets
+
+Because compilation is a pure function of the template, the compiler does not call external terminology servers. When a compiled contract binds external FHIR value sets, those value sets must be expanded and loaded into the `value_set_member` table (xref:types.adoc#_codes_from_a_fhir_value_set[Codes from a FHIR value set]) before validation can pass.
+
+An implementation MAY provide helper commands to expand and load value sets:
+
+* *Expand:* takes one or more contracts and a FHIR terminology server, expands each bound value set via `ValueSet/$expand` (following pagination until complete), writes a CSV file in the columns of `value_set_member`, and pins the code count of each value set in the contracts. If any value set cannot be expanded, expansion fails, names each value set that failed, and writes no file. Re-compiling a contract clears the pins so value sets are expanded again after each compile.
+* *Load:* takes the CSV file and a database connection (a server, as in <<_validate,Validate>>) and loads the codes into `value_set_member`. A load MUST create the table when missing, replace rows for each value set present in the file, and leave rows of other value sets untouched (since one table serves all contracts). How the table is indexed, governed, and refreshed remains a choice of the place holding the data (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use, producers and consumers]).
+
+== Validate
+
+*Input:* A contract, and a connection to the data that claims to conform to it. +
+*Output:* A result for each rule of the contract (passed or failed, with the number of failing rows) and one overall result.
+
+The data conforms when every rule passes (xref:validation_and_export.adoc#_constraints_and_validation[Constraints and validation]). A contract that binds FHIR value sets needs their codes loaded in `value_set_member`; when they are missing, the rules that read them fail (xref:types.adoc#_codes_from_a_fhir_value_set[Codes from a FHIR value set]). An implementation MAY use any tool that runs the rules of an ODCS contract.
+
+The connection is a server in the sense of ODCS: an entry of a `servers` section, with its type (such as `postgres`, `duckdb`, `snowflake` or `databricks`) and where the tables are. The compiled contract has no `servers` section, because compilation depends only on the template (<<_compile,Compile>>) and every producer keeps its data somewhere else. A producer adds its servers to its own copy of the contract, or gives them in a separate file in the same form. Credentials are not part of a server. They are given to the tool that connects, for example in its environment variables. The same servers serve validation and export (<<_export,Export>>), so the export reads the data exactly where validation checked it.
+
+== Export
+
+*Input:* A contract, the template it was compiled from, a connection to conforming data, and a connection to a CDR through the openEHR link:https://specifications.openehr.org/releases/ITS-REST/latest/[REST API]. +
+*Output:* For each composition row: committed (with the uid returned by the CDR), skipped (already committed), or failed (with the CDR's response).
+
+The connection to the data is a server, as for validation (<<_validate,Validate>>). An export SHOULD run only on data that passes validation. xref:validation_and_export.adoc#_conversion_to_openehr[Conversion to openEHR] says how the export builds and commits each composition.
+
+== At a glance: from OPT to SQL tables
+
+Before diving into the detailed rules in xref:types.adoc[Types], xref:table_mapping.adoc[Table mapping], and xref:ehr_and_composition.adoc[EHR and COMPOSITION], consider a small operational template, "Weight check", containing one observation simplified from `openEHR-EHR-OBSERVATION.body_weight.v2`:
+
+....
+COMPOSITION  "Weight check"
+└─ content
+   └─ OBSERVATION  "Body weight"
+      ├─ events             "Any event", "Birth"          two point events
+      ├─ data               "Weight"                      DV_QUANTITY, 1..1, units kg or g
+      │                     "Comment"                     DV_TEXT, 0..1
+      ├─ state              "State of dress"              DV_CODED_TEXT, 0..1, three local codes
+      │                     "Confounding factors"         DV_TEXT, 0..*, ordered
+      └─ protocol           slot "Device"                 0..1, filled by CLUSTER "Device"
+                               └─ "Device name"           DV_TEXT, 0..1
+                                  "Manufacturer"          DV_TEXT, 0..1
+....
+
+Compiling this template produces five relational tables: two fixed tables (`ehr` and `composition`) present in every contract, plus three tables derived from the template's content:
+
+[mermaid]
+....
+erDiagram
+  ehr {
+    string ehr_id PK
+    string subject_id
+    string subject_namespace
+  }
+  composition {
+    string id PK
+    string ehr_id FK
+    timestamp start_time
+    string composer_name
+  }
+  body_weight {
+    string id PK
+    string composition_id FK
+    timestamp time
+    string event_type
+    number weight_magnitude
+    string weight_units
+    string comment
+    string state_of_dress
+  }
+  body_weight_confounding_factors {
+    string id PK
+    string body_weight_id FK
+    integer position
+    string value
+  }
+  body_weight_device {
+    string id PK
+    string body_weight_id FK
+    string device_name
+    string manufacturer
+  }
+
+  ehr ||--o{ composition : ""
+  composition ||--o{ body_weight : ""
+  body_weight ||--o{ body_weight_confounding_factors : ""
+  body_weight ||--o| body_weight_device : ""
+....
+
+_Figure 9. The five tables compiled from the "Weight check" template, with their keys and columns._
+
+The following pages define the exact rules that produce these column types, table splits, keys, and validation checks.

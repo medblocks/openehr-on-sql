@@ -1,34 +1,65 @@
 include::partial$module_vars.adoc[]
 
-= {spec_title}
+= {spec_title} [.spec-status.spec-status-development]#{spec_status}#
 
-openEHR on SQL expresses openEHR operational templates as data contracts: sets of tables with typed columns, keys, value sets and rules that any SQL engine can hold and any data team can implement. Data that conforms to the data contract can be exported, without loss of anything the contract holds, as valid canonical COMPOSITIONs into any openEHR CDR.
+*openEHR on SQL* defines a standard relational projection of openEHR operational templates. Just as the openEHR link:https://specifications.openehr.org/releases/ITS-REST/latest/simplified_formats.html[Simplified Formats] project an operational template into developer-friendly JSON, this specification projects an operational template into ordinary SQL tables: typed columns, keys, value sets, and validation rules that any relational database or analytical SQL engine can hold.
 
-Status: working draft 0.1.
+Data that conforms to those tables can be exported, without loss of anything the tables hold, as valid canonical `COMPOSITION` instances into any openEHR CDR holding the same template.
+
+== How it works
+
+The operational template (OPT) is the single source of truth from start to finish:
+
+[mermaid]
+....
+flowchart TD
+  OPT["Operational Template (OPT)"]
+  COMP["Compiler"]
+  CONTRACT["Data Contract (ODCS YAML)"]
+  DATA[("SQL Tables or Views")]
+  VAL["Validator"]
+  EXP["Exporter"]
+  CDR[("openEHR CDR")]
+
+  OPT --> COMP --> CONTRACT
+  CONTRACT -.->|defines| DATA
+  DATA --> VAL
+  CONTRACT -.->|checks| VAL
+  VAL -->|conforming data| EXP
+  OPT -.->|paths &amp; RM rules| EXP
+  EXP -->|REST API| CDR
+....
+
+_Figure 1. End-to-end flow from an operational template to SQL tables and back to canonical openEHR compositions._
 
 == Contents
 
+*Overview*
+
 * xref:introduction.adoc[Introduction]
-** xref:introduction.adoc#_1_preface[1. Preface]
-** xref:introduction.adoc#_2_background[2. Background]
+** xref:introduction.adoc#_preface[Preface]
+** xref:introduction.adoc#_background[Background]
 * xref:design.adoc[Design]
-** xref:design.adoc#_3_design_principles[3. Design principles]
-** xref:design.adoc#_4_parts_of_the_specification[4. Parts of the specification]
-** xref:design.adoc#_5_contract_templates[5. Contract templates]
-** xref:design.adoc#_6_relationship_to_other_specifications[6. Relationship to other specifications]
-** xref:design.adoc#_7_scope[7. Scope]
-* xref:interface_and_tables.adoc[Interface and tables]
-** xref:interface_and_tables.adoc#_8_interface[8. Interface]
-** xref:interface_and_tables.adoc#_9_mapping_the_reference_model_to_tables[9. Mapping the Reference Model to tables]
+** xref:design.adoc#_design_principles[Design principles]
+** xref:design.adoc#_parts_of_the_specification[Parts of the specification]
+** xref:design.adoc#_contract_templates[Contract templates]
+** xref:design.adoc#_scope[Scope]
+
+*Specification*
+
+* xref:contract_lifecycle.adoc[Contract lifecycle]
 * xref:types.adoc[Types]
-** xref:types.adoc#_10_foundation_types[10. Foundation types]
-** xref:types.adoc#_11_identifiers[11. Identifiers]
-** xref:types.adoc#_12_data_types[12. Data types]
+** xref:types.adoc#_foundation_types[Foundation types]
+** xref:types.adoc#_identifiers[Identifiers]
+** xref:types.adoc#_data_types[Data types]
+* xref:table_mapping.adoc[Table mapping]
 * xref:ehr_and_composition.adoc[EHR and COMPOSITION]
-** xref:ehr_and_composition.adoc#_13_ehr[13. EHR]
-** xref:ehr_and_composition.adoc#_14_composition[14. COMPOSITION]
+** xref:ehr_and_composition.adoc#_ehr[EHR]
+** xref:ehr_and_composition.adoc#_composition[COMPOSITION]
 * xref:validation_and_export.adoc[Validation and export]
-** xref:validation_and_export.adoc#_15_constraints_and_validation[15. Constraints and validation]
-** xref:validation_and_export.adoc#_16_conversion_to_openehr[16. Conversion to openEHR]
-* Reference
-** xref:rm_mapping.adoc[17. Reference Model mapping]
+** xref:validation_and_export.adoc#_constraints_and_validation[Constraints and validation]
+** xref:validation_and_export.adoc#_conversion_to_openehr[Conversion to openEHR]
+
+*Reference*
+
+* xref:rm_mapping.adoc[Reference Model mapping]

@@ -1,0 +1,341 @@
+include::partial$module_vars.adoc[]
+
+= Table mapping
+
+This section and xref:types.adoc[Types] say how the Reference Model becomes tables and columns. This section gives the rules for objects: when an object becomes columns of its parent's row, when it becomes a table of its own, and how tables and columns are named. xref:types.adoc[Types] give the columns of each type: the foundation types, the identifiers and the data types. xref:ehr_and_composition.adoc[EHR and COMPOSITION] apply all of this to EHR and COMPOSITION.
+
+xref:rm_mapping.adoc[Reference Model mapping] lists every class and attribute of the Reference Model with its treatment. It is generated from the computable definitions that openEHR publishes, the BMM files of RM 1.1.0 and BASE 1.2.0.
+
+Types are given as the ODCS `logicalType` and its `logicalTypeOptions`. Physical types for each engine are not covered yet.
+
+== The example used in this section
+
+The examples in this section use the "Weight check" template introduced in xref:contract_lifecycle.adoc#_at_a_glance_from_opt_to_sql_tables[At a glance: from OPT to SQL tables]. `ehr` and `composition` are the same in every contract (xref:ehr_and_composition.adoc[EHR and COMPOSITION]); the rules below explain why the template compiles to `body_weight`, `body_weight_confounding_factors`, and `body_weight_device` with those columns.
+
+== Rows
+
+One row of a table holds one object, together with every object inside it that does not repeat.
+
+The object of a row is one of these:
+
+* an EHR, in the `ehr` table;
+* a COMPOSITION, in the `composition` table;
+* an entry, such as an OBSERVATION. For an observation, a row holds one event of it (<<_events_of_an_observation,Events of an observation>>);
+* a cluster that fills a slot (<<_clusters,Clusters>>);
+* one item of an attribute that repeats (<<_an_object_that_repeats_is_its_own_table,An object that repeats is its own table>>).
+
+In the example, one row of `body_weight` is one weighing: one event of the observation, with its weight, comment and state of dress.
+
+== An object that does not repeat merges into its parent
+
+When an attribute holds at most one object (its cardinality is `0..1` or `1..1`), that object has no table of its own. Its attributes become columns of the parent's row. The rule applies again to the objects inside it, until every value is a column.
+
+The name of a column is the path from the row to the value, with the names joined by `+_+`. For an element of the template, the name in the path is the element's name (<<_names_from_the_template,Names from the template>>). For an attribute of the Reference Model, it is the attribute's name.
+
+Two kinds of attribute add nothing to the name:
+
+. An attribute named `value`. Data values, identifiers and URIs keep their main value in `value`, so the column of a DV_TEXT is named after the element alone.
+. An attribute whose treatment is *flattened, no prefix*. Its object merges into the parent, but its name is not added. xref:rm_mapping.adoc[Reference Model mapping] marks each one. Examples are `COMPOSITION.context`, `EHR.ehr_status` and `DV_CODED_TEXT.defining_code`.
+
+The attributes of a code take the names that the openEHR FLAT format gives them (https://specifications.openehr.org/releases/ITS-REST/latest/simplified_formats.html[Simplified Formats]), `|code` and `|terminology`. `CODE_PHRASE.code_string` is `code`, and `CODE_PHRASE.terminology_id` is `terminology`. The code of an ordinal or a scale is `+<x>_code+` and `+<x>_terminology+`, without `symbol`, as in FLAT. A media type has one terminology, IANA, so the code is the media type itself: `+<x>_media_type+`. A developer who has written FLAT compositions reads the same names here, and `route_code` reads better than `route_code_string`. This follows the second test of xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent].
+
+In the example, the element "Weight" holds a DV_QUANTITY. A quantity has a `magnitude` and `units`, so the element gives two columns:
+
+[%header%autowidth.stretch]
+|===
+|Path from the row |Column
+|element "Weight" → `value` (adds nothing) → `magnitude` |`weight_magnitude`
+|element "Weight" → `value` (adds nothing) → `units` |`weight_units`
+|===
+
+"State of dress" holds a DV_CODED_TEXT. Its text is in `value`, and its code is in `defining_code`, which adds nothing to the name. If the template bound it to codes of SNOMED CT, it would give three columns:
+
+[%header%autowidth.stretch]
+|===
+|Path from the row |Column
+|element "State of dress" → `value` |`state_of_dress`
+|element "State of dress" → `value` → `defining_code` (adds nothing) → `code_string`, as `code` |`state_of_dress_code`
+|element "State of dress" → `value` → `defining_code` (adds nothing) → `terminology_id`, as `terminology` |`state_of_dress_terminology`
+|===
+
+In the example its codes are local codes of the archetype. The template then fixes the terminology, and the text of each code says which code it is, so only `state_of_dress` is a column, holding the text (xref:types.adoc#_column_groups[Column groups]). A value that the template fixes is never a column.
+
+The same rule names the columns of the fixed tables:
+
+[%header%autowidth.stretch]
+|===
+|Path in the Reference Model |Column
+|`COMPOSITION.context` (adds nothing) → `start_time` → `value` |`start_time`
+|`COMPOSITION.composer` → `name` |`composer_name`
+|`EHR.ehr_status` (adds nothing) → `subject` → `external_ref` (adds nothing) → `id` → `value` |`subject_id`
+|===
+
+The names come from the Reference Model and the template, and for a code from the FLAT format. A reader who knows the Reference Model can predict them, and a reader who does not can still read them.
+
+A template can list more objects in an attribute than the attribute's cardinality allows. The Person name archetype, for example, lists "Name type" and "Structured name" in one `items` whose cardinality is `1..1`: a name has one or the other. The objects that merge into the row each get their columns, and a rule checks that no more of them have a value than the cardinality allows. It keeps the cardinality, which xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent] keeps, without a column for which object the row holds.
+
+An optional cluster that merges into its parent can have mandatory items: "Structured name" is optional, but when a name is structured it has a given name and a family name. The columns of those items cannot be required, because the cluster may be absent. So a rule checks that when any column of the cluster has a value, its mandatory items have one too. A row of a table below the cluster, such as a middle name, also gives the cluster a value, so a rule on that table checks that its parent row has the mandatory items. A mandatory item can itself have its value in a table: a given name that may repeat is a table below the row, and a row in it is the given name. Such an item has a value when any of its columns has one, or when its tables have a row for the parent row. These rules keep the occurrences of the template (xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent]), which a CDR checks on every composition.
+
+== An object that repeats is its own table
+
+When an attribute can hold more than one object, those objects go in a table of their own, below the table of the parent. Each object is one row.
+
+The table is named `+<parent table>_<name>+`. The name is the node's name in the template, or the attribute's name when the template does not name it. The table has these columns:
+
+[%header%autowidth.stretch]
+|===
+|Column |Logical type |Required |Holds
+|`id` |string |yes |the key of the row
+|`+<parent table>_id+` |string |yes |a foreign key to the parent row
+|`position` |integer |yes |the order of the row among the rows of the same parent, from 0. Only when the order is kept, see below.
+|===
+
+The order is kept only when the template says that it matters: the cardinality of the attribute in the template is ordered (`is_ordered`). Then the table has `position`, and `+(<parent table>_id, position)+` is unique. When the template says the order does not matter, the table has no `position`, and the export writes the rows in the order of their key. A `Set` has no order, so its table never has `position`. A `Hash` has a `key` column in place of `position`, unique within one parent.
+
+Most attributes in archetypes are not ordered, so most tables have no `position`. A producer does not fill a column that the template does not need (xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent]). If an element of the template is named "Position", it keeps the name, and the column of this specification becomes `oe_position` (<<_names_that_collide,Names that collide>>).
+
+In the example, "Confounding factors" is an element that repeats, in a list that the template orders. Its table is `body_weight_confounding_factors`:
+
+[%header%autowidth.stretch]
+|===
+|Column |Logical type |Holds
+|`id` |string |the key of the row
+|`body_weight_id` |string |the `body_weight` row it belongs to
+|`position` |integer |0 for the first factor, 1 for the second, and so on
+|`confounding_factors` |string |the text of one factor (DV_TEXT)
+|===
+
+A weighing with two confounding factors has one row in `body_weight` and two rows in `body_weight_confounding_factors`:
+
+[%header%autowidth.stretch]
+|===
+|id |body_weight_id |position |confounding_factors
+|f1 |w1 |0 |Wet nappy
+|f2 |w1 |1 |Recent feed
+|===
+
+The rules apply again inside the new table. An object in a row that does not repeat merges into the row, and one that repeats is a table below it.
+
+Entries repeat too. `COMPOSITION.content` is a list, so each entry archetype of the template is a table below `composition`, with `composition_id`. That is why `body_weight` has the column `composition_id`. It has `position` only when the template orders `content` and allows the entry more than once; for an observation that the template allows once, see <<_events_of_an_observation,Events of an observation>>. An entry's table is named after the entry alone, `body_weight` and not `composition_body_weight`. A SECTION adds nothing: the entries inside it are tables below `composition`, and the export puts them back in their sections.
+
+== A reference to another object
+
+Some attributes do not hold an object. They refer to one that is held somewhere else, with an `OBJECT_REF` or one of its subtypes. There are two cases.
+
+When the object is a row of the same contract, the reference is a foreign key column named `+<target table>_id+`. A composition refers to its EHR through `VERSIONED_COMPOSITION.owner_id`, so the `composition` table has a column `ehr_id`, a foreign key to `ehr.ehr_id`.
+
+Otherwise the reference merges like any other object, into the columns `+<x>_id+`, `+<x>_namespace+` and `+<x>_type+` (xref:types.adoc#_identifiers[Identifiers]).
+
+== Keys
+
+Every table has a key named `id`, a string. The `ehr` table is the one exception. The Reference Model gives an EHR an identifier, `ehr_id`, that a producer can set, so the `ehr` table uses `ehr_id` as its key.
+
+The contract does not say how keys are made. A producer already has keys of its own, and can use them.
+
+== Treatments
+
+xref:rm_mapping.adoc[Reference Model mapping] gives every attribute of the Reference Model one treatment. The treatment says what happens to the attribute: whether it is in the tables, and if not, where the export gets its value.
+
+The first five treatments are in the tables. They decide the shape of the tables:
+
+[%header%autowidth.stretch]
+|===
+|Treatment |Meaning |Example
+|stored |The attribute is one column of the row. |`EVENT_CONTEXT.start_time` is the column `start_time`.
+|flattened |An object that does not repeat. Its attributes become columns of the row, with the attribute's name as a prefix (<<_an_object_that_does_not_repeat_merges_into_its_parent,An object that does not repeat merges into its parent>>). |`COMPOSITION.composer` gives `composer_name`.
+|flattened, no prefix |The same, without the prefix (<<_an_object_that_does_not_repeat_merges_into_its_parent,An object that does not repeat merges into its parent>>). |`COMPOSITION.context` gives `start_time`, not `context_start_time`.
+|own table |An object that repeats. It is a table below the row (<<_an_object_that_repeats_is_its_own_table,An object that repeats is its own table>>). |`COMPOSITION.content` gives one table per entry, such as `body_weight`.
+|foreign key |A column that points at a row of another table of the contract (<<_a_reference_to_another_object,A reference to another object>>). |`composition.ehr_id`
+|===
+
+The other five are not in the tables. The export fills them in when it builds the composition:
+
+[%header%autowidth.stretch]
+|===
+|Treatment |Where the value comes from |Example
+|from the template |the template |`archetype_node_id`, `category`
+|export setting |a setting of the export, the same for every row |`language`
+|constant |this specification |`EHR_STATUS.is_queryable` is always `true`.
+|assigned on commit |the CDR, when the export commits the data |identifiers, versions, audit details
+|left out |nowhere: the export does not write it. A later version can add it. |`COMPOSITION.links`
+|===
+
+== Names from the template
+
+Elements, clusters and entries are named after their text in the template, in the template's primary language. The text becomes snake case:
+
+. Symbols that carry meaning are spelled out, as separate words (see the table below).
+. Accents are removed, and letters become lowercase.
+. Each run of other characters becomes one `+_+`. A `+_+` at the start or the end is dropped.
+
+[%header%autowidth.stretch]
+|===
+|Symbol in the text |Word in the name
+|`≥` `≤` `+>+` `+<+` `≠` |`gte` `lte` `gt` `lt` `ne`
+|`%` |`pct`
+|`±` |`plus_minus`
+|a subscript or superscript digit, such as `₂` |the digit, such as `2`
+|===
+
+Then:
+
+* A name that starts with a digit gets a `+_+` in front.
+* A name that is an SQL reserved word gets a `+_+` at the end.
+* A name longer than 63 bytes is cut, and gets a short hash of the full name at the end. This holds for every name, also for `+<parent table>_id+` (<<_an_object_that_repeats_is_its_own_table,An object that repeats is its own table>>), which can pass 63 bytes when the parent's name is close to it. PostgreSQL cuts a longer name without a warning, so the contract and the table would not agree.
+* Two names that come out the same are resolved by <<_names_that_collide,Names that collide>>.
+
+[%header%autowidth.stretch]
+|===
+|Text in the template |Name
+|State of dress |`state_of_dress`
+|SpO₂ |`spo2`
+|Stenosis ≥ 50% |`stenosis_gte_50_pct`
+|Fréquence cardiaque |`frequence_cardiaque`
+|1 minute |`+_1_minute+`
+|Order |`+order_+`
+|===
+
+=== Names that the template codes
+
+A template can constrain the name of a node to a coded text, with local codes of the archetype. The name then says what the node holds. In the TREAT registry template, a cluster of the SCORAD archetype is named "Head and neck", "Upper limbs", "Trunk" or "Lower limbs", and an element below it is named "Redness", "Thickness", "Crusting" or "Lichenification". A CDR checks such a name: it must be a DV_CODED_TEXT with one of the codes.
+
+* When the template allows one code, or fixes the text of the name to the text of one code, the name is fixed. The table and its columns are named after that text, and the export writes the name as a DV_CODED_TEXT with that code. The contract needs no column for it.
+* When the template allows several codes and fixes none, the name is a choice, and the row says which one it holds. The node gets a column `+<x>_name+`, a string whose valid values are the texts of the codes, where `+<x>+` is the name the node's columns start with. The node's table and columns are named after the first code. In a table of its own (sections <<_an_object_that_repeats_is_its_own_table,An object that repeats is its own table>> and <<_clusters,Clusters>>), `+<x>_name+` is required. Merged into its parent (<<_an_object_that_does_not_repeat_merges_into_its_parent,An object that does not repeat merges into its parent>>), it is set when the node has a value, and only then.
+
+The export writes the name as a DV_CODED_TEXT, with the code whose text the row holds and the terminology `local`. This keeps the term texts and their codes, which xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent] keeps, and holds them as one readable column. A name coded in an external terminology is not supported yet: the export writes it as a DV_TEXT.
+
+== Clusters
+
+A cluster archetype that fills a slot of the template is always a table of its own, even when the slot holds only one cluster. The table is named `+<parent table>_<cluster name>+`. It has the columns `id` and `+<parent table>_id+` of <<_an_object_that_repeats_is_its_own_table,An object that repeats is its own table>>, and `position` when the slot repeats in an ordered list. When the slot does not repeat, `+<parent table>_id+` is unique, so a parent row has at most one cluster row.
+
+In the example, the slot "Device" is filled by the cluster "Device". Its table is `body_weight_device`:
+
+[%header%autowidth.stretch]
+|===
+|Column |Logical type |Holds
+|`id` |string |the key of the row
+|`body_weight_id` |string |the `body_weight` row it belongs to; unique
+|`device_name` |string |the element "Device name"
+|`manufacturer` |string |the element "Manufacturer"
+|===
+
+A cluster row belongs to one parent row. Two parents never share a cluster row, and the contract has no shared table of devices, locations or people. If a template uses the same cluster archetype in two places, it gets two tables, one below each parent.
+
+A cluster archetype holds the data of one concept, such as a device or an anatomical location. With a table of its own, its columns stay together, and they have the same shape in every template that uses the archetype.
+
+A cluster that the archetype defines inline, without a slot, follows sections <<_an_object_that_does_not_repeat_merges_into_its_parent,An object that does not repeat merges into its parent>> and <<_an_object_that_repeats_is_its_own_table,An object that repeats is its own table>> like any other object. It merges into its parent when it does not repeat, and is a table when it repeats.
+
+== Events of an observation
+
+An OBSERVATION holds its data in a HISTORY of events. In the tables, each row of an observation's table is one event. How the export groups the rows into OBSERVATIONs depends on how often the template allows the observation in one composition:
+
+* When the template allows it once (its occurrences are `0..1` or `1..1`), the rows of one composition are the events of one OBSERVATION. The export writes them in the order of `time`. The table has `position` only when the template orders `HISTORY.events`, and then the export follows `position` instead.
+* When the template allows it more than once, each row is an OBSERVATION of its own, with one EVENT.
+
+The structures between the observation and its elements add nothing to the names. `OBSERVATION.data`, `HISTORY.events`, `EVENT.data`, `EVENT.state` and `OBSERVATION.protocol` are all flattened, no prefix. So the elements of the event's data, its state and the observation's protocol are all columns of the row, named after the elements.
+
+An element that the template puts in more than one event is one column, shared by the rows of all those events. The element is found by its path within the event, and the path includes the node's name, as an openEHR path does (`+items[at0004 and name/value='Trunk']+`). Two siblings with the same node id or the same archetype, which the template names apart, are two elements, each with its own columns or table.
+
+The event's own attributes are columns when the template leaves them open:
+
+[%header%autowidth.stretch]
+|===
+|Column |Logical type |Required |Holds
+|`event_type` |string |see below |which event of the template the row holds, by its name, such as `Any event` or `Birth`. Only when the template has more than one event.
+|`time` |timestamp |yes |`EVENT.time`
+|`width` |string |see below |`INTERVAL_EVENT.width`, an ISO 8601 duration (xref:types.adoc#_dates_and_times[Dates and times]). Only when an interval event of the template leaves its width open.
+|===
+
+Each of these columns is named `+oe_<name>+` when an element of the template has the same name (<<_names_that_collide,Names that collide>>).
+
+*The event.* `event_type` has a `quality` rule that lists the template's event names as its valid values. Most rows of most observations hold the generic event of the archetype, the one whose type in the template is `EVENT` itself, such as "Any event" in Blood pressure. Its subtypes, such as an `INTERVAL_EVENT` "24 hour average" or a `POINT_EVENT` "Birth", have a fixed meaning. When the template has exactly one generic event, `event_type` is optional and an empty value means the generic event: a producer names only the special events. When it has none, or more than one, `event_type` is required. The default is found by the type of the event in the template, not by its name, because a name is a label that changes with the language and with the template. `EVENT` is abstract, so the export writes the generic event as a `POINT_EVENT`.
+
+*The width and the math function.* An `INTERVAL_EVENT` has a `width` and a `math_function`. A template fixes both for an event such as "24 hour average": its width is `PT24H` and its function is openEHR code `146`, mean.
+
+* `math_function` is never a column. What an interval event computes, a mean or a maximum, is the meaning of that event in the template, not a value of each row. The export writes it from the template. A template whose interval event allows more than one math function cannot be compiled: the contract template must fix it, with one event for each function (xref:design.adoc#_contract_templates[Contract templates]).
+* `width` is a column only when an interval event of the template leaves it open, such as "Maximum" in Pulse, which says over how long the maximum was taken. When every interval event fixes its width, there is no column, and the export writes the width from the template. When there is a column, a rule says that `width` is set on the rows of the events that leave it open, and on no other rows. It is required when the template has only that one event.
+
+This follows xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent]: a value that the template fixes is part of the model, not of the data, so the producer never writes it.
+
+When the rows of one composition make one OBSERVATION, two more rules hold. An observation has one protocol, so the protocol's columns have the same values in every row of one composition. And each event appears in no more rows of one composition than the template allows that event.
+
+`HISTORY.origin` is the earliest `time` of the observation's events. `HISTORY.period`, `HISTORY.duration`, `HISTORY.summary` and `INTERVAL_EVENT.sample_count` are left out.
+
+In the example, Body weight has two events: the generic "Any event" and the point event "Birth". So `body_weight` has an optional `event_type`, and no `width`. The template does not order its events, so there is no `position`. Its columns are:
+
+[%header%autowidth.stretch]
+|===
+|Column |Logical type |From
+|`id` |string |the key of the row
+|`composition_id` |string |the composition (<<_an_object_that_repeats_is_its_own_table,An object that repeats is its own table>>)
+|`event_type` |string |`Birth`, or empty for `Any event`
+|`time` |timestamp |`EVENT.time`
+|`weight_magnitude` |number |"Weight", the magnitude
+|`weight_units` |string |"Weight", the units: `kg` or `g`
+|`comment` |string |"Comment"
+|`state_of_dress` |string |"State of dress", the text of one of its three local codes
+|===
+
+A composition that records a weight at birth and another a week later has two rows:
+
+[%header%autowidth.stretch]
+|===
+|id |composition_id |event_type |time |weight_magnitude |weight_units |state_of_dress
+|w1 |c1 |Birth |2026-03-01T08:15:00{plus}01:00 |3.4 |kg |Naked
+|w2 |c1 | |2026-03-08T10:00:00{plus}01:00 |3.6 |kg |
+|===
+
+The template allows Body weight once in a composition, so the export writes the two rows as one OBSERVATION with two events, in the order of their time: Birth, then Any event. If the template allowed Body weight more than once, each row would be an OBSERVATION of its own. In the same way, an Apgar score at 1, 5 and 10 minutes gives three rows, and one OBSERVATION with three events when the template allows the score once.
+
+== Names that collide
+
+Every column of a table must have a name of its own. Sometimes two columns would get the same name. Then one of them keeps the name, and the other changes. Which one keeps it:
+
+. A key always keeps its name: `id` and `+<parent table>_id+` (<<_an_object_that_repeats_is_its_own_table,An object that repeats is its own table>>), and the columns of the `ehr` and `composition` tables (sections xref:ehr_and_composition.adoc#_the_ehr_table[The ehr table] and xref:ehr_and_composition.adoc#_the_composition_table[The composition table]). A column of the template that would take it gets a number added after its template name, as in rule 3.
+. Between a column of the template and any other column that this specification defines, the column of the template keeps the name. The specification's column takes the prefix `+oe_+`. These columns are `position` and `key` (<<_an_object_that_repeats_is_its_own_table,An object that repeats is its own table>>), and `event_type`, `time` and `width` (<<_events_of_an_observation,Events of an observation>>).
+. Between two columns that come from the template, the node that comes first in the template keeps the name. The other gets a number added right after the node's name, so all the columns of that node move together. The number is the first from 2 that gives names that clash with nothing: `+_2+`, then `+_3+`, and so on.
+
+A number is used rather than the node id because clones of one archetype in a template, such as two "Systemic therapy" observations in different sections, share a node id: at an archetype root it is always `at0000`, so it tells a reader nothing and does not separate a third clone. A number always gives a new name. A name the template already gives is skipped, so if the template has a node named "Result 2", the second "Result" becomes `result_3`.
+
+Rule 2 follows xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent]. The names of the template are the names that clinicians reviewed, and a data team reads them first. The columns of this specification keep their plain names in almost every table, and take the prefix only where a clash makes them. `+oe_+` starts with a letter, so it is a valid name in every engine without quotes, which a leading `+_+` is not.
+
+For example, the Blood pressure archetype has an element "Position". An entry table has no `position` column unless the template orders it (<<_an_object_that_repeats_is_its_own_table,An object that repeats is its own table>>), so the element's column is simply `position`. If the table did have a position, the element would keep `position` and the column of <<_an_object_that_repeats_is_its_own_table,An object that repeats is its own table>> would be `oe_position`. In the same way, an element named "Time" in an observation takes `time`, and the time of the event becomes `oe_time`.
+
+Tables follow the same rules. The tables that this specification defines always keep their names: `ehr`, `composition` and `value_set_member` (sections xref:ehr_and_composition.adoc#_the_ehr_table[The ehr table], xref:ehr_and_composition.adoc#_the_composition_table[The composition table] and xref:types.adoc#_codes_from_a_fhir_value_set[Codes from a FHIR value set]). Between two tables of the template, the first keeps the name and the other gets a number added, as in rule 3. So a template whose entry is named "Value set member" has the table `value_set_member_2`, and the table of value set members keeps its name in every contract, whether or not that contract uses it.
+
+The rule compares whole column names, after they are cut to 63 bytes, so a clash can come from two different elements. Suppose Body weight also had an element "Weight units", a DV_TEXT, after "Weight". Its column would be `weight_units`, the same as the units column of "Weight". "Weight" comes first and keeps the name, so the new element's column becomes `weight_units_2`.
+
+== Activities of an instruction
+
+An INSTRUCTION says what should be done, such as a medication order. The Reference Model gives it a list of ACTIVITY objects, each with a `description` that holds the elements of the archetype, and a few attributes of its own.
+
+In a contract, an instruction has at most one activity. Each row of an instruction's table is one INSTRUCTION with its one ACTIVITY, as each row of an observation's table is one event (<<_events_of_an_observation,Events of an observation>>). `INSTRUCTION.activities` and `ACTIVITY.description` are flattened, no prefix, so the elements of the activity are columns of the instruction's row, named after the elements, next to the elements of the protocol. In the medication order, "Medication item" in the activity's description is the column `medication_item` of the table `medication_order`. A cluster or an element that repeats inside the activity is a table below the instruction's table, as anywhere else (<<_an_object_that_repeats_is_its_own_table,An object that repeats is its own table>>).
+
+Archetypes almost always define one activity, such as "Order" (`at0001`) in the medication order. A template that keeps more than one kind of activity cannot be compiled, because a row could not say which of them it holds: the contract template must keep one (xref:design.adoc#_contract_templates[Contract templates]). When the template allows the activity more than once, the contract still holds one in each instruction, and a second activity is a second instruction. When the template makes the activity optional, its elements are optional too, and a row whose activity columns are all empty is an instruction without an activity.
+
+The remaining attributes of `INSTRUCTION` and `ACTIVITY` (`narrative`, `expiry_time`, `wf_definition`, `timing`, `action_archetype_id`) are either derived from the template on export or left out because they serve workflow engines rather than clinical content; see xref:rm_mapping.adoc[Reference Model mapping] for each attribute's treatment and rationale. A template that requires `narrative`, `expiry_time`, `wf_definition`, or `timing` cannot be compiled, because the export could not write a value that the template would accept.
+
+== Evaluations and admin entries
+
+An EVALUATION, such as a problem or diagnosis, and an ADMIN_ENTRY, such as a triage or an admission, have no events and no activities. Each row of their table is one entry. `ENTRY.data` is flattened, no prefix, so the elements of the entry are columns of its row, named after the elements. In a template with the admin entry Triage (`openEHR-EHR-ADMIN_ENTRY.triage.v0`), the elements "Priority assignment", "Rationale" and "Disposition" are the columns `priority_assignment`, `rationale` and `disposition` of the table `triage`. A cluster or an element that repeats is a table below the entry's table, as anywhere else (<<_an_object_that_repeats_is_its_own_table,An object that repeats is its own table>>).
+
+An EVALUATION is a CARE_ENTRY, so it also has a `protocol`, which is flattened, no prefix, into the same row. An ADMIN_ENTRY is not a CARE_ENTRY: it records an administrative fact, not care, and it has `data` only.
+
+When the template allows the entry once in a composition (its occurrences are `0..1` or `1..1`), the table has a rule `+<table>_once+`: a composition has at most one row. When it allows more, each row is an entry of its own, and the export writes one EVALUATION or ADMIN_ENTRY for each row. The other attributes of the entry follow ENTRY and CARE_ENTRY in xref:rm_mapping.adoc[Reference Model mapping].
+
+This follows xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent]: these entries hold nothing but the elements the modeller defined, so they need nothing but those columns.
+
+== Actions
+
+An ACTION records something that was done, such as a procedure or a dose of a medication. Each row of an action's table is one ACTION, with a required `time` timestamp column for `ACTION.time` (named `oe_time` if an element of the template is already named `time`, see <<_names_that_collide,Names that collide>>). `ACTION.description` and `protocol` are flattened, no prefix, so their elements become columns of the row. In the procedure action (`openEHR-EHR-ACTION.procedure.v1`), "Procedure name" is the column `procedure_name` of the table `procedure`. A cluster or an element that repeats is a table below the action's table (<<_an_object_that_repeats_is_its_own_table,An object that repeats is its own table>>).
+
+The remaining attributes of `ACTION` and `ISM_TRANSITION` (`ism_transition`, `instruction_details`, `transition`, `reason`) are derived from the template or left out; see xref:rm_mapping.adoc[Reference Model mapping] for the full per-attribute breakdown.
+
+*The state of an action.* An archetype names the steps of its pathway, such as "Procedure planned", "Procedure cancelled" and "Procedure completed", and binds each step to one state of the instruction state machine: planned, cancelled, completed. In a contract, a row of an action means that the action was carried out. There is no column for its state or its step, and the export writes the state completed (`openehr` 532), with the template's careflow step whose state is completed:
+
+* When the template has one completed step, such as "Procedure completed", the export writes that step.
+* When it has more than one, such as "Medication course completed" and "Prescription fulfilled" in the medication action, a row cannot say which, so the export writes the state completed and no careflow step. A template that requires the careflow step cannot be compiled.
+* When it keeps one step only, whatever its state, the template fixes it, and the export writes that step and its state. A template that keeps only "Dose administered" (active) records doses that were given.
+* When it has steps and none of them is completed, and more than one step, the template cannot be compiled: a contract template must keep a completed step, or one step only (xref:design.adoc#_contract_templates[Contract templates]).
+
+The cost is that a contract cannot record an action that did not happen as planned: a cancelled procedure, a postponed appointment or a suspended medication. These are states of a workflow. A system that manages the workflow holds them, and a contract holds what was done. A template that keeps one step, such as a template for cancellations only, can still record that step. This follows xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent]: the contract keeps the elements the modeller defined for the action, and leaves the state machine, which serves workflow engines, to the template. A template that requires `instruction_details`, or the `transition` or `reason` of its careflow step, cannot be compiled, because the export could not write a value that the template would accept.

@@ -1,6 +1,6 @@
 include::partial$module_vars.adoc[]
 
-= 17. Reference Model mapping
+= Reference Model mapping
 
 This section is generated from the BMM files of RM 1.1.0 and BASE 1.2.0 (`sources/openehr-bmm/`) and from the decisions in https://github.com/medblocks/openehr-on-sql/blob/main/docs/rm-decisions.yaml[`rm-decisions.yaml`]. Edit the decisions, not this section, and run `uv run scripts/rm_mapping.py`. The script fails if an attribute of a listed class has no decision.
 
@@ -106,7 +106,7 @@ ____
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
 |`namespace` | |1..1 |`String` |stored |`+<x>_namespace+` |The system in which the identifier is unique.
-|`type` | |1..1 |`String` |stored |`+<x>_type+` |The RM type of the object that is referred to. When the reference points to a table of the contract, the reference is a foreign key instead (xref:interface_and_tables.adoc#_9_4_a_reference_to_another_object[section 9.4]).
+|`type` | |1..1 |`String` |stored |`+<x>_type+` |The RM type of the object that is referred to. When the reference points to a table of the contract, the reference is a foreign key instead (xref:table_mapping.adoc#_a_reference_to_another_object[References]).
 |`id` | |1..1 |`OBJECT_ID` |flattened |`+<x>_id+` |The identifier of the object that is referred to.
 |===
 
@@ -122,7 +122,7 @@ Inherits from `OBJECT_REF`.
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
 |`namespace` |OBJECT_REF |1..1 |`String` |stored |`+<x>_namespace+` |The system in which the identifier is unique.
-|`type` |OBJECT_REF |1..1 |`String` |stored |`+<x>_type+` |The RM type of the object that is referred to. When the reference points to a table of the contract, the reference is a foreign key instead (xref:interface_and_tables.adoc#_9_4_a_reference_to_another_object[section 9.4]).
+|`type` |OBJECT_REF |1..1 |`String` |stored |`+<x>_type+` |The RM type of the object that is referred to. When the reference points to a table of the contract, the reference is a foreign key instead (xref:table_mapping.adoc#_a_reference_to_another_object[References]).
 |`id` |OBJECT_REF |1..1 |`OBJECT_ID` |flattened |`+<x>_id+` |The identifier of the object that is referred to.
 |===
 
@@ -140,7 +140,7 @@ Inherits from `OBJECT_REF`.
 |`path` | |0..1 |`String` |stored |`+<x>_path+` |The path inside the object that is referred to.
 |`id` | |1..1 |`UID_BASED_ID` |flattened |`+<x>_id+` |The identifier of the object that is referred to.
 |`namespace` |OBJECT_REF |1..1 |`String` |stored |`+<x>_namespace+` |The system in which the identifier is unique.
-|`type` |OBJECT_REF |1..1 |`String` |stored |`+<x>_type+` |The RM type of the object that is referred to. When the reference points to a table of the contract, the reference is a foreign key instead (xref:interface_and_tables.adoc#_9_4_a_reference_to_another_object[section 9.4]).
+|`type` |OBJECT_REF |1..1 |`String` |stored |`+<x>_type+` |The RM type of the object that is referred to. When the reference points to a table of the contract, the reference is a foreign key instead (xref:table_mapping.adoc#_a_reference_to_another_object[References]).
 |===
 
 == Data types
@@ -170,8 +170,8 @@ Inherits from `DATA_VALUE`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`value` | |1..1 |`DV_CODED_TEXT` |flattened |`+<x>, <x>_code, <x>_terminology; or <x> alone for local codes+` |The coded text of the state, with the columns and the rules of any coded text. The attribute value adds no name part (xref:types.adoc#_12_5_states[section 12.5]).
-|`is_terminal` | |1..1 |`Boolean` |from the template | |The value the template fixes, else false. Whether a state ends the state machine is part of the model, not of each row (xref:types.adoc#_12_5_states[section 12.5]).
+|`value` | |1..1 |`DV_CODED_TEXT` |flattened |`+<x>, <x>_code, <x>_terminology; or <x> alone for local codes+` |The coded text of the state, with the columns and the rules of any coded text. The attribute value adds no name part (xref:types.adoc#_states[States]).
+|`is_terminal` | |1..1 |`Boolean` |from the template | |The value the template fixes, else false. Whether a state ends the state machine is part of the model, not of each row (xref:types.adoc#_states[States]).
 |===
 
 === DV_IDENTIFIER
@@ -221,7 +221,7 @@ Inherits from `DV_TEXT`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`defining_code` | |1..1 |`CODE_PHRASE` |flattened, no prefix |`+<x>_code, <x>_terminology+` |The code merges into the coded text without a prefix, so the group is <x>, <x>_code and <x>_terminology. When the template binds local codes, the code and the terminology come from the template and <x> holds the text of the code (xref:types.adoc#_12_1_column_groups[section 12.1]).
+|`defining_code` | |1..1 |`CODE_PHRASE` |flattened, no prefix |`+<x>_code, <x>_terminology+` |The code merges into the coded text without a prefix, so the group is <x>, <x>_code and <x>_terminology. When the template binds local codes, the code and the terminology come from the template and <x> holds the text of the code (xref:types.adoc#_column_groups[Column groups]).
 |`value` |DV_TEXT |1..1 |`String` |stored |`+<x>+` |The text.
 |`hyperlink` |DV_TEXT |0..1 |`DV_URI` |left out | |Display markup. Templates rarely constrain it.
 |`formatting` |DV_TEXT |0..1 |`String` |left out | |Display markup. Templates rarely constrain it.
@@ -239,7 +239,7 @@ ____
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`terminology_id` | |1..1 |`TERMINOLOGY_ID` |flattened |`+<x>_terminology+` |A TERMINOLOGY_ID is one string, named terminology as in the FLAT format (xref:interface_and_tables.adoc#_9_2_an_object_that_does_not_repeat_merges_into_its_parent[section 9.2]). For a code of a FHIR value set, it is the URI of the code system (xref:types.adoc#_12_4_codes_from_a_fhir_value_set[section 12.4]).
+|`terminology_id` | |1..1 |`TERMINOLOGY_ID` |flattened |`+<x>_terminology+` |A TERMINOLOGY_ID is one string, named terminology as in the FLAT format (xref:table_mapping.adoc#_an_object_that_does_not_repeat_merges_into_its_parent[Flattening non-repeating objects]). For a code of a FHIR value set, it is the URI of the code system (xref:types.adoc#_codes_from_a_fhir_value_set[Codes from a FHIR value set]).
 |`code_string` | |1..1 |`String` |stored |`+<x>_code+` |The code.
 |`preferred_term` | |0..1 |`String` |left out | |The text of the coded text carries the term.
 |===
@@ -269,7 +269,7 @@ Inherits from `DATA_VALUE`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`items` | |1..++*++ |`+List<DV_TEXT>+` |left out | |Deprecated in the Reference Model, which says to use a DV_TEXT formatted as Markdown instead. A template that uses it is refused (xref:interface_and_tables.adoc#_8_1_compile[section 8.1]).
+|`items` | |1..++*++ |`+List<DV_TEXT>+` |left out | |Deprecated in the Reference Model, which says to use a DV_TEXT formatted as Markdown instead. A template that uses it is refused (xref:contract_lifecycle.adoc#_compile[Compile]).
 |===
 
 === DV_ORDERED (abstract)
@@ -331,7 +331,7 @@ Inherits from `DV_ORDERED`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`magnitude_status` | |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`magnitude_status` | |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
 |`accuracy` | |0..1 |`Any` |left out | |Accuracy is a property of the device or method, rarely of a value.
 |`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
 |`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
@@ -351,7 +351,7 @@ Inherits from `DV_QUANTIFIED`.
 |attribute |from |occurrences |type |treatment |columns |reason
 |`accuracy_is_percent` | |0..1 |`Boolean` |left out | |Accuracy is left out.
 |`accuracy` | |0..1 |`Real` |left out | |Accuracy is left out.
-|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
 |`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
 |`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
 |`other_reference_ranges` |DV_ORDERED |0..++*++ |`+List<REFERENCE_RANGE<DV_ORDERED>>+` |left out | |A list would need its own table.
@@ -369,7 +369,7 @@ Inherits from `DV_QUANTIFIED`.
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
 |`accuracy` | |0..1 |`DV_AMOUNT` |left out | |Accuracy is left out.
-|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
 |`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
 |`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
 |`other_reference_ranges` |DV_ORDERED |0..++*++ |`+List<REFERENCE_RANGE<DV_ORDERED>>+` |left out | |A list would need its own table.
@@ -388,14 +388,14 @@ Inherits from `DV_AMOUNT`.
 |attribute |from |occurrences |type |treatment |columns |reason
 |`magnitude` | |1..1 |`Real` |stored |`+<x>_magnitude+` |The number.
 |`precision` | |0..1 |`Integer` |from the template | |The template's constraint. A producer does not repeat it on every row.
-|`units` | |1..1 |`String` |stored |`+<x>_units+` |The units, in UCUM. When the template allows one unit, it comes from the template, and the magnitude is the column <x> (xref:types.adoc#_12_1_column_groups[section 12.1]).
+|`units` | |1..1 |`String` |stored |`+<x>_units+` |The units, in UCUM. When the template allows one unit, it comes from the template, and the magnitude is the column <x> (xref:types.adoc#_column_groups[Column groups]).
 |`normal_range` | |0..1 |`+DV_INTERVAL<DV_QUANTITY>+` |left out | |See DV_ORDERED.
 |`other_reference_ranges` | |0..++*++ |`+List<REFERENCE_RANGE<DV_QUANTITY>>+` |left out | |See DV_ORDERED.
 |`units_system` | |0..1 |`String` |left out | |Units are UCUM.
 |`units_display_name` | |0..1 |`String` |left out | |Display text.
 |`accuracy_is_percent` |DV_AMOUNT |0..1 |`Boolean` |left out | |Accuracy is left out.
 |`accuracy` |DV_AMOUNT |0..1 |`Real` |left out | |Accuracy is left out.
-|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
 |`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
 |===
 
@@ -415,7 +415,7 @@ Inherits from `DV_AMOUNT`.
 |`other_reference_ranges` | |0..++*++ |`+List<REFERENCE_RANGE<DV_COUNT>>+` |left out | |See DV_ORDERED.
 |`accuracy_is_percent` |DV_AMOUNT |0..1 |`Boolean` |left out | |Accuracy is left out.
 |`accuracy` |DV_AMOUNT |0..1 |`Real` |left out | |Accuracy is left out.
-|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
 |`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
 |===
 
@@ -438,7 +438,7 @@ Inherits from `PROPORTION_KIND`, `DV_AMOUNT`.
 |`other_reference_ranges` | |0..++*++ |`+List<REFERENCE_RANGE<DV_PROPORTION>>+` |left out | |See DV_ORDERED.
 |`accuracy_is_percent` |DV_AMOUNT |0..1 |`Boolean` |left out | |Accuracy is left out.
 |`accuracy` |DV_AMOUNT |0..1 |`Real` |left out | |Accuracy is left out.
-|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
 |`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
 |===
 
@@ -453,7 +453,7 @@ Inherits from `DV_ORDERED`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`symbol` | |1..1 |`DV_CODED_TEXT` |flattened |`+<x>_symbol, <x>_code, <x>_terminology+` |The coded text of the ordinal. When its codes are local, <x>_symbol holds the text and the code comes from the template (xref:types.adoc#_12_1_column_groups[section 12.1]).
+|`symbol` | |1..1 |`DV_CODED_TEXT` |flattened |`+<x>_symbol, <x>_code, <x>_terminology+` |The coded text of the ordinal. When its codes are local, <x>_symbol holds the text and the code comes from the template (xref:types.adoc#_column_groups[Column groups]).
 |`value` | |1..1 |`Integer` |stored |`+<x>+` |The ordinal number. The attribute value adds no name part.
 |`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
 |`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
@@ -471,7 +471,7 @@ Inherits from `DV_ORDERED`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`symbol` | |1..1 |`DV_CODED_TEXT` |flattened |`+<x>_symbol, <x>_code, <x>_terminology+` |The coded text of the scale value. When its codes are local, <x>_symbol holds the text and the code comes from the template (xref:types.adoc#_12_1_column_groups[section 12.1]).
+|`symbol` | |1..1 |`DV_CODED_TEXT` |flattened |`+<x>_symbol, <x>_code, <x>_terminology+` |The coded text of the scale value. When its codes are local, <x>_symbol holds the text and the code comes from the template (xref:types.adoc#_column_groups[Column groups]).
 |`value` | |1..1 |`Real` |stored |`+<x>+` |The scale value.
 |`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
 |`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
@@ -490,7 +490,7 @@ Inherits from `DV_ABSOLUTE_QUANTITY`.
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
 |`accuracy` | |0..1 |`DV_DURATION` |left out | |Accuracy is left out.
-|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
 |`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
 |`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
 |`other_reference_ranges` |DV_ORDERED |0..++*++ |`+List<REFERENCE_RANGE<DV_ORDERED>>+` |left out | |A list would need its own table.
@@ -507,9 +507,9 @@ Inherits from `DV_TEMPORAL`, `Iso8601_date`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`value` | |1..1 |`String` |stored |`+<x>+` |A complete date (xref:types.adoc#_10_3_dates_and_times[section 10.3]).
+|`value` | |1..1 |`String` |stored |`+<x>+` |A complete date (xref:types.adoc#_dates_and_times[Dates and times]).
 |`accuracy` |DV_TEMPORAL |0..1 |`DV_DURATION` |left out | |Accuracy is left out.
-|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
 |`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
 |`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
 |`other_reference_ranges` |DV_ORDERED |0..++*++ |`+List<REFERENCE_RANGE<DV_ORDERED>>+` |left out | |A list would need its own table.
@@ -526,9 +526,9 @@ Inherits from `DV_TEMPORAL`, `Iso8601_time`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`value` | |1..1 |`String` |stored |`+<x>+` |A complete time with an offset (xref:types.adoc#_10_3_dates_and_times[section 10.3]).
+|`value` | |1..1 |`String` |stored |`+<x>+` |A complete time with an offset (xref:types.adoc#_dates_and_times[Dates and times]).
 |`accuracy` |DV_TEMPORAL |0..1 |`DV_DURATION` |left out | |Accuracy is left out.
-|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
 |`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
 |`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
 |`other_reference_ranges` |DV_ORDERED |0..++*++ |`+List<REFERENCE_RANGE<DV_ORDERED>>+` |left out | |A list would need its own table.
@@ -545,9 +545,9 @@ Inherits from `DV_TEMPORAL`, `Iso8601_date_time`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`value` | |1..1 |`String` |stored |`+<x>+` |A complete date and time with an offset (xref:types.adoc#_10_3_dates_and_times[section 10.3]).
+|`value` | |1..1 |`String` |stored |`+<x>+` |A complete date and time with an offset (xref:types.adoc#_dates_and_times[Dates and times]).
 |`accuracy` |DV_TEMPORAL |0..1 |`DV_DURATION` |left out | |Accuracy is left out.
-|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
 |`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
 |`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
 |`other_reference_ranges` |DV_ORDERED |0..++*++ |`+List<REFERENCE_RANGE<DV_ORDERED>>+` |left out | |A list would need its own table.
@@ -567,7 +567,7 @@ Inherits from `DV_AMOUNT`, `Iso8601_duration`.
 |`value` | |1..1 |`String` |stored |`+<x>+` |An ISO 8601 duration as text.
 |`accuracy_is_percent` |DV_AMOUNT |0..1 |`Boolean` |left out | |Accuracy is left out.
 |`accuracy` |DV_AMOUNT |0..1 |`Real` |left out | |Accuracy is left out.
-|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent]). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
 |`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
 |`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
 |`other_reference_ranges` |DV_ORDERED |0..++*++ |`+List<REFERENCE_RANGE<DV_ORDERED>>+` |left out | |A list would need its own table.
@@ -712,12 +712,12 @@ Inherits from `PATHABLE`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`name` | |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:interface_and_tables.adoc#_9_7_names_from_the_template[section 9.7]).
+|`name` | |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:table_mapping.adoc#_names_from_the_template[Names from the template]).
 |`archetype_node_id` | |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
 |`uid` | |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
 |`links` | |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
 |`archetype_details` | |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
-|`feeder_audit` | |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_3_2_contexts_of_use_producers_and_consumers[section 3.2]).
+|`feeder_audit` | |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use]).
 |===
 
 === LINK
@@ -908,10 +908,10 @@ ____
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
 |`system_id` | |1..1 |`HIER_OBJECT_ID` |assigned on commit | |The identifier of the CDR.
-|`ehr_id` | |1..1 |`HIER_OBJECT_ID` |stored |`ehr_id` |The key of the ehr table. A HIER_OBJECT_ID, and SHOULD be a UUID, so that the CDR can use it as given (xref:ehr_and_composition.adoc#_13_1_ehr[section 13.1]).
+|`ehr_id` | |1..1 |`HIER_OBJECT_ID` |stored |`ehr_id` |The key of the ehr table. A HIER_OBJECT_ID, and SHOULD be a UUID, so that the CDR can use it as given (xref:ehr_and_composition.adoc#_the_ehr_class[The EHR class]).
 |`contributions` | |0..++*++ |`+List<OBJECT_REF>+` |assigned on commit | |The change sets of a versioned repository.
 |`ehr_status` | |1..1 |`OBJECT_REF` |flattened, no prefix | |The EHR_STATUS merges into the ehr row without a prefix. The RM holds it as a reference to a versioned object; the contract holds its current state.
-|`ehr_access` | |1..1 |`OBJECT_REF` |assigned on commit | |Access control belongs to the system that holds the data (xref:design.adoc#_3_2_contexts_of_use_producers_and_consumers[section 3.2]).
+|`ehr_access` | |1..1 |`OBJECT_REF` |assigned on commit | |Access control belongs to the system that holds the data (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use]).
 |`compositions` | |0..++*++ |`+List<OBJECT_REF>+` |own table |`composition.ehr_id` |The rows of the composition table whose ehr_id is this row's ehr_id.
 |`directory` | |0..1 |`OBJECT_REF` |left out | |Folders organise compositions inside a CDR. No composition template constrains them.
 |`time_created` | |1..1 |`DV_DATE_TIME` |assigned on commit | |The time the CDR created the EHR.
@@ -989,7 +989,7 @@ Inherits from `LOCATABLE`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`subject` | |1..1 |`PARTY_SELF` |flattened |`subject_id, subject_namespace` |The subject of care, as a PARTY_SELF whose external_ref merges without a prefix. Its id is written as a GENERIC_ID whose scheme is the namespace, and its type is fixed as PERSON. Required in a contract (xref:ehr_and_composition.adoc#_13_6_ehr_status[section 13.6]).
+|`subject` | |1..1 |`PARTY_SELF` |flattened |`subject_id, subject_namespace` |The subject of care, as a PARTY_SELF whose external_ref merges without a prefix. Its id is written as a GENERIC_ID whose scheme is the namespace, and its type is fixed as PERSON. Required in a contract (xref:ehr_and_composition.adoc#_ehr_status[EHR_STATUS]).
 |`is_queryable` | |1..1 |`Boolean` |constant | |True, the default of the REST API. A flag of the record in the CDR.
 |`is_modifiable` | |1..1 |`Boolean` |constant | |True, the default of the REST API. A flag of the record in the CDR.
 |`other_details` | |0..1 |`ITEM_STRUCTURE` |left out | |Archetyped by an EHR_STATUS archetype, which is not part of the composition template.
@@ -998,7 +998,7 @@ Inherits from `LOCATABLE`.
 |`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
 |`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
 |`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |constant | |archetype_id openEHR-EHR-EHR_STATUS.generic.v1 and rm_version 1.1.0. An EHR_STATUS is an archetype root, and the RM requires archetype_details on every archetype root (LOCATABLE invariant Archetyped_valid).
-|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_3_2_contexts_of_use_producers_and_consumers[section 3.2]).
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use]).
 |===
 
 === VERSIONED_COMPOSITION
@@ -1036,12 +1036,12 @@ Inherits from `LOCATABLE`.
 |`context` | |0..1 |`EVENT_CONTEXT` |flattened, no prefix | |The EVENT_CONTEXT merges into the composition row without a prefix.
 |`composer` | |1..1 |`PARTY_PROXY` |flattened |`composer_name` |A PARTY_IDENTIFIED. Required, and different for each composition.
 |`content` | |0..++*++ |`+List<CONTENT_ITEM>+` |own table |`+<entry table>.composition_id+` |One table for each entry archetype of the template.
-|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:interface_and_tables.adoc#_9_7_names_from_the_template[section 9.7]).
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:table_mapping.adoc#_names_from_the_template[Names from the template]).
 |`archetype_node_id` |LOCATABLE |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
 |`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
 |`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
 |`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
-|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_3_2_contexts_of_use_producers_and_consumers[section 3.2]).
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use]).
 |===
 
 === EVENT_CONTEXT
@@ -1083,12 +1083,12 @@ Inherits from `CONTENT_ITEM`.
 |`workflow_id` | |0..1 |`OBJECT_REF` |left out | |A reference into a workflow engine, which a contract does not hold.
 |`subject` | |1..1 |`PARTY_PROXY` |constant | |PARTY_SELF: the subject of the EHR. A contract records data about its subject only.
 |`provider` | |0..1 |`PARTY_PROXY` |left out | |A party that templates rarely constrain.
-|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:interface_and_tables.adoc#_9_7_names_from_the_template[section 9.7]).
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:table_mapping.adoc#_names_from_the_template[Names from the template]).
 |`archetype_node_id` |LOCATABLE |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
 |`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
 |`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
 |`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
-|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_3_2_contexts_of_use_producers_and_consumers[section 3.2]).
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use]).
 |===
 
 === CARE_ENTRY (abstract)
@@ -1102,7 +1102,7 @@ Inherits from `ENTRY`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`protocol` | |0..1 |`ITEM_STRUCTURE` |flattened |`the columns of its elements` |The elements that the template defines merge into the entry's row (xref:interface_and_tables.adoc#_9_2_an_object_that_does_not_repeat_merges_into_its_parent[section 9.2]).
+|`protocol` | |0..1 |`ITEM_STRUCTURE` |flattened |`the columns of its elements` |The elements that the template defines merge into the entry's row (xref:table_mapping.adoc#_an_object_that_does_not_repeat_merges_into_its_parent[Flattening non-repeating objects]).
 |`guideline_id` | |0..1 |`OBJECT_REF` |left out | |A reference to a guideline, which a template does not constrain.
 |`language` |ENTRY |1..1 |`CODE_PHRASE` |export setting | |The language of the composition (COMPOSITION.language).
 |`encoding` |ENTRY |1..1 |`CODE_PHRASE` |constant | |UTF-8 (IANA_character-sets).
@@ -1110,12 +1110,12 @@ Inherits from `ENTRY`.
 |`workflow_id` |ENTRY |0..1 |`OBJECT_REF` |left out | |A reference into a workflow engine, which a contract does not hold.
 |`subject` |ENTRY |1..1 |`PARTY_PROXY` |constant | |PARTY_SELF: the subject of the EHR. A contract records data about its subject only.
 |`provider` |ENTRY |0..1 |`PARTY_PROXY` |left out | |A party that templates rarely constrain.
-|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:interface_and_tables.adoc#_9_7_names_from_the_template[section 9.7]).
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:table_mapping.adoc#_names_from_the_template[Names from the template]).
 |`archetype_node_id` |LOCATABLE |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
 |`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
 |`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
 |`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
-|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_3_2_contexts_of_use_producers_and_consumers[section 3.2]).
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use]).
 |===
 
 === OBSERVATION
@@ -1129,9 +1129,9 @@ Inherits from `CARE_ENTRY`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`data` | |1..1 |`+HISTORY<ITEM_STRUCTURE>+` |flattened, no prefix |`the columns of its events` |Each row is one event of the history (xref:interface_and_tables.adoc#_9_9_events_of_an_observation[section 9.9]).
-|`state` | |0..1 |`+HISTORY<ITEM_STRUCTURE>+` |left out | |A second history of the subject's state, with events of its own. Archetypes record state on each event instead (EVENT.state, xref:interface_and_tables.adoc#_9_9_events_of_an_observation[section 9.9]): none of the observation archetypes of CKM defines this history.
-|`protocol` |CARE_ENTRY |0..1 |`ITEM_STRUCTURE` |flattened |`the columns of its elements` |The elements that the template defines merge into the entry's row (xref:interface_and_tables.adoc#_9_2_an_object_that_does_not_repeat_merges_into_its_parent[section 9.2]).
+|`data` | |1..1 |`+HISTORY<ITEM_STRUCTURE>+` |flattened, no prefix |`the columns of its events` |Each row is one event of the history (xref:table_mapping.adoc#_events_of_an_observation[Events of an observation]).
+|`state` | |0..1 |`+HISTORY<ITEM_STRUCTURE>+` |left out | |A second history of the subject's state, with events of its own. Archetypes record state on each event instead (EVENT.state, xref:table_mapping.adoc#_events_of_an_observation[Events of an observation]): none of the observation archetypes of CKM defines this history.
+|`protocol` |CARE_ENTRY |0..1 |`ITEM_STRUCTURE` |flattened |`the columns of its elements` |The elements that the template defines merge into the entry's row (xref:table_mapping.adoc#_an_object_that_does_not_repeat_merges_into_its_parent[Flattening non-repeating objects]).
 |`guideline_id` |CARE_ENTRY |0..1 |`OBJECT_REF` |left out | |A reference to a guideline, which a template does not constrain.
 |`language` |ENTRY |1..1 |`CODE_PHRASE` |export setting | |The language of the composition (COMPOSITION.language).
 |`encoding` |ENTRY |1..1 |`CODE_PHRASE` |constant | |UTF-8 (IANA_character-sets).
@@ -1139,12 +1139,12 @@ Inherits from `CARE_ENTRY`.
 |`workflow_id` |ENTRY |0..1 |`OBJECT_REF` |left out | |A reference into a workflow engine, which a contract does not hold.
 |`subject` |ENTRY |1..1 |`PARTY_PROXY` |constant | |PARTY_SELF: the subject of the EHR. A contract records data about its subject only.
 |`provider` |ENTRY |0..1 |`PARTY_PROXY` |left out | |A party that templates rarely constrain.
-|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:interface_and_tables.adoc#_9_7_names_from_the_template[section 9.7]).
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:table_mapping.adoc#_names_from_the_template[Names from the template]).
 |`archetype_node_id` |LOCATABLE |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
 |`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
 |`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
 |`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
-|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_3_2_contexts_of_use_producers_and_consumers[section 3.2]).
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use]).
 |===
 
 === EVALUATION
@@ -1158,8 +1158,8 @@ Inherits from `CARE_ENTRY`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`data` | |1..1 |`ITEM_STRUCTURE` |flattened, no prefix |`the columns of its elements` |The elements that the template defines merge into the entry's row. Each row is one evaluation (xref:interface_and_tables.adoc#_9_12_evaluations_and_admin_entries[section 9.12]).
-|`protocol` |CARE_ENTRY |0..1 |`ITEM_STRUCTURE` |flattened |`the columns of its elements` |The elements that the template defines merge into the entry's row (xref:interface_and_tables.adoc#_9_2_an_object_that_does_not_repeat_merges_into_its_parent[section 9.2]).
+|`data` | |1..1 |`ITEM_STRUCTURE` |flattened, no prefix |`the columns of its elements` |The elements that the template defines merge into the entry's row. Each row is one evaluation (xref:table_mapping.adoc#_evaluations_and_admin_entries[Evaluations and admin entries]).
+|`protocol` |CARE_ENTRY |0..1 |`ITEM_STRUCTURE` |flattened |`the columns of its elements` |The elements that the template defines merge into the entry's row (xref:table_mapping.adoc#_an_object_that_does_not_repeat_merges_into_its_parent[Flattening non-repeating objects]).
 |`guideline_id` |CARE_ENTRY |0..1 |`OBJECT_REF` |left out | |A reference to a guideline, which a template does not constrain.
 |`language` |ENTRY |1..1 |`CODE_PHRASE` |export setting | |The language of the composition (COMPOSITION.language).
 |`encoding` |ENTRY |1..1 |`CODE_PHRASE` |constant | |UTF-8 (IANA_character-sets).
@@ -1167,12 +1167,12 @@ Inherits from `CARE_ENTRY`.
 |`workflow_id` |ENTRY |0..1 |`OBJECT_REF` |left out | |A reference into a workflow engine, which a contract does not hold.
 |`subject` |ENTRY |1..1 |`PARTY_PROXY` |constant | |PARTY_SELF: the subject of the EHR. A contract records data about its subject only.
 |`provider` |ENTRY |0..1 |`PARTY_PROXY` |left out | |A party that templates rarely constrain.
-|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:interface_and_tables.adoc#_9_7_names_from_the_template[section 9.7]).
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:table_mapping.adoc#_names_from_the_template[Names from the template]).
 |`archetype_node_id` |LOCATABLE |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
 |`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
 |`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
 |`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
-|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_3_2_contexts_of_use_producers_and_consumers[section 3.2]).
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use]).
 |===
 
 === ADMIN_ENTRY
@@ -1186,19 +1186,19 @@ Inherits from `ENTRY`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`data` | |1..1 |`ITEM_STRUCTURE` |flattened, no prefix |`the columns of its elements` |The elements that the template defines merge into the entry's row. Each row is one admin entry (xref:interface_and_tables.adoc#_9_12_evaluations_and_admin_entries[section 9.12]).
+|`data` | |1..1 |`ITEM_STRUCTURE` |flattened, no prefix |`the columns of its elements` |The elements that the template defines merge into the entry's row. Each row is one admin entry (xref:table_mapping.adoc#_evaluations_and_admin_entries[Evaluations and admin entries]).
 |`language` |ENTRY |1..1 |`CODE_PHRASE` |export setting | |The language of the composition (COMPOSITION.language).
 |`encoding` |ENTRY |1..1 |`CODE_PHRASE` |constant | |UTF-8 (IANA_character-sets).
 |`other_participations` |ENTRY |0..++*++ |`+List<PARTICIPATION>+` |left out | |Participations are left out (EVENT_CONTEXT).
 |`workflow_id` |ENTRY |0..1 |`OBJECT_REF` |left out | |A reference into a workflow engine, which a contract does not hold.
 |`subject` |ENTRY |1..1 |`PARTY_PROXY` |constant | |PARTY_SELF: the subject of the EHR. A contract records data about its subject only.
 |`provider` |ENTRY |0..1 |`PARTY_PROXY` |left out | |A party that templates rarely constrain.
-|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:interface_and_tables.adoc#_9_7_names_from_the_template[section 9.7]).
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:table_mapping.adoc#_names_from_the_template[Names from the template]).
 |`archetype_node_id` |LOCATABLE |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
 |`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
 |`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
 |`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
-|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_3_2_contexts_of_use_producers_and_consumers[section 3.2]).
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use]).
 |===
 
 === ACTION
@@ -1212,11 +1212,11 @@ Inherits from `CARE_ENTRY`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`time` | |1..1 |`DV_DATE_TIME` |stored |`time` |When the action was done (xref:interface_and_tables.adoc#_9_13_actions[section 9.13]).
-|`ism_transition` | |1..1 |`ISM_TRANSITION` |from the template | |A row means the action was carried out: the state completed, with the template's completed careflow step, or the one step the template keeps (xref:interface_and_tables.adoc#_9_13_actions[section 9.13]).
-|`instruction_details` | |0..1 |`INSTRUCTION_DETAILS` |left out | |A reference to an instruction by the identifier the CDR gave its composition, which a contract does not hold (xref:interface_and_tables.adoc#_9_13_actions[section 9.13]).
-|`description` | |1..1 |`ITEM_STRUCTURE` |flattened, no prefix |`the columns of its elements` |The elements that the template defines merge into the action's row (xref:interface_and_tables.adoc#_9_13_actions[section 9.13]).
-|`protocol` |CARE_ENTRY |0..1 |`ITEM_STRUCTURE` |flattened |`the columns of its elements` |The elements that the template defines merge into the entry's row (xref:interface_and_tables.adoc#_9_2_an_object_that_does_not_repeat_merges_into_its_parent[section 9.2]).
+|`time` | |1..1 |`DV_DATE_TIME` |stored |`time` |When the action was done (xref:table_mapping.adoc#_actions[Actions]).
+|`ism_transition` | |1..1 |`ISM_TRANSITION` |from the template | |A row means the action was carried out: the state completed, with the template's completed careflow step, or the one step the template keeps (xref:table_mapping.adoc#_actions[Actions]).
+|`instruction_details` | |0..1 |`INSTRUCTION_DETAILS` |left out | |A reference to an instruction by the identifier the CDR gave its composition, which a contract does not hold (xref:table_mapping.adoc#_actions[Actions]).
+|`description` | |1..1 |`ITEM_STRUCTURE` |flattened, no prefix |`the columns of its elements` |The elements that the template defines merge into the action's row (xref:table_mapping.adoc#_actions[Actions]).
+|`protocol` |CARE_ENTRY |0..1 |`ITEM_STRUCTURE` |flattened |`the columns of its elements` |The elements that the template defines merge into the entry's row (xref:table_mapping.adoc#_an_object_that_does_not_repeat_merges_into_its_parent[Flattening non-repeating objects]).
 |`guideline_id` |CARE_ENTRY |0..1 |`OBJECT_REF` |left out | |A reference to a guideline, which a template does not constrain.
 |`language` |ENTRY |1..1 |`CODE_PHRASE` |export setting | |The language of the composition (COMPOSITION.language).
 |`encoding` |ENTRY |1..1 |`CODE_PHRASE` |constant | |UTF-8 (IANA_character-sets).
@@ -1224,12 +1224,12 @@ Inherits from `CARE_ENTRY`.
 |`workflow_id` |ENTRY |0..1 |`OBJECT_REF` |left out | |A reference into a workflow engine, which a contract does not hold.
 |`subject` |ENTRY |1..1 |`PARTY_PROXY` |constant | |PARTY_SELF: the subject of the EHR. A contract records data about its subject only.
 |`provider` |ENTRY |0..1 |`PARTY_PROXY` |left out | |A party that templates rarely constrain.
-|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:interface_and_tables.adoc#_9_7_names_from_the_template[section 9.7]).
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:table_mapping.adoc#_names_from_the_template[Names from the template]).
 |`archetype_node_id` |LOCATABLE |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
 |`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
 |`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
 |`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
-|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_3_2_contexts_of_use_producers_and_consumers[section 3.2]).
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use]).
 |===
 
 === ISM_TRANSITION
@@ -1243,10 +1243,10 @@ Inherits from `PATHABLE`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`current_state` | |1..1 |`DV_CODED_TEXT` |from the template | |Completed, or the state of the one step the template keeps (xref:interface_and_tables.adoc#_9_13_actions[section 9.13]).
-|`transition` | |0..1 |`DV_CODED_TEXT` |left out | |A change of the state machine, which describes the workflow, not what was done (xref:interface_and_tables.adoc#_9_13_actions[section 9.13]).
-|`careflow_step` | |0..1 |`DV_CODED_TEXT` |from the template | |The template's completed careflow step; none when it has more than one (xref:interface_and_tables.adoc#_9_13_actions[section 9.13]).
-|`reason` | |0..++*++ |`+List<DV_TEXT>+` |left out | |Archetypes model a reason as an element of the description (xref:interface_and_tables.adoc#_9_13_actions[section 9.13]).
+|`current_state` | |1..1 |`DV_CODED_TEXT` |from the template | |Completed, or the state of the one step the template keeps (xref:table_mapping.adoc#_actions[Actions]).
+|`transition` | |0..1 |`DV_CODED_TEXT` |left out | |A change of the state machine, which describes the workflow, not what was done (xref:table_mapping.adoc#_actions[Actions]).
+|`careflow_step` | |0..1 |`DV_CODED_TEXT` |from the template | |The template's completed careflow step; none when it has more than one (xref:table_mapping.adoc#_actions[Actions]).
+|`reason` | |0..++*++ |`+List<DV_TEXT>+` |left out | |Archetypes model a reason as an element of the description (xref:table_mapping.adoc#_actions[Actions]).
 |===
 
 === INSTRUCTION_DETAILS
@@ -1260,9 +1260,9 @@ Inherits from `PATHABLE`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`instruction_id` | |1..1 |`LOCATABLE_REF` |left out | |ACTION.instruction_details is left out (xref:interface_and_tables.adoc#_9_13_actions[section 9.13]).
-|`activity_id` | |1..1 |`String` |left out | |ACTION.instruction_details is left out (xref:interface_and_tables.adoc#_9_13_actions[section 9.13]).
-|`wf_details` | |0..1 |`ITEM_STRUCTURE` |left out | |ACTION.instruction_details is left out (xref:interface_and_tables.adoc#_9_13_actions[section 9.13]).
+|`instruction_id` | |1..1 |`LOCATABLE_REF` |left out | |ACTION.instruction_details is left out (xref:table_mapping.adoc#_actions[Actions]).
+|`activity_id` | |1..1 |`String` |left out | |ACTION.instruction_details is left out (xref:table_mapping.adoc#_actions[Actions]).
+|`wf_details` | |0..1 |`ITEM_STRUCTURE` |left out | |ACTION.instruction_details is left out (xref:table_mapping.adoc#_actions[Actions]).
 |===
 
 === INSTRUCTION
@@ -1276,11 +1276,11 @@ Inherits from `CARE_ENTRY`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`narrative` | |1..1 |`DV_TEXT` |from the template | |The name of the instruction in the template. The RM requires a narrative, but what the instruction says is in the elements of its activity, which are columns; a narrative column would repeat them (xref:interface_and_tables.adoc#_9_11_activities_of_an_instruction[section 9.11]).
-|`expiry_time` | |0..1 |`DV_DATE_TIME` |left out | |A time for workflow, not part of what the modeller defines (xref:interface_and_tables.adoc#_9_11_activities_of_an_instruction[section 9.11]).
+|`narrative` | |1..1 |`DV_TEXT` |from the template | |The name of the instruction in the template. The RM requires a narrative, but what the instruction says is in the elements of its activity, which are columns; a narrative column would repeat them (xref:table_mapping.adoc#_activities_of_an_instruction[Activities of an instruction]).
+|`expiry_time` | |0..1 |`DV_DATE_TIME` |left out | |A time for workflow, not part of what the modeller defines (xref:table_mapping.adoc#_activities_of_an_instruction[Activities of an instruction]).
 |`wf_definition` | |0..1 |`DV_PARSABLE` |left out | |An expression for a workflow engine.
-|`activities` | |0..++*++ |`+List<ACTIVITY>+` |flattened, no prefix |`+the columns of the activity's description+` |At most one activity in each instruction, which merges into the instruction's row (xref:interface_and_tables.adoc#_9_11_activities_of_an_instruction[section 9.11]).
-|`protocol` |CARE_ENTRY |0..1 |`ITEM_STRUCTURE` |flattened |`the columns of its elements` |The elements that the template defines merge into the entry's row (xref:interface_and_tables.adoc#_9_2_an_object_that_does_not_repeat_merges_into_its_parent[section 9.2]).
+|`activities` | |0..++*++ |`+List<ACTIVITY>+` |flattened, no prefix |`+the columns of the activity's description+` |At most one activity in each instruction, which merges into the instruction's row (xref:table_mapping.adoc#_activities_of_an_instruction[Activities of an instruction]).
+|`protocol` |CARE_ENTRY |0..1 |`ITEM_STRUCTURE` |flattened |`the columns of its elements` |The elements that the template defines merge into the entry's row (xref:table_mapping.adoc#_an_object_that_does_not_repeat_merges_into_its_parent[Flattening non-repeating objects]).
 |`guideline_id` |CARE_ENTRY |0..1 |`OBJECT_REF` |left out | |A reference to a guideline, which a template does not constrain.
 |`language` |ENTRY |1..1 |`CODE_PHRASE` |export setting | |The language of the composition (COMPOSITION.language).
 |`encoding` |ENTRY |1..1 |`CODE_PHRASE` |constant | |UTF-8 (IANA_character-sets).
@@ -1288,12 +1288,12 @@ Inherits from `CARE_ENTRY`.
 |`workflow_id` |ENTRY |0..1 |`OBJECT_REF` |left out | |A reference into a workflow engine, which a contract does not hold.
 |`subject` |ENTRY |1..1 |`PARTY_PROXY` |constant | |PARTY_SELF: the subject of the EHR. A contract records data about its subject only.
 |`provider` |ENTRY |0..1 |`PARTY_PROXY` |left out | |A party that templates rarely constrain.
-|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:interface_and_tables.adoc#_9_7_names_from_the_template[section 9.7]).
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:table_mapping.adoc#_names_from_the_template[Names from the template]).
 |`archetype_node_id` |LOCATABLE |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
 |`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
 |`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
 |`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
-|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_3_2_contexts_of_use_producers_and_consumers[section 3.2]).
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use]).
 |===
 
 === ACTIVITY
@@ -1307,15 +1307,15 @@ Inherits from `LOCATABLE`.
 [%header%autowidth.stretch,cols="7*a"]
 |===
 |attribute |from |occurrences |type |treatment |columns |reason
-|`timing` | |0..1 |`DV_PARSABLE` |left out | |A parsable string for machines. When an archetype models timing, it does so with elements, such as CLUSTER.timing_daily, which are columns (xref:interface_and_tables.adoc#_9_11_activities_of_an_instruction[section 9.11]).
+|`timing` | |0..1 |`DV_PARSABLE` |left out | |A parsable string for machines. When an archetype models timing, it does so with elements, such as CLUSTER.timing_daily, which are columns (xref:table_mapping.adoc#_activities_of_an_instruction[Activities of an instruction]).
 |`action_archetype_id` | |1..1 |`String` |from the template | |The template's pattern; else /.*/, any ACTION.
-|`description` | |1..1 |`ITEM_STRUCTURE` |flattened, no prefix |`the columns of its elements` |The elements that the template defines merge into the instruction's row (xref:interface_and_tables.adoc#_9_11_activities_of_an_instruction[section 9.11]).
-|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:interface_and_tables.adoc#_9_7_names_from_the_template[section 9.7]).
+|`description` | |1..1 |`ITEM_STRUCTURE` |flattened, no prefix |`the columns of its elements` |The elements that the template defines merge into the instruction's row (xref:table_mapping.adoc#_activities_of_an_instruction[Activities of an instruction]).
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (xref:table_mapping.adoc#_names_from_the_template[Names from the template]).
 |`archetype_node_id` |LOCATABLE |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
 |`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
 |`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
 |`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
-|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_3_2_contexts_of_use_producers_and_consumers[section 3.2]).
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use]).
 |===
 
 // END GENERATED
