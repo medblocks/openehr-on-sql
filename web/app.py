@@ -40,16 +40,16 @@ MAX_CONTRACT = 10 * 1024 * 1024
 
 # The example templates, in the order the page lists them. Each compiles; the tests check it.
 EXAMPLES = {
-    "blood_pressure": ("Blood pressure", "The smallest: one observation, three tables. Start here."),
-    "growth_chart": ("Growth chart", "Weight, height, BMI and head circumference, a table each."),
-    "news2": ("NEWS2", "An early warning score and the vital signs behind it."),
-    "medication_order": ("Medication order", "An instruction: medication, form, route and dosage."),
-    "procedure": ("Procedure", "An action, with indication, method and body site."),
-    "kds_diagnose": ("KDS Diagnose", "A diagnosis from the German core data set, named in German."),
-    "breast_tumour_size": ("Breast tumour size", "A pathology result, with tables nested several levels deep."),
-    "covid19_infection_report": ("COVID-19 infection report", "A larger report, about 30 tables, with warnings to read."),
-    "ccta_report": ("CCTA report", "A coronary CT report, the largest: over 100 tables."),
-    "admin_test": ("Admin entry", "An ADMIN_ENTRY: data that is not a clinical observation."),
+    "blood_pressure": ("Blood pressure", "The simplest. Start here."),
+    "growth_chart": ("Growth chart", "A child's weight and height."),
+    "news2": ("NEWS2", "An early warning score."),
+    "medication_order": ("Medication order", "A prescription."),
+    "procedure": ("Procedure", "Something done to a patient."),
+    "kds_diagnose": ("KDS Diagnose", "A diagnosis, in German."),
+    "breast_tumour_size": ("Breast tumour size", "A pathology report."),
+    "covid19_infection_report": ("COVID-19 infection report", "A bigger form, about 30 tables."),
+    "ccta_report": ("CCTA report", "The biggest, over 100 tables."),
+    "admin_test": ("Admin entry", "Non-clinical data."),
 }
 
 
