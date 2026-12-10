@@ -19,7 +19,7 @@ from pathlib import Path
 
 import yaml
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from openehr_on_sql import __version__
@@ -35,6 +35,9 @@ log = logging.getLogger("ehrsql.web")
 
 HERE = Path(__file__).parent
 STATIC = HERE / "static"
+# The specification as an Antora site: built into the image (web/Dockerfile), or by
+# antora-playbook.yml into build/site when the page runs from a checkout.
+SPEC = next((d for d in (HERE / "spec", HERE.parent / "build" / "site") if (d / "index.html").is_file()), None)
 TEMPLATES = HERE.parent / "tests" / "templates"
 MAX_TEMPLATE = 10 * 1024 * 1024
 MAX_CONTRACT = 10 * 1024 * 1024
@@ -292,4 +295,12 @@ def health() -> dict:
     return {"ok": True}
 
 
+@app.get("/spec", include_in_schema=False)
+def spec_root() -> RedirectResponse:
+    # Relative, so that it keeps any prefix a proxy adds, such as medblocks.com/openehr-on-sql.
+    return RedirectResponse("spec/", status_code=308)
+
+
+if SPEC is not None:
+    app.mount("/spec", StaticFiles(directory=SPEC, html=True), name="spec")
 app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")

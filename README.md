@@ -1,7 +1,7 @@
 # openEHR on SQL
 openEHR on SQL compiles an openEHR template into ordinary tables, and checks your data against them where the data already is: in PostgreSQL, SQL Server, DuckDB, Snowflake, Databricks or any other SQL engine. When the data passes, it can be exported to any openEHR CDR as valid compositions.
 
-### [Read the specification →](docs/modules/openehr_on_sql/pages/index.adoc)
+### [Read the specification →](https://medblocks.com/openehr-on-sql/spec/)
 
 ### [Try it in your browser →](https://medblocks.com/openehr-on-sql/)
 

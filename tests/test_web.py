@@ -63,3 +63,15 @@ def test_nothing_is_kept_without_a_bucket():
     from web import keep
 
     assert keep.BUCKET == "" and keep.keep(b"<t/>", "t.opt", "compiled") is None
+
+
+def test_spec_redirect_keeps_the_proxy_prefix():
+    # medblocks.com/openehr-on-sql/spec must land on medblocks.com/openehr-on-sql/spec/, so the
+    # redirect is relative: an absolute /spec/ would drop the prefix the website's proxy adds.
+    r = client.get("/spec", follow_redirects=False)
+    assert r.status_code == 308 and r.headers["location"] == "spec/"
+
+
+def test_page_links_to_the_spec():
+    page = client.get("/").text
+    assert 'href="spec/"' in page

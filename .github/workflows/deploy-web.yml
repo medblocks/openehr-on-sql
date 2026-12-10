@@ -1,7 +1,8 @@
 name: deploy-web
 
 # The web page at medblocks.com/openehr-on-sql (the website proxies that path to this Cloud Run service).
-# Every push to main that changes the page or the compiler deploys a new revision; the service scales to zero.
+# Every push to main that changes the page, the compiler or the specification (served at /spec) deploys a new revision;
+# the service scales to zero.
 
 on:
   push:
@@ -11,6 +12,9 @@ on:
       - "web/**"
       - "tests/templates/**"
       - "tests/test_web.py"
+      - "docs/**"
+      - "antora-playbook.yml"
+      - "supplemental-ui/**"
       - "pyproject.toml"
       - "uv.lock"
       - ".dockerignore"
@@ -61,4 +65,5 @@ jobs:
         run: |
           url=$(gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT_ID" --format 'value(status.url)')
           curl -fsS --retry 5 --retry-all-errors "$url/api/health"
+          curl -fsS -o /dev/null "$url/spec/ITS-SQL/openehr_on_sql/index.html"
           curl -fsS "https://medblocks.com/openehr-on-sql/api/health" || echo "::warning::medblocks.com/openehr-on-sql does not answer yet"

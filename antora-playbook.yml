@@ -14,7 +14,7 @@ content:
     - url: .
       branches: HEAD
       start_path: docs
-      version: development
+      version: ~
 
 ui:
   bundle:

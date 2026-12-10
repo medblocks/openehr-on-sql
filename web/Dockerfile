@@ -1,5 +1,19 @@
 # The web page for `ehrsql compile`, for Cloud Run. Build from the root of the repository:
 #   docker build -f web/Dockerfile -t openehr-on-sql-web .
+
+# The specification, as an Antora site (antora-playbook.yml). Antora reads its content
+# from a git repository, so the stage makes one of the files it needs.
+FROM node:20-bookworm-slim AS spec
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN npm install -g @antora/cli@3.1 @antora/site-generator@3.1 asciidoctor-kroki@0.18
+ENV NODE_PATH=/usr/local/lib/node_modules
+WORKDIR /spec
+COPY antora-playbook.yml ./
+COPY supplemental-ui ./supplemental-ui
+COPY docs ./docs
+RUN git init -q && git add -A && git -c user.name=build -c user.email=build@localhost commit -qm spec \
+    && antora antora-playbook.yml
+
 FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_NO_DEV=1 PYTHONUNBUFFERED=1
@@ -8,6 +22,7 @@ COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --locked --group web --no-install-project
 COPY src ./src
 COPY web ./web
+COPY --from=spec /spec/build/site ./web/spec
 COPY tests/templates ./tests/templates
 RUN uv sync --locked --group web
 

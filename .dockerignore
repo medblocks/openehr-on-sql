@@ -7,5 +7,6 @@ sources
 tests/cdr
 tests/contracts
 examples
-docs
+build
+web/spec
 *.duckdb

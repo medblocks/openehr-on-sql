@@ -8,3 +8,4 @@ openehr-ledger.json
 tests/cdr/.ferroehr/
 scratch/
 build/
+web/spec/
