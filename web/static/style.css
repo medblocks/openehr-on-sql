@@ -61,10 +61,6 @@ h1, h2, h3 { font-family: var(--serif); margin: 0; letter-spacing: -.01em; }
 @media (max-width: 860px) { .side { position: static; max-height: none; } }
 .main { overflow: hidden; }
 
-.upload { box-sizing: border-box; width: 100%; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px; border: 1.5px dashed #93c5fd; border-radius: 8px; color: var(--blue); background: var(--blue-50); font-weight: 600; font-size: .85rem; cursor: pointer; }
-.upload:hover { border-color: var(--blue); }
-.upload svg { width: 16px; height: 16px; }
-.hint { margin: 4px 0 0; text-align: center; font-size: .72rem; color: var(--gray-400); }
 .side-label { font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--gray-400); margin: 14px 0 4px 8px; }
 
 /* Head */
@@ -187,8 +183,6 @@ select { font: 500 .8rem var(--sans); padding: 4px 26px 4px 8px; border-radius: 
 .spinner { width: 18px; height: 18px; border: 2px solid var(--blue-100); border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.dropzone { position: fixed; inset: 0; z-index: 50; background: rgba(37,99,235,.08); display: grid; place-items: center; pointer-events: none; }
-.dropzone div { border: 2px dashed var(--blue); background: #fff; color: var(--blue); font-weight: 600; padding: 24px 36px; border-radius: 12px; }
 
 .site-footer { border-top: 1px solid var(--gray-200); background: #fff; color: var(--gray-500); font-size: .78rem; }
 .footer-row { display: flex; justify-content: space-between; gap: 16px; padding-top: 12px; padding-bottom: 12px; flex-wrap: wrap; }
@@ -207,20 +201,19 @@ select { font: 500 .8rem var(--sans); padding: 4px 26px 4px 8px; border-radius: 
 .mermaid-view .relationshipLabel, .mermaid-view .edgeLabel { font-size: 11px; color: var(--gray-500); }
 
 /* The first view: nothing loaded yet. */
-.empty { position: relative; min-height: 500px; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 200px 24px 48px; }
+.empty { position: relative; min-height: 520px; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 56px 24px 220px; }
 @media (max-width: 860px) { .empty { min-height: 0; padding-top: 40px; } }
 .dropbox { display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(460px, 100%); padding: 40px 24px; border: 1.5px dashed #93c5fd; border-radius: 12px; background: var(--blue-50); color: var(--gray-600); text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
 .dropbox:hover { border-color: var(--blue); background: var(--blue-100); }
 .dropbox svg { width: 36px; height: 36px; color: var(--blue); margin-bottom: 4px; }
 .dropbox strong { color: var(--gray-900); font-size: 1.05rem; }
 .dropbox span { font-size: .9rem; }
-.try { position: absolute; left: 6px; top: 64px; display: flex; align-items: flex-start; color: var(--blue); pointer-events: none; }
+.try { position: absolute; left: 36px; top: 300px; display: flex; align-items: flex-start; color: var(--blue); pointer-events: none; }
 .squiggle { width: 190px; height: 100px; flex: none; }
 .scribble { margin: 84px 0 0 -40px; font: 1.15rem/1.2 "Bradley Hand", "Segoe Print", "Chalkboard SE", "Comic Sans MS", cursive; white-space: nowrap; transform: rotate(-3deg); }
 @media (max-width: 860px) { .try { display: none; } }
 a.product { color: inherit; }
 a.product:hover { color: var(--blue); }
-.upload:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
 /* Examples: one card, a line between each, the selected one marked by a bar on the left. */
 .examples { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
@@ -232,3 +225,9 @@ a.product:hover { color: var(--blue); }
 .examples .ex-title { display: block; font-weight: 500; color: var(--gray-900); }
 .examples button[aria-pressed="true"] .ex-title { font-weight: 600; color: var(--gray-950); }
 .examples .ex-desc { display: block; margin-top: 2px; font-size: .78rem; line-height: 1.4; color: var(--gray-500); }
+.home-list { margin-bottom: 14px; }
+.home-list .ex-title { display: flex; align-items: center; gap: 7px; }
+.home-list svg { width: 15px; height: 15px; color: var(--blue); flex: none; }
+.home-list .ex-desc { padding-left: 22px; }
+.home-list code { font-size: .74rem; }
+.dropbox.over { border-color: var(--blue); border-style: solid; background: var(--blue-100); }

@@ -52,7 +52,7 @@ async function main() {
   // Start empty: the visitor uploads a template or picks an example. A link with ?example= opens that example.
   const key = params.get("example");
   if (meta.examples.some((e) => e.key === key)) loadExample(key);
-  else show("empty");
+  else home();
 }
 
 /* ---------- tabs ---------- */
@@ -136,15 +136,16 @@ function selectTab() {
 function setupUpload() {
   const file = $("file");
   file.addEventListener("change", () => file.files[0] && upload(file.files[0]));
-  let depth = 0;
-  const zone = $("dropzone");
-  addEventListener("dragenter", (e) => { if (e.dataTransfer.types.includes("Files")) { depth++; zone.hidden = false; } });
-  addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; zone.hidden = true; } });
+  // Only the upload box takes a dropped file. A file dropped anywhere else is ignored, so the browser does not open it.
   addEventListener("dragover", (e) => e.preventDefault());
-  addEventListener("drop", (e) => {
-    e.preventDefault();
+  addEventListener("drop", (e) => e.preventDefault());
+  const box = document.querySelector(".dropbox");
+  let depth = 0;
+  box.addEventListener("dragenter", () => { depth++; box.classList.add("over"); });
+  box.addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; box.classList.remove("over"); } });
+  box.addEventListener("drop", (e) => {
     depth = 0;
-    zone.hidden = true;
+    box.classList.remove("over");
     const f = e.dataTransfer.files[0];
     if (f) upload(f);
   });
@@ -164,6 +165,7 @@ function setParam(name, value) {
 function home() {
   for (const b of document.querySelectorAll(".examples button")) b.setAttribute("aria-pressed", "false");
   setParam("example", null);
+  $("home").setAttribute("aria-pressed", "true");
   show("empty");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }

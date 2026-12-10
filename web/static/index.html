@@ -31,11 +31,9 @@
     <div class="layout">
       <aside class="side">
         <input type="file" id="file" accept=".opt,.xml,application/xml,text/xml" hidden>
-        <button type="button" class="upload" id="home">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
-          <span>Upload your <code>.opt</code></span>
-        </button>
-        <p class="hint">or drop it anywhere on the page</p>
+        <ul class="examples home-list">
+          <li><button type="button" id="home" aria-pressed="false"><span class="ex-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>Upload a template</span><span class="ex-desc">Your own <code>.opt</code> file.</span></button></li>
+        </ul>
         <p class="side-label">Examples</p>
         <ul class="examples" id="examples"></ul>
       </aside>
@@ -119,7 +117,6 @@
     </div>
   </footer>
 
-  <div class="dropzone" id="dropzone" hidden><div>Drop the template to compile it</div></div>
   <script src="app.js" type="module"></script>
 </body>
 </html>
