@@ -20,6 +20,8 @@ ehrsql = "openehr_on_sql.cli:app"
 
 [dependency-groups]
 dev = ["pytest>=8"]
+# The web app (web/): compile in the browser and convert the contract with the Data Contract CLI
+web = ["fastapi>=0.115", "uvicorn[standard]>=0.30", "python-multipart>=0.0.9", "datacontract-cli[excel]>=1.2.12,<1.3"]
 
 [build-system]
 requires = ["hatchling"]
@@ -30,6 +32,7 @@ packages = ["src/openehr_on_sql"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 filterwarnings = [
   "ignore::DeprecationWarning:ibis.*",
   "ignore::Warning:ibis.*",

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>openEHR on SQL · Medblocks</title>
+  <meta name="description" content="Compile an openEHR template into an ODCS data contract, and convert it to dbt, Great Expectations, DQX, SodaCL, SQL, Excel and more.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <div class="brand-row">
+        <a class="brand" href="https://medblocks.com" aria-label="Medblocks"><img src="logo.webp" alt="Medblocks" width="136" height="32"></a>
+        <span class="divider" aria-hidden="true"></span>
+        <a class="product" href="./" id="home-link">openEHR on SQL</a>
+      </div>
+      <nav class="nav">
+        <a href="https://github.com/medblocks/openehr-on-sql/blob/main/docs/specification.md" target="_blank" rel="noopener">Specification</a>
+        <a href="https://github.com/medblocks/openehr-on-sql" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/medblocks/openehr-on-sql/issues" target="_blank" rel="noopener">File an issue</a>
+        <a class="cta" href="https://medblocks.com/contact" data-umami-event="contact-page-visit" data-umami-event-from="openehr-on-sql">Book a Call</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="intro">Turn an openEHR template into tables and data quality rules according to the <a href="https://github.com/medblocks/openehr-on-sql/blob/main/docs/specification.md" target="_blank" rel="noopener">openEHR on SQL specification</a>.</p>
+
+    <div class="layout">
+      <aside class="side">
+        <input type="file" id="file" accept=".opt,.xml,application/xml,text/xml" hidden>
+        <ul class="examples home-list">
+          <li><button type="button" id="home" aria-pressed="false"><span class="ex-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>Upload a template</span><span class="ex-desc">Your own <code>.opt</code> file.</span></button></li>
+        </ul>
+        <p class="side-label">Examples</p>
+        <ul class="examples" id="examples"></ul>
+      </aside>
+
+      <section class="panel main">
+        <div id="empty" class="empty" hidden>
+          <div class="try" aria-hidden="true">
+            <svg class="squiggle" viewBox="0 0 230 120" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M222 92 C 196 112, 150 110, 138 84 C 128 60, 160 46, 168 66 C 177 90, 128 104, 96 88 C 70 75, 52 52, 16 40"/>
+              <path d="M16 40 L 33 36 M16 40 L 27 53"/>
+            </svg>
+            <span class="scribble">or try one of<br>these examples</span>
+          </div>
+          <label class="dropbox" for="file">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+            <strong>Upload an openEHR template</strong>
+            <span>Drop an <code>.opt</code> file here, or click to choose one.</span>
+          </label>
+        </div>
+
+        <div id="loading" class="loading big" hidden><span class="spinner"></span> Compiling…</div>
+
+        <div id="refused" class="pad" hidden>
+          <h2 class="title" id="refused-title"></h2>
+          <div class="alert">
+            <strong>A contract cannot hold this template.</strong>
+            <p>Each node below needs a change in the template (section 8.1 of the specification). Fix them and upload it again.</p>
+            <pre id="refused-text"></pre>
+          </div>
+        </div>
+
+        <div id="contract" hidden><span id="t-top"></span>
+          <div class="head pad">
+            <div class="head-text">
+              <h2 class="title" id="title"></h2>
+              <p class="meta"><span id="summary"></span><span id="warn-wrap" hidden> · <button type="button" class="link warn" id="toggle-warnings"></button></span></p>
+            </div>
+            <div class="head-right">
+              <button class="btn btn-ghost" id="bundle" type="button" title="Every format, with a file for each table where the format is made per table"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span id="bundle-label">Download all formats</span></button>
+            </div>
+          </div>
+          <div class="warnings" id="warnings" hidden><ul id="warnings-list"></ul></div>
+
+          <div class="tabs-wrap" id="tabs-wrap">
+            <button type="button" class="tabs-arrow left" id="tabs-left" aria-label="Earlier formats">‹</button>
+            <nav class="tabs" id="tabs" role="tablist" aria-label="View the contract as"></nav>
+            <button type="button" class="tabs-arrow right" id="tabs-right" aria-label="More formats">›</button>
+          </div>
+
+          <!-- The contract, drawn here -->
+          <div id="view-contract" class="doc"></div>
+
+          <!-- Another format -->
+          <div id="view-format" hidden>
+            <div class="optbar pad-x" id="optbar">
+              <label class="inline" id="table-field" hidden>Table <select id="table"></select></label>
+              <label class="inline" id="dialect-field" hidden>Dialect <select id="dialect"></select></label>
+              <span class="note" id="format-note"></span>
+            </div>
+            <div class="output-body">
+              <div class="code-actions" id="code-actions">
+                <button class="icon-btn" id="copy" type="button" title="Copy" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><svg class="done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+                <button class="icon-btn" id="download" type="button" title="Download" aria-label="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg></button>
+              </div>
+              <div class="loading overlay" id="out-loading" hidden><span class="spinner"></span></div>
+              <pre id="out-text" class="code"></pre>
+              <div id="out-binary" class="binary" hidden><p>An Excel workbook with the tables, columns and rules.</p><button class="btn btn-primary" type="button" id="download2">Download .xlsx</button></div>
+              <div id="out-error" class="alert m" hidden></div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <span>Your template is compiled and not kept. To test data and export it to a CDR, use the <a href="https://github.com/medblocks/openehr-on-sql/blob/main/CLI.md" target="_blank" rel="noopener"><code>ehrsql</code> command line</a>.</span>
+      <span>© <span id="year"></span> Medblocks · <span id="version"></span></span>
+    </div>
+  </footer>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>
