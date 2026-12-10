@@ -2,9 +2,9 @@ include::partial$module_vars.adoc[]
 
 = Reference Model mapping
 
-This section is generated from the BMM files of RM 1.1.0 and BASE 1.2.0 (`sources/openehr-bmm/`) and from the decisions in https://github.com/medblocks/openehr-on-sql/blob/main/docs/rm-decisions.yaml[`rm-decisions.yaml`]. Edit the decisions, not this section, and run `uv run scripts/rm_mapping.py`. The script fails if an attribute of a listed class has no decision.
+This reference lists every class and attribute of the openEHR Reference Model (RM 1.1.0) and Base Model (BASE 1.2.0) covered by this specification, generated from the official openEHR BMM definitions and the machine-readable mapping decisions in link:https://github.com/medblocks/openehr-on-sql/blob/main/docs/rm-decisions.yaml[`rm-decisions.yaml`].
 
-For each class: the first paragraph of its description in the Reference Model, then every attribute, its own first and then the inherited ones, with the class it comes from.
+For each class, the table shows its Reference Model description followed by every attribute (own attributes first, then inherited attributes with their declaring class), its xref:table_mapping.adoc#_treatments[treatment], resulting column pattern, and rationale.
 
 // BEGIN GENERATED: uv run scripts/rm_mapping.py
 
