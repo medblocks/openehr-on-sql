@@ -24,7 +24,7 @@ docker run -p 8080:8080 openehr-on-sql-web
 
 ## Where it runs
 
-The page is served at <https://medblocks.com/openehr-on-sql/>. The website (the `medblocks/medblocks.com` repository, `src/middleware.ts`) proxies that path to the Cloud Run service `openehr-on-sql` in `us-central1`, project `our-velocity-330707`. It scales to zero when nobody uses it, and to at most 3 instances.
+The page is served at <https://medblocks.com/openehr-on-sql/>. The website (the `medblocks/medblocks.com` repository, `src/middleware.ts`) proxies that path to the Cloud Run service `openehr-on-sql` in `us-central1`, project `our-velocity-330707`. It scales to zero when nobody uses it, and to at most 3 instances. It uses instance-based billing (`--no-cpu-throttling`): with request-based billing an instance has almost no CPU once a response is sent, and the thread that keeps uploaded templates (below) would stall. An idle instance is shut down after about 15 minutes.
 
 Every push to `main` that changes `src/`, `web/`, the example templates or the dependencies runs [`.github/workflows/deploy-web.yml`](../.github/workflows/deploy-web.yml): the web tests, then a new image and a new revision. GitHub signs in to Google Cloud through workload identity federation (the `openehr-on-sql` provider of the `github-actions` pool, which accepts only this repository's `main` branch) as `github-openehr-on-sql@`, which can only push images and deploy this one service. The service runs as `openehr-on-sql-run@`, which has no permissions.
 
@@ -35,5 +35,5 @@ Each uploaded template is kept once in the private bucket `gs://medblocks-openeh
 To list the ones that did not compile:
 
 ```sh
-gcloud storage objects list 'gs://medblocks-openehr-on-sql-uploads/templates/*' --format='table(name,metadata.outcome,metadata.filename,metadata.detail)' | grep -v compiled
+gcloud storage objects list 'gs://medblocks-openehr-on-sql-uploads/templates/*' --format='table(name.basename(),custom_fields.outcome,custom_fields.filename,custom_fields.detail)' | grep -v compiled
 ```
