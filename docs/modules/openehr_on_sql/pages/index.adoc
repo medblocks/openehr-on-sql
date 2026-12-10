@@ -32,6 +32,11 @@ flowchart TD
 
 _Figure 1. End-to-end flow from an operational template to SQL tables and back to canonical openEHR compositions._
 
+== Reference implementation
+
+* *Live demo:* link:https://medblocks.com/openehr-on-sql/[medblocks.com/openehr-on-sql] (compile operational templates into ODCS data contracts in the browser)
+* *CLI (`ehrsql`) and source code:* link:https://github.com/medblocks/openehr-on-sql[github.com/medblocks/openehr-on-sql]
+
 == Contents
 
 *Overview*
