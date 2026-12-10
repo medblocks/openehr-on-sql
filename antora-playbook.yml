@@ -20,6 +20,9 @@ ui:
   bundle:
     url: https://github.com/openEHR/antora-openehr/raw/main/src/ui-bundle.zip
     snapshot: true
+  # The bundle's placeholder menu (Home, Products, Services, Download) and the
+  # "Edit this Page" link are left out.
+  supplemental_files: ./supplemental-ui
 
 asciidoc:
   attributes:
@@ -43,3 +46,4 @@ runtime:
 
 output:
   dir: ./build/site
+  clean: true

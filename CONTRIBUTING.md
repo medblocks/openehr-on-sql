@@ -28,7 +28,7 @@ The command line is the reference implementation of the specification, so the tw
 
 ## Building the specification
 
-The specification in `docs/` is an Antora component, laid out like the [openEHR specifications](https://github.com/openEHR/antora-openehr): one AsciiDoc page per section in `docs/modules/openehr_on_sql/pages/`. To build it as a site with the openEHR look, with Node.js 18 or later:
+The specification in `docs/` is an Antora component, laid out like the [openEHR specifications](https://github.com/openEHR/antora-openehr): AsciiDoc pages in `docs/modules/openehr_on_sql/pages/`. To build it as a site with the openEHR look, with Node.js 18 or later:
 
 ```sh
 npx -y -p @antora/cli@3.1 -p @antora/site-generator@3.1 -p asciidoctor-kroki@0.18 antora antora-playbook.yml
@@ -36,12 +36,12 @@ npx -y -p @antora/cli@3.1 -p @antora/site-generator@3.1 -p asciidoctor-kroki@0.1
 
 The site is written to `build/site`. The build fails on any warning, such as a broken cross-reference. The openEHR playbook can take the same component as a content source, with `start_path: docs`.
 
-## Regenerating Appendix A
+## Regenerating section 17
 
-Edit `docs/rm-decisions.yaml`, never the appendix itself. Then:
+Section 17, the Reference Model mapping, is generated. Edit `docs/rm-decisions.yaml`, never the section itself. Then:
 
 ```sh
-uv run scripts/rm_appendix.py
+uv run scripts/rm_mapping.py
 ```
 
 `uv` installs the dependencies from `pyproject.toml` on the first run.

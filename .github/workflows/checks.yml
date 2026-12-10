@@ -15,7 +15,7 @@ jobs:
       - run: uv run pytest
 
   specification:
-    # The specification builds with Antora without a warning, and Appendix A is up to date.
+    # The specification builds with Antora without a warning, and section 17 is up to date.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,8 +23,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Appendix A is generated from docs/rm-decisions.yaml
-        run: uv run scripts/rm_appendix.py && git diff --exit-code docs/
+      - name: Section 17 is generated from docs/rm-decisions.yaml
+        run: uv run scripts/rm_mapping.py && git diff --exit-code docs/
       - name: The site builds
         run: npx -y -p @antora/cli@3.1 -p @antora/site-generator@3.1 -p asciidoctor-kroki@0.18 antora antora-playbook.yml
 

@@ -1,6 +1,6 @@
 # The command line
 
-`ehrsql` implements the four operations of section 8 of the [specification](docs/modules/openehr_on_sql/pages/interface.adoc): compile, value sets, test and export. With [uv](https://docs.astral.sh/uv/getting-started/installation/) and git, run it without installing anything:
+`ehrsql` implements the four operations of section 8 of the [specification](docs/modules/openehr_on_sql/pages/interface_and_tables.adoc#_8_interface): compile, value sets, test and export. With [uv](https://docs.astral.sh/uv/getting-started/installation/) and git, run it without installing anything:
 
 ```sh
 uvx --from git+https://github.com/medblocks/openehr-on-sql ehrsql --help

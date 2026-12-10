@@ -1,12 +1,12 @@
-"""Generate Appendix A of the specification.
+"""Generate section 17 of the specification, the Reference Model mapping.
 
 The script reads the Reference Model (RM 1.1.0) and BASE (1.2.0) from their BMM
 files, and the decision for each attribute from docs/rm-decisions.yaml. It writes
-one AsciiDoc table for each class, between the two markers in the appendix page.
+one AsciiDoc table for each class, between the two markers in its page.
 
 The script fails when an attribute of a listed class has no decision.
 
-Run: uv run scripts/rm_appendix.py
+Run: uv run scripts/rm_mapping.py
 """
 
 from __future__ import annotations
@@ -20,9 +20,9 @@ from typing import Any
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-TARGET = ROOT / "docs" / "modules" / "openehr_on_sql" / "pages" / "classes_and_attributes.adoc"
-BEGIN = "// BEGIN GENERATED APPENDIX: uv run scripts/rm_appendix.py"
-END = "// END GENERATED APPENDIX"
+TARGET = ROOT / "docs" / "modules" / "openehr_on_sql" / "pages" / "rm_mapping.adoc"
+BEGIN = "// BEGIN GENERATED: uv run scripts/rm_mapping.py"
+END = "// END GENERATED"
 
 Class = dict[str, Any]
 Decision = dict[str, Any]
@@ -124,16 +124,49 @@ def star(text: str) -> str:
     return text.replace("*", "++*++")
 
 
+NUMBER = r"\d+(?:\.\d+)*"
+
+
+def section_targets() -> dict[str, str]:
+    """Each section number of the specification, as the target of an xref."""
+    targets: dict[str, str] = {}
+    for page in sorted(TARGET.parent.glob("*.adoc")):
+        for line in page.read_text("utf-8").splitlines():
+            match = re.match(rf"(=+) (({NUMBER})\.? .*)$", line)
+            if match is None:
+                continue
+            title_id = "_" + re.sub(r"[ .\-]+", "_", re.sub(r"[^ \w\-.]+", "", match.group(2).lower())).rstrip("_")
+            fragment = "" if len(match.group(1)) == 1 else f"#{title_id}"
+            targets[match.group(3)] = f"{page.name}{fragment}"
+    return targets
+
+
+def link_sections(text: str, targets: dict[str, str]) -> str:
+    """Turn "section 3.3" and "sections 9 to 12" into links to those sections."""
+
+    def link(number: str, label: str) -> str:
+        target = targets.get(number)
+        return label if target is None else f"xref:{target}[{label}]"
+
+    text = re.sub(
+        rf"\b(sections )({NUMBER}(?:(?:, | and | or | to ){NUMBER})+)",
+        lambda m: m.group(1) + re.sub(NUMBER, lambda n: link(n.group(0), n.group(0)), m.group(2)),
+        text,
+    )
+    return re.sub(rf"\b(section ({NUMBER}))\b", lambda m: link(m.group(2), m.group(1)), text)
+
+
 def summary(documentation: str | None) -> str:
     """The first paragraph of the class documentation, as one line."""
     first = re.split(r"\n\s*\n", documentation or "")[0]
     return re.sub(r"\s+", " ", first).strip()
 
 
-def appendix(classes: dict[str, Class], decisions: dict[str, Any]) -> tuple[list[str], list[str]]:
-    """The lines of the appendix, and the attributes that have no decision."""
+def mapping(classes: dict[str, Class], decisions: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """The lines of the section, and the attributes that have no decision."""
     missing: list[str] = []
     lines: list[str] = []
+    targets = section_targets()
     section = ""
     for name, entry in decisions.items():
         cls = classes.get(name)
@@ -156,12 +189,12 @@ def appendix(classes: dict[str, Class], decisions: dict[str, Any]) -> tuple[list
             lines += [
                 "No attributes of its own."
                 if every is None
-                else f"No attributes. {every['treatment']}: {cell(every.get('reason'))}",
+                else f"No attributes. {every['treatment']}: {link_sections(cell(every.get('reason')), targets)}",
                 "",
             ]
             continue
         lines += [
-            '[cols="2,2,1,3,2,3,5", options="header"]',
+            '[%header%autowidth.stretch,cols="7*a"]',
             "|===",
             "|attribute |from |occurrences |type |treatment |columns |reason",
         ]
@@ -174,7 +207,7 @@ def appendix(classes: dict[str, Class], decisions: dict[str, Any]) -> tuple[list
             columns = "" if decision.get("columns") is None else code(decision["columns"])
             lines.append(
                 f"|{code(attribute)} |{origin} |{star(occurrences(prop))} |{code(cell(type_of(prop)))} "
-                f"|{decision['treatment']} |{columns} |{cell(decision.get('reason'))}"
+                f"|{decision['treatment']} |{columns} |{link_sections(cell(decision.get('reason')), targets)}"
             )
         lines += ["|===", ""]
     return lines, missing
@@ -183,7 +216,7 @@ def appendix(classes: dict[str, Class], decisions: dict[str, Any]) -> tuple[list
 def main() -> int:
     classes = load_classes()
     decisions = yaml.safe_load((ROOT / "docs" / "rm-decisions.yaml").read_text("utf-8"))["classes"]
-    lines, missing = appendix(classes, decisions)
+    lines, missing = mapping(classes, decisions)
     if missing:
         print("No decision for:\n  " + "\n  ".join(missing), file=sys.stderr)
         return 1

@@ -1,0 +1,311 @@
+include::partial$module_vars.adoc[]
+
+= Types
+
+== 10. Foundation types
+
+The foundation types are defined in https://specifications.openehr.org/releases/BASE/Release-1.2.0/foundation_types.html[BASE, Foundation Types]. The Reference Model builds every value from them.
+
+=== 10.1 Primitive types
+
+[%header%autowidth.stretch]
+|===
+|BASE type |ODCS `logicalType` |`logicalTypeOptions` |note
+|`Boolean` |`boolean` | |
+|`Character` |`string` |`maxLength: 1` |
+|`Integer` |`integer` |`format: i32` |
+|`Integer64` |`integer` |`format: i64` |
+|`Real` |`number` | |
+|`Double` |`number` | |
+|`String` |`string` | |
+|`Uri` |`string` |`format: uri` |
+|`Octet` | | |Only used in `+Array<Octet>+` for binary content, which is left out (DV_MULTIMEDIA).
+|===
+
+=== 10.2 Terminology codes
+
+A https://specifications.openehr.org/releases/BASE/Release-1.2.0/foundation_types.html#_terminology_code_class[`Terminology_code`] is a code from a terminology. Release 1.1.0 of the Reference Model uses `CODE_PHRASE` for the same purpose; both take the same columns.
+
+[%header%autowidth.stretch]
+|===
+|columns |logical type |holds
+|`+<x>_code+` |string |the code (`code_string`)
+|`+<x>_terminology+` |string |the terminology (`terminology_id`), such as `SNOMED-CT`, `LOINC`, `openehr` or `local`; for a code of a FHIR value set, the URI of its code system, such as `+http://snomed.info/sct+` (<<_12_4_codes_from_a_fhir_value_set,section 12.4>>)
+|===
+
+Both columns are set together. `terminology_version`, `uri` and `preferred_term` are left out.
+
+A `Terminology_term` adds the text of the term, as `+<x>_text+`. In a data value, `DV_CODED_TEXT` carries the text in its own `value`, so its group is `+<x>+`, `+<x>_code+` and `+<x>_terminology+` (<<_12_data_types,section 12>>).
+
+=== 10.3 Dates and times
+
+[%header%autowidth.stretch]
+|===
+|BASE type |ODCS `logicalType` |`logicalTypeOptions`
+|`Iso8601_date` |`date` |
+|`Iso8601_date_time` |`timestamp` |`timezone: true`
+|`Iso8601_time` |`time` |`timezone: true`
+|`Iso8601_duration` |`string` |`format: iso8601-duration`
+|`Iso8601_timezone` |`string` |`format: iso8601-timezone`
+|===
+
+openEHR allows partial dates and times, such as `2020` or `2020-05`, and times with no offset. A contract does not, unless the template forbids a complete value (below): a date MUST be a complete calendar date, and a date and time or a time MUST be complete and carry an offset. A producer MUST NOT complete a partial value with defaults of the engine or the session.
+
+Partial values are rare in structured data, and no engine type holds them, so allowing them would make every date column text. That would fail the test that the tables work with the usual tools (xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]).
+
+ODCS has no duration type. A duration is ISO 8601 text, such as `PT30M`.
+
+A template can forbid part of a date or time with `XX` in its pattern, such as `yyyy-??-XX` for a date without a day. The modeller says that the value is known only to that precision: the year, and perhaps the month, in which a problem was first recognised. Such a value can never be complete, so it is the exception to the rule above. Its column is a `string`, with a `pattern` option that allows exactly the values of the template's pattern: a field in letters is required, `??` is optional and `XX` is not allowed. `yyyy-??-XX` becomes `+^\d{4}(-\d{2})?$+`, which allows `2019` and `2019-03`. A value with a time carries an offset, as every time of a contract does. The export writes the text as the value of the DV_DATE, DV_DATE_TIME or DV_TIME. This follows xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]: the template keeps the modeller's intent, and a complete date would claim a precision the data does not have.
+
+A template can limit the fields of a duration with a pattern, such as `PYMWD` (years, months, weeks and days) or `PTS` (seconds only). The duration's column then has a `pattern` option that allows only those fields: `PYMWD` becomes `++^-?P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?$++`. A CDR refuses a duration with a field the pattern does not allow, such as `PT1H` where the pattern is `PYMWD`.
+
+=== 10.4 Intervals
+
+An https://specifications.openehr.org/releases/BASE/Release-1.2.0/foundation_types.html#_interval_class[`+Interval<T>+`] merges its two bounds with the prefixes `lower` and `upper`: the columns of `T`, as `+<x>_lower_…+` and `+<x>_upper_…+`.
+
+* Every bound is inclusive. `lower_included` and `upper_included` are always true.
+* A null bound is unbounded. `lower_unbounded` is true when the lower columns are null, and the same for upper.
+* Each bound is set whole: the columns of a bound are all set, or all null.
+* What the template says of a bound, such as its units, its range or the pattern of a duration, applies to the bound's columns as it does to a value of that type (<<_12_data_types,section 12>>).
+* The lower bound is not greater than the upper bound. Quantities and counts compare their magnitudes, ordinals and scales their values, proportions their numerator divided by the denominator, and dates and times their values. Durations are not compared, because a duration is an ISO 8601 string, which plain SQL cannot order.
+* The two bounds of a quantity have the same units. A unit could be converted to another, but that needs UCUM, which a rule in plain SQL does not have.
+
+The type of the bounds comes from the template: from `+DV_INTERVAL<T>+`, or from the constraints on `lower` and `upper`. Some exports of a template write a bare `DV_INTERVAL`, without its parameter and without bounds, even where the archetype says `+DV_INTERVAL<DV_DATE_TIME>+`.
+
+* *A value or an interval of it.* When the element allows the bare interval and exactly one other type, and that type is ordered (DV_QUANTITY, DV_COUNT, DV_PROPORTION, DV_ORDINAL, DV_SCALE, DV_DATE, DV_DATE_TIME, DV_TIME or DV_DURATION), the bounds have that type, and the constraints of that type apply to each bound. An archetype that offers a value or a range offers a range of the same value: a dose of 5 mg or of 5 to 10 mg, a specimen collected at one time or over a period. This follows xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]: the template keeps the modeller's intent, and the other type is the only sign of it that the template carries.
+* *Otherwise* the compiler refuses the template (xref:interface_and_tables.adoc#_8_1_compile[section 8.1]), because nothing in the template says what the interval's columns would hold. The contract template can fix it by constraining one of the bounds.
+
+=== 10.5 Containers
+
+`+List<T>+`, `+Array<T>+`, `+Set<T>+` and `+Hash<K, V>+` hold more than one value, so each is a table of its own (xref:interface_and_tables.adoc#_9_3_an_object_that_repeats_is_its_own_table[section 9.3]).
+
+== 11. Identifiers
+
+The identifiers are defined in https://specifications.openehr.org/releases/BASE/Release-1.2.0/base_types.html#_identification_package[BASE, Base Types].
+
+[%header%autowidth.stretch]
+|===
+|BASE type |columns |note
+|`OBJECT_ID` and its subtypes (`HIER_OBJECT_ID`, `OBJECT_VERSION_ID`, `ARCHETYPE_ID`, `TEMPLATE_ID`, `TERMINOLOGY_ID`) |`+<x>+` |one string
+|`GENERIC_ID` |`+<x>+`, `+<x>_scheme+` |
+|`UID` and its subtypes (`UUID`, `ISO_OID`, `INTERNET_ID`) |`+<x>+` |one string
+|`OBJECT_REF`, `PARTY_REF` |`+<x>_id+`, `+<x>_namespace+`, `+<x>_type+` |or a foreign key, xref:interface_and_tables.adoc#_9_4_a_reference_to_another_object[section 9.4]
+|`LOCATABLE_REF` |as `OBJECT_REF`, and `+<x>_path+` |
+|===
+
+`ARCHETYPE_ID` and `TEMPLATE_ID` describe the model, not the data, so they come from the template and have no column.
+
+An `OBJECT_REF.namespace` MUST match `++[a-zA-Z][a-zA-Z0-9_:\/&?+-]*++`. This is narrower than the pattern of BASE, `++[a-zA-Z][a-zA-Z0-9_.:\/&?=+-]*++`: it leaves out `.` and `=`, because CDRs in use refuse a namespace that holds them. Every conforming row set must export as a valid COMPOSITION (xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]), so the contract allows only what a CDR accepts, and every namespace it allows still matches the pattern of BASE.
+
+== 12. Data types
+
+The data types are defined in the https://specifications.openehr.org/releases/RM/Release-1.1.0/data_types.html[Data Types Information Model]. An ELEMENT whose value is a data value gives one group of columns, named after the element.
+
+=== 12.1 Column groups
+
+[%header%autowidth.stretch]
+|===
+|RM type |columns |logical types |rules
+|DV_BOOLEAN |`+<x>+` |boolean |
+|DV_TEXT |`+<x>+` |string |
+|DV_CODED_TEXT |`+<x>+`, `+<x>_code+`, `+<x>_terminology+`; or `+<x>+` alone for local codes (below) |string |all three set together; the code checked as one value (below)
+|DV_ORDINAL |`+<x>+`, `+<x>_symbol+`, `+<x>_code+`, `+<x>_terminology+`; or `+<x>+`, `+<x>_symbol+` for local codes (below) |integer, string |all set together; each value with its own symbol
+|DV_SCALE |as DV_ORDINAL |number, string |as DV_ORDINAL
+|DV_QUANTITY |`+<x>_magnitude+`, `+<x>_units+`; or `+<x>+` alone for one unit (below) |number, string |set together; units in UCUM
+|DV_COUNT |`+<x>_magnitude+` |integer (`i64`) |
+|DV_PROPORTION |`+<x>_numerator+`, `+<x>_denominator+`, and `+<x>_type+` when the template allows more than one type |number, number, integer |set together; denominator not zero; unitary: denominator 1; percent: denominator 100; fraction and integer fraction: whole numbers
+|DV_DATE |`+<x>+` |date |complete (10.3)
+|DV_DATE_TIME |`+<x>+` |timestamp |complete, with an offset (10.3)
+|DV_TIME |`+<x>+` |time |complete, with an offset (10.3)
+|DV_DURATION |`+<x>+` |string |ISO 8601 duration
+|DV_IDENTIFIER |`+<x>_id+`, `+<x>_issuer+`, `+<x>_assigner+`, `+<x>_type+` |string |`+<x>_id+` is set when any of the others is
+|DV_URI |`+<x>+` |string (`format: uri`) |
+|DV_EHR_URI |`+<x>+` |string (`format: uri`) |the scheme is `ehr` (pattern `+^ehr:+`)
+|DV_PARSABLE |`+<x>+`, `+<x>_formalism+` |string |set together
+|DV_MULTIMEDIA |`+<x>_uri+`, `+<x>_media_type+`, `+<x>_size+`, `+<x>_alternate_text+` |string, string, integer, string |uri, media type and size set together; the media type is one of the template's, when it lists them
+|DV_STATE |as DV_CODED_TEXT: `+<x>+`, `+<x>_code+`, `+<x>_terminology+`; or `+<x>+` alone for local codes |string |as DV_CODED_TEXT (<<_12_5_states,section 12.5>>)
+|DV_INTERVAL<T> |the columns of T, as `+<x>_lower_…+` and `+<x>_upper_…+` |as T |<<_10_4_intervals,section 10.4>>
+|DV_GENERAL_TIME_SPECIFICATION, DV_PERIODIC_TIME_SPECIFICATION |`+<x>+`, `+<x>_formalism+` |string |set together
+|DV_PARAGRAPH | | |refused: deprecated in the Reference Model, which says to use DV_TEXT formatted as Markdown
+|===
+
+An element must allow at least one of these types. An element that allows any data type, and a type that the table does not list, are refused (xref:interface_and_tables.adoc#_8_1_compile[section 8.1]): the template has not said what the element holds, so no column can hold it. This follows xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]: the data type is part of the modeller's intent, and the contract does not guess it.
+
+"Set together" means that the columns of the group are all null or all set. These are the attributes that the Reference Model makes mandatory in the type. A required element makes them all required.
+
+*What the template fixes is not a column.* When the template allows only one value for an attribute of a data value, that value is part of the model, not of the data. The attribute has no column, and the export writes the value from the template. This follows xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]: the template keeps the modeller's intent, and a producer does not repeat a constant on every row. Three cases come up in practice:
+
+* *A quantity with one unit.* When the template allows one unit, such as `+mm[Hg]+` for systolic pressure, the group is one column `+<x>+`, a number, with the element's name alone. The description of the column names the unit: "Systolic, in mm++[++Hg++]++: …". The range that the template gives for that unit is a rule on the column. When the template allows more than one unit, or any unit, the group is `+<x>_magnitude+` and `+<x>_units+`.
+* *Local codes.* When a DV_CODED_TEXT is bound to a list of local codes of the archetype, its terminology is always `local`, and the template gives each code a text. The group is one column `+<x>+`, which holds the text of the code in the template's language, such as `Sitting`, and its valid values are those texts. The export finds the code from the text. Text is used rather than the code because it is what a data team reads and writes, and the column names are in the same language. If two codes of the list have the same text, the text cannot identify the code, and the group keeps its three columns.
+* *Ordinals with local codes.* In the same way, a DV_ORDINAL or DV_SCALE whose symbols are all local codes is `+<x>+`, the number, and `+<x>_symbol+`, the text of the symbol. Two symbols can share a number, as in NEWS2, where both "≤8" and "≥25" score 3, so the number alone cannot stand for the symbol.
+
+A change of the template that allows a second unit or a code of another terminology changes the columns. That is a change of the contract, as any change of the template is.
+
+*A code is checked as one value.* A code means something only together with its terminology, and a local code also with its text. When a DV_CODED_TEXT keeps its three columns, a rule checks the three together: the pair (`+<x>_terminology+`, `+<x>_code+`) is one of the pairs that the template allows, and for a local code `+<x>+` is its text. A template can also give the text of an external code, as a term definition with the code `+<terminology>::<code>+`, such as `SNOMED-CT::1240741000000103`. Then `+<x>+` must be that text too, because a CDR checks it against the template. Two separate lists of valid values, one for the codes and one for the terminologies, would accept a code of one terminology with the name of another. The rule for an ordinal checks the number, the code, the terminology and the text in the same way. When the template binds a terminology but lists no codes, the rule checks the terminology only (xref:validation_and_export.adoc#_15_constraints_and_validation[section 15]). When it binds a FHIR value set, the code is checked against the codes of that value set (<<_12_4_codes_from_a_fhir_value_set,section 12.4>>).
+
+The attributes of a data value that have no column, such as `normal_range`, `accuracy` or `mappings`, are listed in xref:rm_mapping.adoc[section 17] with their reasons.
+
+=== 12.2 Text and coded text
+
+In the Reference Model, DV_CODED_TEXT is a subtype of DV_TEXT. So an element whose template allows DV_TEXT can hold a DV_CODED_TEXT as well, as any subtype can stand where its parent type is allowed. A contract does not follow this. It takes the type that the template names as the type of the data:
+
+* An element whose template allows only DV_TEXT is text. Its group is the one column `+<x>+`, with no code and no terminology, and the export writes a DV_TEXT.
+* An element whose template allows only DV_CODED_TEXT is coded. Its group is `+<x>+`, `+<x>_code+` and `+<x>_terminology+`, all set together, or `+<x>+` alone for local codes (<<_12_1_column_groups,section 12.1>>). Every row holds a code, and the code is checked (sections <<_12_1_column_groups,12.1>> and <<_12_4_codes_from_a_fhir_value_set,12.4>>).
+
+A contract says what a producer must write and what a consumer can rely on. If a text could also carry a code, every text element would need code columns that are empty in almost every row, and a consumer could not tell whether a column holds codes or not. The template already says which one the modeller meant, so the contract keeps it (xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]).
+
+*Coded text with a fallback to text.* Some elements should be coded when a code is known, and text when it is not, such as a diagnosis that is coded in SNOMED CT where the producer has a code and written as text where it has not. A template says so by allowing both types for the element's value: a DV_CODED_TEXT, with its codes or value set, and a DV_TEXT, side by side as two alternatives of `ELEMENT.value`. This is the way ADL 1.4 has to say it, and archetype editors write it so when both types are chosen for an element. The element is then one coded group, `+<x>+`, `+<x>_code+` and `+<x>_terminology+`, with a looser rule: `+<x>+` can stand alone. A row with text and no code is a DV_TEXT. A row with a code is a DV_CODED_TEXT, and then all three columns are set, and the code is checked as for any coded text.
+
+When the coded text is bound to local codes (<<_12_1_column_groups,section 12.1>>), the group is `+<x>+` alone, with no list of valid values. A row whose text is the text of one of the codes is a DV_CODED_TEXT with that code. Any other text is a DV_TEXT.
+
+=== 12.3 Choices
+
+An element that allows more than one other type gives one group for each type. Each group adds a suffix after `+<x>+`:
+
+[%header%autowidth.stretch]
+|===
+|RM type |suffix
+|DV_BOOLEAN |`+_boolean+`
+|DV_CODED_TEXT |`+_coded_text+`
+|DV_COUNT |`+_count+`
+|DV_DATE |`+_date+`
+|DV_DATE_TIME |`+_date_time+`
+|DV_DURATION |`+_duration+`
+|DV_EHR_URI |`+_ehr_uri+`
+|DV_IDENTIFIER |`+_identifier+`
+|DV_INTERVAL<T> |`+_interval+`
+|DV_MULTIMEDIA |`+_multimedia+`
+|DV_ORDINAL |`+_ordinal+`
+|DV_PARSABLE |`+_parsable+`
+|DV_PROPORTION |`+_proportion+`
+|DV_QUANTITY |`+_quantity+`
+|DV_SCALE |`+_scale+`
+|DV_TEXT |`+_text+`
+|DV_TIME |`+_time+`
+|DV_URI |`+_uri+`
+|===
+
+For example, an element "Result" that allows DV_QUANTITY and DV_COUNT gives `result_quantity_magnitude`, `result_quantity_units` and `result_count_magnitude`.
+
+At most one group has values. When the element is required, exactly one group has values. An interval has a value when either of its bounds has one.
+
+=== 12.4 Codes from a FHIR value set
+
+A template can bind a DV_CODED_TEXT to a value set that is kept outside the archetype. A binding is part of the modeller's intent, so the contract keeps it (xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]): a code in the column must be one of the codes of the value set. This specification supports one form of binding: a FHIR ValueSet, named by its canonical URL.
+
+*The form of the binding.* A DV_CODED_TEXT is bound to a FHIR value set when its attribute `defining_code` has a `C_CODE_REFERENCE` whose `referenceSetUri` has this form:
+
+[source,abnf]
+----
+reference-set-uri = "terminology://fhir.hl7.org/ValueSet/$expand?url=" canonical
+canonical         = 1*( %x21-24 / %x27-7E / pct-encoded )   ; visible ASCII except "%" and "&"
+pct-encoded       = "%" HEXDIG HEXDIG
+----
+
+In the operational template (ADL 1.4) it looks like this:
+
+[source,xml]
+----
+<attributes xsi:type="C_SINGLE_ATTRIBUTE">
+  <rm_attribute_name>defining_code</rm_attribute_name>
+  <children xsi:type="C_CODE_REFERENCE">
+    <rm_type_name>CODE_PHRASE</rm_type_name>
+    <referenceSetUri>terminology://fhir.hl7.org/ValueSet/$expand?url=http://hl7.org/fhir/ValueSet/condition-severity</referenceSetUri>
+  </children>
+</attributes>
+----
+
+* The prefix MUST match exactly, character for character, in the same case. The text of `referenceSetUri` is taken as it is, with no white space removed.
+* `canonical` is the value of the parameter `url`: everything after `url=`. It is read as a URI query is read (link:https://www.rfc-editor.org/rfc/rfc3986[RFC 3986]): each percent-encoded octet is decoded, once, and the octets are read as UTF-8. A `{plus}` stays a `{plus}`. The text that results is the canonical URL of the value set, and it is compared with `value_set` as a string. So `http%3A%2F%2Fhl7.org%2Ffhir%2FValueSet%2Fcondition-severity` and `+http://hl7.org/fhir/ValueSet/condition-severity+` name the same value set. A canonical URL that holds a character a URI cannot hold as it is, such as a space, `%` or `&`, writes it percent-encoded. The canonical URL must not be empty or only white space, and must not hold a control character.
+* `canonical` is the whole identity of the value set, and a version is part of it. A template that needs one version names it in the canonical URL, in FHIR's form `+<url>|<version>+`, such as `+http://hl7.org/fhir/ValueSet/condition-severity|4.0.1+`; a modeller or a terminology server can also give each version a URL of its own. This specification gives a version no meaning of its own: `…/condition-severity` and `…/condition-severity|4.0.1` are two value sets, each with its own rows. A canonical URL without a version is the value set as the terminology server expands it when its codes are loaded.
+* Nothing follows `canonical`: there is no `&` and no further parameter of `$expand`, such as `count` or `displayLanguage`. How a value set is expanded is the choice of whoever expands it (xref:interface_and_tables.adoc#_8_4_value_sets[section 8.4]), not of the template.
+* `fhir.hl7.org` marks the value set as a FHIR ValueSet. It does not name the server that expands it. The terminology server is given to the operation of xref:interface_and_tables.adoc#_8_4_value_sets[section 8.4].
+
+This is the form in which openEHR templates already bind FHIR value sets, and which CDRs already read to validate codes against a FHIR terminology server. The openEHR specifications do not define it. This specification adopts it as it is, so that a template that already binds a FHIR value set needs no change for a contract (xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]).
+
+A `referenceSetUri` that does not have this form is refused (xref:interface_and_tables.adoc#_8_1_compile[section 8.1]). That includes a further parameter, a different case, and other forms of URI, such as one that names a terminology by a local name. A value set that ECL defines is bound through its FHIR canonical URL, as an implicit value set of SNOMED CT, such as `+http://snomed.info/sct?fhir_vs=ecl/<<272741003+`. An expression with spaces writes them as `%20`:
+
+....
+terminology://fhir.hl7.org/ValueSet/$expand?url=http://snomed.info/sct?fhir_vs=ecl/<<%20404684003%20:%20363698007%20=%20<<%2039057004
+....
+
+binds the value set `+http://snomed.info/sct?fhir_vs=ecl/<< 404684003 : 363698007 = << 39057004+`. Reading the value of `url` as a URI is read lets a template bind any FHIR value set, with any expression the terminology server accepts, in the one form above. This follows xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]: a binding is the modeller's intent, and a contract that did not check it would drop that intent without a sign.
+
+*The columns.* The group keeps its three columns, `+<x>+`, `+<x>_code+` and `+<x>_terminology+` (<<_12_1_column_groups,section 12.1>>). `+<x>_terminology+` holds the URI of the code system of the code, as the value set gives it, such as `+http://snomed.info/sct+`. It does not hold an openEHR name for the terminology, such as `SNOMED-CT`. The value set names its codes by that URI, so the two compare as they are, and the specification keeps no list that pairs openEHR names with URIs. `+<x>_code+` has the ODCS property `authoritativeDefinitions`, with `type: valueSet` and the canonical URL, so a tool can find which value set the column needs:
+
+[source,yaml]
+----
+- name: severity_code
+  logicalType: string
+  authoritativeDefinitions:
+  - type: valueSet
+    url: http://hl7.org/fhir/ValueSet/condition-severity
+----
+
+*The table of value set members.* The codes of every value set are in one table, `value_set_member`, with one row for each code of each value set. Its columns are the columns of the value set relation of SQL on FHIR (https://build.fhir.org/ig/HL7/sql-on-fhir/en/terminology-in-sql.html[Terminology in SQL]) that a contract needs, and one more, `value_set`, that says which value set the row belongs to:
+
+[%header%autowidth.stretch]
+|===
+|column |logical type |required |holds
+|`value_set` |string |yes |the canonical URL of the value set, as the template gives it, with its version when it has one
+|`system` |string |yes |the code system of the code
+|`code` |string |yes |the code
+|`display` |string |no |the display of the code
+|===
+
+The rows of a value set are the entries of its expansion (`expansion.contains`), at any depth, except an entry marked `abstract`, which only groups other entries. A code that the expansion lists twice is one row. An inactive code is a code of the value set, as in SQL on FHIR. A code that the expansion lists under two versions of its code system is one row too. The relation of SQL on FHIR also has the columns `version` and `inactive`. The table leaves them out, because no rule reads them. A code in openEHR has no version of its code system, and which version of a value set the rows hold is decided by its canonical URL. An inactive code is a member like any other. `display` stays, because it is what a person reads to find a code.
+
+There is one table for all value sets, not one table for each. In SQL on FHIR a value set is an input that one query names and binds. A place that holds data loads the codes once, for every contract that uses them. One table needs no name for each value set, so two value sets cannot collide by name: they are two URLs. It is one load and one set of rules, and a new value set needs no new table. This follows the second test of xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]: the table is an ordinary table that any tool can load and join. A SQL on FHIR runner can still use each value set as its relation, by selecting the rows of one `value_set`. A lookup in the table is as fast as in a table of its own when it is indexed, sorted or clustered on `value_set`.
+
+The table is the same in every contract that has it, and one table serves every contract of the place that holds the data. Its name is always `value_set_member` (xref:interface_and_tables.adoc#_9_10_names_that_collide[section 9.10]). A contract has the table when it binds at least one FHIR value set.
+
+*Rules.* Each group that is bound to a value set has a rule `+<x>_value_set+`: a code in `+<x>_code+` is a code of the value set, with its code system.
+
+[source,yaml]
+----
+- id: severity_value_set
+  type: sql
+  query: |
+    SELECT COUNT(*) FROM {object} AS r
+    WHERE r.severity_code IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM value_set_member AS m
+                      WHERE m.value_set = 'http://hl7.org/fhir/ValueSet/condition-severity'
+                        AND m.system = r.severity_terminology
+                        AND m.code = r.severity_code)
+  mustBe: 0
+----
+
+The table `value_set_member` has two rules of its own:
+
+* `value_set_member_key`: a value set has each code of a code system once.
+* `value_set_member_loaded`: every value set of the contract has rows. Once the codes are pinned (below), every value set has exactly the number of distinct (`system`, `code`) pairs of its expansion.
+
+*Pinned codes.* The table `value_set_member` is in the place that holds the data, and the producer can write to it. A producer that loads only part of a value set, another version of it, or adds a code of its own, would then pass every rule against codes the contract never allowed. So the contract pins the number of codes of each value set it binds, when they are expanded (xref:interface_and_tables.adoc#_8_4_value_sets[section 8.4]). The number goes into the rule `value_set_member_loaded`, which then compares it with the number of distinct (`system`, `code`) pairs of each value set in the table:
+
+[source,yaml]
+----
+- id: value_set_member_loaded
+  type: sql
+  query: |
+    SELECT COUNT(*) FROM (
+      SELECT 'http://hl7.org/fhir/ValueSet/condition-severity' AS value_set, 3 AS codes
+    ) AS needed
+    LEFT JOIN (SELECT value_set, COUNT(*) AS codes
+               FROM (SELECT DISTINCT value_set, system, code FROM {object}) AS d
+               GROUP BY value_set) AS found
+      ON found.value_set = needed.value_set
+    WHERE found.codes IS NULL OR found.codes <> needed.codes
+  mustBe: 0
+----
+
+The pin is a number and not a list of the codes or a hash of them, so that it stays a rule in plain SQL. Any tool that runs the rules of the contract checks it, on any engine (xref:validation_and_export.adoc#_15_constraints_and_validation[section 15]). A list would make a contract as large as its value sets, and the hash functions, the functions that join strings and the order in which strings sort differ from engine to engine. A number catches the mistakes that happen in practice: a value set that was not loaded, or only in part, another version of it, and a code added to it. It does not catch a code replaced by another, which a mistake rarely does. A pin protects the contract from mistakes, not from a producer who wants to deceive it: whoever controls the data system controls the data too. This follows xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]: the value set is part of what the modeller bound, so the contract keeps it by more than its name, and the second test, because the check is an ordinary rule.
+
+*Where the codes come from.* The compiler does not expand the value sets, so compiling stays a pure function of the template (xref:interface_and_tables.adoc#_8_1_compile[section 8.1]). The producer loads the codes into `value_set_member`. An implementation can expand them from a FHIR terminology server, and can load them, for it (xref:interface_and_tables.adoc#_8_4_value_sets[section 8.4]). When the codes are not loaded, the test fails like any other: the table is missing, so every rule that reads it fails, or a value set has no rows or another number of codes, so `value_set_member_loaded` fails. The test needs no step of its own before the rules, so a contract is tested in full by any tool that runs its rules (xref:interface_and_tables.adoc#_8_2_test[section 8.2]). An implementation SHOULD say, when `value_set_member_loaded` fails, that the failures of the rules of the value sets may come from codes that were not loaded, and not from the data.
+
+=== 12.5 States
+
+A DV_STATE is a state in a state machine that an archetype defines, such as the stage of a process. It holds a coded text, `value`, and `is_terminal`, which says whether the state ends the machine.
+
+The columns of a DV_STATE are the columns of its coded text, with the same rules (sections <<_12_1_column_groups,12.1>> and <<_12_4_codes_from_a_fhir_value_set,12.4>>). The states almost always come from the archetype's own local codes, so the group is usually `+<x>+` alone, holding the text of the state, with the texts of the template as its valid values, like any list of local codes.
+
+`is_terminal` is not a column. Whether a state ends the machine belongs to the state, not to each row that is in it, so it is part of the model. The export writes the value the template fixes for it, and false when the template does not fix it. This follows xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]: a value that the template fixes is never a column.

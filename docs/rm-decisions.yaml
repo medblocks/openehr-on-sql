@@ -1,10 +1,10 @@
 # How each Reference Model attribute is treated in a contract.
 #
-# Appendix A of the specification (docs/modules/openehr_on_sql/pages/classes_and_attributes.adoc) is generated from this file and from the
+# Section 17 of the specification (docs/modules/openehr_on_sql/pages/rm_mapping.adoc) is generated from this file and from the
 # BMM files of the Reference Model (RM 1.1.0, BASE 1.2.0) in sources/openehr-bmm/.
-# Run: uv run scripts/rm_appendix.py
+# Run: uv run scripts/rm_mapping.py
 #
-# One entry for each class, in the order of the appendix. An attribute that a class
+# One entry for each class, in the order of section 17. An attribute that a class
 # does not list takes the decision of the nearest ancestor that lists it. Every
 # attribute of every class listed here, inherited ones included, must have a decision,
 # or the script fails.

@@ -1,0 +1,294 @@
+include::partial$module_vars.adoc[]
+
+= EHR and COMPOSITION
+
+== 13. EHR
+
+This section covers the EHR package of the https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_class_descriptions[EHR Information Model, Release 1.1.0]. Each class is quoted from its class description, and each of its attributes is given a treatment (xref:interface_and_tables.adoc#_9_6_treatments[section 9.6]). The decisions follow xref:design.adoc#_3_3_reflecting_the_modellers_intent[section 3.3]: keep what a producer knows about the subject of care, and leave to the CDR what describes the record in the CDR.
+
+The result is one table, `ehr`, with one row for each subject of care (<<_13_8_the_ehr_table,section 13.8>>). It is the same in every contract.
+
+=== 13.1 EHR
+
+____
+The EHR object is the root object and access point of an EHR for a subject of care. (https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_ehr_class[EHR class])
+____
+
+[%header%autowidth.stretch]
+|===
+|attribute |occurrences |type |treatment |in the contract
+|`ehr_id` |1..1 |HIER_OBJECT_ID |stored |`ehr_id`, the key of the table. The RM recommends a UUID. A producer SHOULD give a UUID, and the export creates the EHR with that id, so that both sides use the same id.
+|`system_id` |1..1 |HIER_OBJECT_ID |assigned on commit |The identifier of the CDR.
+|`time_created` |1..1 |DV_DATE_TIME |assigned on commit |The time the CDR created the EHR.
+|`ehr_status` |1..1 |OBJECT_REF |flattened, no prefix |The EHR_STATUS merges into the row (<<_13_6_ehr_status,section 13.6>>). The RM refers to it as a versioned object; the contract holds its current state.
+|`ehr_access` |1..1 |OBJECT_REF |assigned on commit |Access control belongs to the system that holds the data (xref:design.adoc#_3_2_contexts_of_use_producers_and_consumers[section 3.2]).
+|`compositions` |0..++*++ |List<OBJECT_REF> |own table |The rows of `composition` whose `ehr_id` is this row's `ehr_id` (<<_14_composition,section 14>>).
+|`contributions` |0..++*++ |List<OBJECT_REF> |assigned on commit |The change sets of a versioned repository. The contract holds the current data only.
+|`directory` |0..1 |OBJECT_REF |left out |Folders organise compositions inside a CDR. No composition template constrains them.
+|`folders` |0..++*++ |List<OBJECT_REF> |left out |As `directory`.
+|===
+
+=== 13.2 VERSIONED_EHR_ACCESS
+
+____
+Version container for EHR_ACCESS instance. (https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_versioned_ehr_access_class[VERSIONED_EHR_ACCESS class])
+____
+
+Assigned on commit, as a whole, with its EHR_ACCESS.
+
+=== 13.3 EHR_ACCESS
+
+____
+EHR-wide access control object. All access decisions to data in the EHR must be made in accordance with the policies and rules in this object. (https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_ehr_access_class[EHR_ACCESS class])
+____
+
+Assigned on commit, as a whole. The attribute `settings` and the attributes inherited from LOCATABLE describe access to the record in the CDR. The CDR creates a default EHR_ACCESS with each EHR.
+
+=== 13.4 ACCESS_CONTROL_SETTINGS
+
+____
+Access Control Settings for the EHR and components. Intended to support multiple access control schemes. Currently implementation dependent. (https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_access_control_settings_class[ACCESS_CONTROL_SETTINGS class])
+____
+
+Assigned on commit, as a whole.
+
+=== 13.5 VERSIONED_EHR_STATUS
+
+____
+Version container for EHR_STATUS instance. (https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_versioned_ehr_status_class[VERSIONED_EHR_STATUS class])
+____
+
+Assigned on commit. The contract holds the current state of the EHR_STATUS, flattened into the `ehr` row (<<_13_6_ehr_status,section 13.6>>). The CDR creates its versions, and their audit details, when the EHR is committed.
+
+=== 13.6 EHR_STATUS
+
+____
+Single object per EHR containing various EHR-wide status flags and settings, including whether this EHR can be queried, modified etc. This object is always modifiable, in order to change the status of the EHR as a whole. (https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_ehr_status_class[EHR_STATUS class])
+____
+
+[%header%autowidth.stretch]
+|===
+|attribute |occurrences |type |treatment |in the contract
+|`subject` |1..1 |PARTY_SELF |flattened |`subject_id` and `subject_namespace`. See below.
+|`is_queryable` |1..1 |Boolean |constant |`true`, the default of the link:https://specifications.openehr.org/releases/ITS-REST/latest/[REST API]. It is a flag of the record in the CDR, which the CDR can change.
+|`is_modifiable` |1..1 |Boolean |constant |`true`, as `is_queryable`.
+|`other_details` |0..1 |ITEM_STRUCTURE |left out |It is archetyped by an EHR_STATUS archetype, which is not part of the template that the contract is compiled from.
+|`name` (LOCATABLE) |1..1 |DV_TEXT |constant |`EHR status`
+|`archetype_node_id` (LOCATABLE) |1..1 |String |constant |`openEHR-EHR-EHR_STATUS.generic.v1`
+|`uid` (LOCATABLE) |0..1 |UID_BASED_ID |assigned on commit |The CDR gives it on commit.
+|`archetype_details` (LOCATABLE) |0..1 |ARCHETYPED |constant |`archetype_id` `openEHR-EHR-EHR_STATUS.generic.v1` and `rm_version` `1.1.0`. An EHR_STATUS is an archetype root, and the RM requires `archetype_details` on every archetype root (the invariant `Archetyped_valid` of LOCATABLE).
+|`links`, `feeder_audit` (LOCATABLE) |0..++*++, 0..1 | |left out |Links and feeder audit are left out everywhere (xref:rm_mapping.adoc[section 17]).
+|===
+
+The subject is a PARTY_SELF. Its one attribute, `external_ref`, is a PARTY_REF that is flattened with no prefix, so the columns are named after `subject`:
+
+[%header%autowidth.stretch]
+|===
+|path |treatment |in the contract
+|`subject.external_ref.id` |stored |`subject_id`: the identifier of the subject in an identity system, such as a hospital number. It is written as a GENERIC_ID whose `scheme` is the namespace.
+|`subject.external_ref.namespace` |stored |`subject_namespace`: the identity system that issued `subject_id`, such as `hospital_mrn`.
+|`subject.external_ref.type` |constant |`PERSON`
+|===
+
+In the Reference Model `external_ref` is optional, because "the association between patients and their records may be done elsewhere for security reasons". A contract makes it required. Without it, an exporter cannot tell which EHR in the CDR a row belongs to, and data about one subject from two producers cannot be brought together.
+
+=== 13.7 VERSIONED_COMPOSITION
+
+____
+Version-controlled composition abstraction, defined by inheriting VERSIONED_OBJECT<COMPOSITION>. (https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_versioned_composition_class[VERSIONED_COMPOSITION class])
+____
+
+[%header%autowidth.stretch]
+|===
+|attribute |occurrences |type |treatment |in the contract
+|`owner_id` (VERSIONED_OBJECT) |1..1 |OBJECT_REF |foreign key |`composition.ehr_id`, a foreign key to `ehr.ehr_id` (xref:interface_and_tables.adoc#_9_4_a_reference_to_another_object[section 9.4]).
+|`uid` (VERSIONED_OBJECT) |1..1 |HIER_OBJECT_ID |assigned on commit |The CDR gives the versioned composition its identifier. TBD: whether a producer may give it, as for `ehr_id`.
+|`time_created` (VERSIONED_OBJECT) |1..1 |DV_DATE_TIME |assigned on commit |The time the CDR created it.
+|===
+
+A composition row holds one current state of a composition. The versions of that composition in the CDR (ORIGINAL_VERSION), the contributions that commit them (CONTRIBUTION) and their audit details (AUDIT_DETAILS) are CDR. Attestations are left out.
+
+=== 13.8 The ehr table
+
+[%header%autowidth.stretch]
+|===
+|column |logical type |required |from
+|`ehr_id` |string |yes |`EHR.ehr_id`
+|`subject_id` |string |yes |`EHR_STATUS.subject.external_ref.id`
+|`subject_namespace` |string |yes |`EHR_STATUS.subject.external_ref.namespace`
+|===
+
+Rules:
+
+* `ehr_id` is the key. It SHOULD be a UUID.
+* `(subject_namespace, subject_id)` MUST be unique: one subject has one EHR. The REST API finds an EHR by this pair.
+* `subject_namespace` MUST match `++[a-zA-Z][a-zA-Z0-9_:\/&?+-]*++`, the namespace pattern of OBJECT_REF (xref:types.adoc#_11_identifiers[section 11]).
+
+In ODCS, inside the contract that every template compiles to:
+
+[source,yaml]
+----
+apiVersion: v3.2.0
+kind: DataContract
+id: openehr-on-sql:<template id>
+name: <template name>
+version: 0.1.0
+status: draft
+schema:
+  - name: ehr
+    logicalType: object
+    description: The EHR object is the root object and access point of an EHR for a subject of care.
+    properties:
+    - name: ehr_id
+      logicalType: string
+      description: The unique identifier of this EHR.
+      required: true
+      primaryKey: true
+      primaryKeyPosition: 1
+      unique: true
+    - name: subject_id
+      logicalType: string
+      description: The subject of this EHR. The external_ref attribute can be used to contain a direct reference to the subject
+        in a demographic or identity service. Alternatively, the association between patients and their records may be done
+        elsewhere for security reasons. Globally unique id of an object, regardless of where it is stored.
+      required: true
+    - name: subject_namespace
+      logicalType: string
+      logicalTypeOptions:
+        pattern: ^[a-zA-Z][a-zA-Z0-9_:\/&?+-]*$
+      description: The subject of this EHR. The external_ref attribute can be used to contain a direct reference to the subject
+        in a demographic or identity service. Alternatively, the association between patients and their records may be done
+        elsewhere for security reasons. Namespace to which this identifier belongs in the local system context (and possibly
+        in any other openEHR compliant environment) e.g. terminology , demographic . These names are not yet standardised.
+      required: true
+    quality:
+    - id: ehr_one_per_subject
+      description: One subject of care has one EHR.
+      metric: duplicateValues
+      arguments:
+        properties:
+        - subject_namespace
+        - subject_id
+      mustBe: 0
+----
+
+== 14. COMPOSITION
+
+This section covers the composition package of the https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_class_descriptions_2[EHR Information Model, Release 1.1.0]: COMPOSITION and EVENT_CONTEXT, with the PARTY_IDENTIFIED of the composer. The result is one table, `composition`, with one row for each composition (<<_14_4_the_composition_table,section 14.4>>).
+
+The content of a composition, its entries, is in the tables of the template's content, each with a foreign key `composition_id`. They are covered in later sections.
+
+=== 14.1 COMPOSITION
+
+____
+Content of one version in a VERSIONED_COMPOSITION. A Composition is considered the unit of modification of the record, the unit of transmission in record Extracts, and the unit of attestation by authorising clinicians. In this latter sense, it may be considered equivalent to a signed document. (https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_composition_class[COMPOSITION class])
+____
+
+[%header%autowidth.stretch]
+|===
+|attribute |occurrences |type |treatment |in the contract
+|`language` |1..1 |CODE_PHRASE |export setting |Default `en` (ISO_639-1). One producer writes in one language, so a column would hold the same value on every row.
+|`territory` |1..1 |CODE_PHRASE |export setting |Default `US` (ISO_3166-1), for the same reason.
+|`category` |1..1 |DV_CODED_TEXT |from the template |The template's constraint; else openehr `433` event. Whether a composition is an event or persistent is part of the template's design.
+|`context` |0..1 |EVENT_CONTEXT |flattened, no prefix |The EVENT_CONTEXT merges into the row without a prefix (<<_14_2_event_context,section 14.2>>). The contract always writes it, because `start_time` is required.
+|`composer` |1..1 |PARTY_PROXY |flattened |`composer_name` (<<_14_3_party_identified_the_composer,section 14.3>>). It is required and differs for each composition, so no template or setting can supply it.
+|`content` |0..++*++ |List<CONTENT_ITEM> |own table |One table for each entry archetype of the template, with `composition_id`.
+|`name` (LOCATABLE) |1..1 |DV_TEXT |from the template |The name of the template's root node.
+|`archetype_node_id` (LOCATABLE) |1..1 |String |from the template |The archetype id of the template's root.
+|`archetype_details` (LOCATABLE) |0..1 |ARCHETYPED |from the template |The archetype id, the template id and the RM version.
+|`uid` (LOCATABLE) |0..1 |UID_BASED_ID |assigned on commit |The CDR gives the version its uid on commit.
+|`links` (LOCATABLE) |0..++*++ |List<LINK> |left out |A link points at another composition by its URI in the CDR, which the contract does not hold.
+|`feeder_audit` (LOCATABLE) |0..1 |FEEDER_AUDIT |left out |On export the producer's system is the feeder system, but the export does not record it yet (xref:design.adoc#_3_2_contexts_of_use_producers_and_consumers[section 3.2]).
+|===
+
+=== 14.2 EVENT_CONTEXT
+
+____
+Documents the context information of a healthcare event involving the subject of care and the health system. The context information recorded here are independent of the attributes recorded in the version audit, which document the system interaction context, i.e. the context of a user interacting with the health record system. Healthcare events include patient contacts, and any other business activity, such as pathology investigations which take place on behalf of the patient. (https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_event_context_class[EVENT_CONTEXT class])
+____
+
+[%header%autowidth.stretch]
+|===
+|attribute |occurrences |type |treatment |in the contract
+|`start_time` |1..1 |DV_DATE_TIME |stored |`start_time`: a complete date and time with an offset (xref:types.adoc#_10_3_dates_and_times[section 10.3]).
+|`end_time` |0..1 |DV_DATE_TIME |stored |`end_time`, the same.
+|`setting` |1..1 |DV_CODED_TEXT |from the template |The template's constraint; else a setting, default openehr `238` other care.
+|`other_context` |0..1 |ITEM_STRUCTURE |flattened |The elements that the template defines under `other_context`, as columns `+other_context_<element>+`.
+|`location` |0..1 |String |left out |Free text that templates rarely constrain.
+|`health_care_facility` |0..1 |PARTY_IDENTIFIED |left out |A name and a list of identifiers. A later version can add it.
+|`participations` |0..++*++ |List<PARTICIPATION> |left out |A list of parties, each with a function, a mode and a time, would need its own table. A later version can add it.
+|===
+
+=== 14.3 PARTY_IDENTIFIED (the composer)
+
+____
+Proxy data for an identified party other than the subject of the record, minimally consisting of human-readable identifier(s), such as name, formal (and possibly computable) identifiers such as NHS number, and an optional link to external data. (https://specifications.openehr.org/releases/RM/Release-1.1.0/common.html#_party_identified_class[PARTY_IDENTIFIED class])
+____
+
+[%header%autowidth.stretch]
+|===
+|attribute |occurrences |type |treatment |in the contract
+|`name` |0..1 |String |stored |`composer_name`. Required in a contract, because a PARTY_IDENTIFIED must have a name, an identifier or an external reference, and the contract holds only the name.
+|`identifiers` |0..++*++ |List<DV_IDENTIFIER> |left out |A list of identifiers would need its own table.
+|`external_ref` (PARTY_PROXY) |0..1 |PARTY_REF |left out |A reference into a demographic service that the producer may not have.
+|===
+
+The composer is always a PARTY_IDENTIFIED. A composition whose composer is the patient (PARTY_SELF) is not supported yet.
+
+=== 14.4 The composition table
+
+[%header%autowidth.stretch]
+|===
+|column |logical type |required |from
+|`id` |string |yes |the key of the row
+|`ehr_id` |string |yes |`VERSIONED_COMPOSITION.owner_id`: a foreign key to `ehr.ehr_id`
+|`start_time` |timestamp |yes |`COMPOSITION.context.start_time`
+|`end_time` |timestamp |no |`COMPOSITION.context.end_time`
+|`composer_name` |string |yes |`COMPOSITION.composer.name`
+|`+other_context_*+` | | |the elements of `COMPOSITION.context.other_context` that the template defines
+|===
+
+In ODCS, after the `ehr` table:
+
+[source,yaml]
+----
+  - name: composition
+    logicalType: object
+    description: <the description of the template's root archetype>
+    properties:
+    - name: id
+      logicalType: string
+      description: The key of the row (openEHR on SQL, section 9.5). The CDR gives the composition its own uid.
+      required: true
+      primaryKey: true
+      primaryKeyPosition: 1
+      unique: true
+    - name: ehr_id
+      logicalType: string
+      description: Reference to object to which this version container belongs, e.g. the id of the containing EHR or other relevant
+        owning entity.
+      required: true
+      relationships:
+      - type: foreignKey
+        to: ehr.ehr_id
+    - name: start_time
+      logicalType: timestamp
+      logicalTypeOptions:
+        timezone: true
+      description: Start time of the clinical session or other kind of event during which a provider performs a service of any
+        kind for the patient.
+      required: true
+    - name: end_time
+      logicalType: timestamp
+      logicalTypeOptions:
+        timezone: true
+      description: Optional end time of the clinical session.
+      required: false
+    - name: composer_name
+      logicalType: string
+      description: The person primarily responsible for the content of the Composition (but not necessarily its committal into
+        the EHR system). This is the identifier which should appear on the screen. It may or may not be the person who entered
+        the data. When it is the patient, the special self instance of PARTY_PROXY will be used. Optional human-readable name
+        (in String form).
+      required: true
+----
