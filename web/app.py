@@ -40,16 +40,16 @@ MAX_CONTRACT = 10 * 1024 * 1024
 
 # The example templates, in the order the page lists them. Each compiles; the tests check it.
 EXAMPLES = {
-    "blood_pressure": ("Blood pressure", "One observation: systolic, diastolic, position, cuff size."),
-    "growth_chart": ("Growth chart", "Body weight, height and BMI for children."),
-    "news2": ("NEWS2", "National Early Warning Score 2, with its vital signs."),
-    "medication_order": ("Medication order", "An instruction with medication, form, route and dose."),
-    "procedure": ("Procedure", "An action with indication, method and body site."),
-    "kds_diagnose": ("KDS Diagnose", "The German core data set's diagnosis (in German)."),
-    "breast_tumour_size": ("Breast tumour size", "A pathology result with specimen and tumour findings."),
-    "covid19_infection_report": ("COVID-19 infection report", "A larger report with patient, place and tests."),
-    "ccta_report": ("CCTA report", "Coronary CT angiography: over a hundred tables."),
-    "admin_test": ("Admin entry", "An ADMIN_ENTRY rather than an observation."),
+    "blood_pressure": ("Blood pressure", "The smallest: one observation, three tables. Start here."),
+    "growth_chart": ("Growth chart", "Weight, height, BMI and head circumference, a table each."),
+    "news2": ("NEWS2", "An early warning score and the vital signs behind it."),
+    "medication_order": ("Medication order", "An instruction: medication, form, route and dosage."),
+    "procedure": ("Procedure", "An action, with indication, method and body site."),
+    "kds_diagnose": ("KDS Diagnose", "A diagnosis from the German core data set, named in German."),
+    "breast_tumour_size": ("Breast tumour size", "A pathology result, with tables nested several levels deep."),
+    "covid19_infection_report": ("COVID-19 infection report", "A larger report, about 30 tables, with warnings to read."),
+    "ccta_report": ("CCTA report", "A coronary CT report, the largest: over 100 tables."),
+    "admin_test": ("Admin entry", "An ADMIN_ENTRY: data that is not a clinical observation."),
 }
 
 

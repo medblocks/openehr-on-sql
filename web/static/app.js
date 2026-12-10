@@ -25,7 +25,7 @@ async function main() {
   $("version").textContent = `ehrsql ${meta.version}`;
 
   for (const ex of meta.examples) {
-    const b = el("button", { type: "button", title: ex.description, textContent: ex.title });
+    const b = el("button", { type: "button" }, el("span", { className: "ex-title", textContent: ex.title }), el("span", { className: "ex-desc", textContent: ex.description }));
     b.dataset.key = ex.key;
     b.setAttribute("aria-pressed", "false");
     b.addEventListener("click", () => loadExample(ex.key));
