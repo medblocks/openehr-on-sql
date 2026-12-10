@@ -3,6 +3,10 @@ openEHR on SQL compiles an openEHR template into ordinary tables, and checks you
 
 ### [Read the specification →](docs/specification.md)
 
+### [Try it in your browser →](https://medblocks.com/openehr-on-sql/)
+
+Pick an example template or upload your own `.opt`. The page shows the tables, the rules and a diagram of how the tables join, and gives the contract as ODCS, SQL, dbt, Great Expectations, DQX, Excel and other formats. Nothing is installed and the template is not kept.
+
 The rest of this page follows one template from start to finish: the openEHR **Blood Pressure** template, with one patient's visit and two readings. The files are in [`examples/quickstart`](examples/quickstart/).
 
 ## Install

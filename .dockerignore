@@ -1,0 +1,11 @@
+.venv
+.git
+**/__pycache__
+.pytest_cache
+scratch
+sources
+tests/cdr
+tests/contracts
+examples
+docs
+*.duckdb
