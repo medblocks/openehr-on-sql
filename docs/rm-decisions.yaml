@@ -1,6 +1,6 @@
 # How each Reference Model attribute is treated in a contract.
 #
-# Appendix A of specification.md is generated from this file and from the
+# Appendix A of the specification (docs/modules/openehr_on_sql/pages/classes_and_attributes.adoc) is generated from this file and from the
 # BMM files of the Reference Model (RM 1.1.0, BASE 1.2.0) in sources/openehr-bmm/.
 # Run: uv run scripts/rm_appendix.py
 #

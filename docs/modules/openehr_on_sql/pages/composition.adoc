@@ -1,0 +1,122 @@
+include::partial$module_vars.adoc[]
+
+= 14. COMPOSITION
+
+This section covers the composition package of the https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_class_descriptions_2[EHR Information Model, Release 1.1.0]: COMPOSITION and EVENT_CONTEXT, with the PARTY_IDENTIFIED of the composer. The result is one table, `composition`, with one row for each composition (section 14.4).
+
+The content of a composition, its entries, is in the tables of the template's content, each with a foreign key `composition_id`. They are covered in later sections.
+
+== 14.1 COMPOSITION
+
+____
+Content of one version in a VERSIONED_COMPOSITION. A Composition is considered the unit of modification of the record, the unit of transmission in record Extracts, and the unit of attestation by authorising clinicians. In this latter sense, it may be considered equivalent to a signed document. (https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_composition_class[COMPOSITION class])
+____
+
+[%header%autowidth.stretch]
+|===
+|attribute |occurrences |type |treatment |in the contract
+|`language` |1..1 |CODE_PHRASE |export setting |Default `en` (ISO_639-1). One producer writes in one language, so a column would hold the same value on every row.
+|`territory` |1..1 |CODE_PHRASE |export setting |Default `US` (ISO_3166-1), for the same reason.
+|`category` |1..1 |DV_CODED_TEXT |from the template |The template's constraint; else openehr `433` event. Whether a composition is an event or persistent is part of the template's design.
+|`context` |0..1 |EVENT_CONTEXT |flattened, no prefix |The EVENT_CONTEXT merges into the row without a prefix (section 14.2). The contract always writes it, because `start_time` is required.
+|`composer` |1..1 |PARTY_PROXY |flattened |`composer_name` (section 14.3). It is required and differs for each composition, so no template or setting can supply it.
+|`content` |0..++*++ |List<CONTENT_ITEM> |own table |One table for each entry archetype of the template, with `composition_id`.
+|`name` (LOCATABLE) |1..1 |DV_TEXT |from the template |The name of the template's root node.
+|`archetype_node_id` (LOCATABLE) |1..1 |String |from the template |The archetype id of the template's root.
+|`archetype_details` (LOCATABLE) |0..1 |ARCHETYPED |from the template |The archetype id, the template id and the RM version.
+|`uid` (LOCATABLE) |0..1 |UID_BASED_ID |assigned on commit |The CDR gives the version its uid on commit.
+|`links` (LOCATABLE) |0..++*++ |List<LINK> |left out |A link points at another composition by its URI in the CDR, which the contract does not hold.
+|`feeder_audit` (LOCATABLE) |0..1 |FEEDER_AUDIT |left out |On export the producer's system is the feeder system, but the export does not record it yet (section 3.2).
+|===
+
+== 14.2 EVENT_CONTEXT
+
+____
+Documents the context information of a healthcare event involving the subject of care and the health system. The context information recorded here are independent of the attributes recorded in the version audit, which document the system interaction context, i.e. the context of a user interacting with the health record system. Healthcare events include patient contacts, and any other business activity, such as pathology investigations which take place on behalf of the patient. (https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_event_context_class[EVENT_CONTEXT class])
+____
+
+[%header%autowidth.stretch]
+|===
+|attribute |occurrences |type |treatment |in the contract
+|`start_time` |1..1 |DV_DATE_TIME |stored |`start_time`: a complete date and time with an offset (xref:foundation_types.adoc#_10_3_dates_and_times[section 10.3]).
+|`end_time` |0..1 |DV_DATE_TIME |stored |`end_time`, the same.
+|`setting` |1..1 |DV_CODED_TEXT |from the template |The template's constraint; else a setting, default openehr `238` other care.
+|`other_context` |0..1 |ITEM_STRUCTURE |flattened |The elements that the template defines under `other_context`, as columns `+other_context_<element>+`.
+|`location` |0..1 |String |left out |Free text that templates rarely constrain.
+|`health_care_facility` |0..1 |PARTY_IDENTIFIED |left out |A name and a list of identifiers. A later version can add it.
+|`participations` |0..++*++ |List<PARTICIPATION> |left out |A list of parties, each with a function, a mode and a time, would need its own table. A later version can add it.
+|===
+
+== 14.3 PARTY_IDENTIFIED (the composer)
+
+____
+Proxy data for an identified party other than the subject of the record, minimally consisting of human-readable identifier(s), such as name, formal (and possibly computable) identifiers such as NHS number, and an optional link to external data. (https://specifications.openehr.org/releases/RM/Release-1.1.0/common.html#_party_identified_class[PARTY_IDENTIFIED class])
+____
+
+[%header%autowidth.stretch]
+|===
+|attribute |occurrences |type |treatment |in the contract
+|`name` |0..1 |String |stored |`composer_name`. Required in a contract, because a PARTY_IDENTIFIED must have a name, an identifier or an external reference, and the contract holds only the name.
+|`identifiers` |0..++*++ |List<DV_IDENTIFIER> |left out |A list of identifiers would need its own table.
+|`external_ref` (PARTY_PROXY) |0..1 |PARTY_REF |left out |A reference into a demographic service that the producer may not have.
+|===
+
+The composer is always a PARTY_IDENTIFIED. A composition whose composer is the patient (PARTY_SELF) is not supported yet.
+
+== 14.4 The composition table
+
+[%header%autowidth.stretch]
+|===
+|column |logical type |required |from
+|`id` |string |yes |the key of the row
+|`ehr_id` |string |yes |`VERSIONED_COMPOSITION.owner_id`: a foreign key to `ehr.ehr_id`
+|`start_time` |timestamp |yes |`COMPOSITION.context.start_time`
+|`end_time` |timestamp |no |`COMPOSITION.context.end_time`
+|`composer_name` |string |yes |`COMPOSITION.composer.name`
+|`+other_context_*+` | | |the elements of `COMPOSITION.context.other_context` that the template defines
+|===
+
+In ODCS, after the `ehr` table:
+
+[source,yaml]
+----
+  - name: composition
+    logicalType: object
+    description: <the description of the template's root archetype>
+    properties:
+    - name: id
+      logicalType: string
+      description: The key of the row (openEHR on SQL, section 9.5). The CDR gives the composition its own uid.
+      required: true
+      primaryKey: true
+      primaryKeyPosition: 1
+      unique: true
+    - name: ehr_id
+      logicalType: string
+      description: Reference to object to which this version container belongs, e.g. the id of the containing EHR or other relevant
+        owning entity.
+      required: true
+      relationships:
+      - type: foreignKey
+        to: ehr.ehr_id
+    - name: start_time
+      logicalType: timestamp
+      logicalTypeOptions:
+        timezone: true
+      description: Start time of the clinical session or other kind of event during which a provider performs a service of any
+        kind for the patient.
+      required: true
+    - name: end_time
+      logicalType: timestamp
+      logicalTypeOptions:
+        timezone: true
+      description: Optional end time of the clinical session.
+      required: false
+    - name: composer_name
+      logicalType: string
+      description: The person primarily responsible for the content of the Composition (but not necessarily its committal into
+        the EHR system). This is the identifier which should appear on the screen. It may or may not be the person who entered
+        the data. When it is the patient, the special self instance of PARTY_PROXY will be used. Optional human-readable name
+        (in String form).
+      required: true
+----

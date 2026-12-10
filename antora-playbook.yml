@@ -1,0 +1,45 @@
+# Builds the specification in docs/ as an Antora site, with the openEHR UI.
+# The component follows the layout of the openEHR specifications
+# (https://github.com/openEHR/antora-openehr), so the openEHR playbook can also
+# take it as one of its content sources, with start_path: docs.
+#
+# Run: npx -y -p @antora/cli@3.1 -p @antora/site-generator@3.1 -p asciidoctor-kroki@0.18 antora antora-playbook.yml
+# The site is written to build/site.
+site:
+  title: openEHR on SQL
+  start_page: ITS-SQL:openehr_on_sql:index.adoc
+
+content:
+  sources:
+    - url: .
+      branches: HEAD
+      start_path: docs
+      version: development
+
+ui:
+  bundle:
+    url: https://github.com/openEHR/antora-openehr/raw/main/src/ui-bundle.zip
+    snapshot: true
+
+asciidoc:
+  attributes:
+    idprefix: '_'
+    idseparator: '_'
+    sectanchors: ''
+    sectlinks: ''
+    page-pagination: ''
+    # Attributes of the openEHR playbook that component_vars.adoc uses.
+    openehr_specs: https://specifications.openehr.org
+    kroki-fetch-diagram: true
+    kroki-default-format: svg
+  extensions:
+    - asciidoctor-kroki
+
+runtime:
+  fetch: true
+  cache_dir: ./build/.cache/antora
+  log:
+    failure_level: warn
+
+output:
+  dir: ./build/site

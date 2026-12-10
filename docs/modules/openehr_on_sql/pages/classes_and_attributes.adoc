@@ -1,0 +1,1321 @@
+include::partial$module_vars.adoc[]
+
+= Appendix A. Every class and attribute
+
+This appendix is generated from the BMM files of RM 1.1.0 and BASE 1.2.0 (`sources/openehr-bmm/`) and from the decisions in https://github.com/medblocks/openehr-on-sql/blob/main/docs/rm-decisions.yaml[`rm-decisions.yaml`]. Edit the decisions, not this appendix, and run `uv run scripts/rm_appendix.py`. The script fails if an attribute of a listed class has no decision.
+
+For each class: the first paragraph of its description in the Reference Model, then every attribute, its own first and then the inherited ones, with the class it comes from.
+
+// BEGIN GENERATED APPENDIX: uv run scripts/rm_appendix.py
+
+== Foundation types
+
+=== Terminology_code
+
+____
+Primitive type representing a standalone reference to a terminology concept, in the form of a terminology identifier, optional version, and a code or code string from the terminology.
+____
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`terminology_id` | |1..1 |`String` |stored |`+<x>_terminology+` |The terminology that the code comes from.
+|`terminology_version` | |0..1 |`String` |left out | |The template names the terminology. A version per value is rarely known by a producer.
+|`code_string` | |1..1 |`String` |stored |`+<x>_code+` |The code.
+|`uri` | |0..1 |`Uri` |left out | |The URI is derived from the terminology and the code.
+|===
+
+=== Terminology_term
+
+____
+Leaf type representing a standalone term from a terminology, which consists of the term text and the code, i.e. a concept reference.
+____
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`concept` | |1..1 |`Terminology_code` |flattened, no prefix | |The code merges into the term without a prefix.
+|`text` | |1..1 |`String` |stored |`+<x>_text+` |The text of the term.
+|===
+
+=== Interval (abstract)
+
+____
+Interval abstraction, featuring upper and lower limits that may be open or closed, included or not included.
+____
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`lower` | |0..1 |`T` |flattened |`+<x>_lower_*+` |The columns of the bound type, with the prefix lower.
+|`upper` | |0..1 |`T` |flattened |`+<x>_upper_*+` |The columns of the bound type, with the prefix upper.
+|`lower_unbounded` | |1..1 |`Boolean` |constant | |True when the lower columns are null.
+|`upper_unbounded` | |1..1 |`Boolean` |constant | |True when the upper columns are null.
+|`lower_included` | |1..1 |`Boolean` |constant | |True. Every bound in a contract is inclusive.
+|`upper_included` | |1..1 |`Boolean` |constant | |True. Every bound in a contract is inclusive.
+|===
+
+== Identifiers
+
+=== OBJECT_ID (abstract)
+
+____
+Ancestor class of identifiers of informational objects. Ids may be completely meaningless, in which case their only job is to refer to something, or may carry some information to do with the identified object.
+____
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`value` | |1..1 |`String` |stored |`+<x>+` |An identifier is one string. The attribute value adds no name part.
+|===
+
+=== GENERIC_ID
+
+____
+Generic identifier type for identifiers whose format is otherwise unknown to openEHR. Includes an attribute for naming the identification scheme (which may well be local).
+____
+
+Inherits from `OBJECT_ID`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`scheme` | |1..1 |`String` |stored |`+<x>_scheme+` |The scheme of the identifier.
+|`value` |OBJECT_ID |1..1 |`String` |stored |`+<x>+` |An identifier is one string. The attribute value adds no name part.
+|===
+
+=== UID (abstract)
+
+____
+Abstract parent of classes representing unique identifiers which identify information entities in a durable way. UIDs only ever identify one IE in time or space and are never re-used.
+____
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`value` | |1..1 |`String` |stored |`+<x>+` |A UID is one string.
+|===
+
+=== OBJECT_REF
+
+____
+Class describing a reference to another object, which may exist locally or be maintained outside the current namespace, e.g. in another service. Services are usually external, e.g. available in a LAN (including on the same host) or the internet via Corba, SOAP, or some other distributed protocol. However, in small systems they may be part of the same executable as the data containing the Id.
+____
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`namespace` | |1..1 |`String` |stored |`+<x>_namespace+` |The system in which the identifier is unique.
+|`type` | |1..1 |`String` |stored |`+<x>_type+` |The RM type of the object that is referred to. When the reference points to a table of the contract, the reference is a foreign key instead (section 9.4).
+|`id` | |1..1 |`OBJECT_ID` |flattened |`+<x>_id+` |The identifier of the object that is referred to.
+|===
+
+=== PARTY_REF
+
+____
+Identifier for parties in a demographic or identity service. There are typically a number of subtypes of the `PARTY` class, including `PERSON`, `ORGANISATION`, etc. Abstract supertypes are allowed if the referenced object is of a type not known by the current implementation of this class (in other words, if the demographic model is changed by the addition of a new `PARTY` or `ACTOR` subtypes, valid `PARTY_REFs` can still be constructed to them).
+____
+
+Inherits from `OBJECT_REF`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`namespace` |OBJECT_REF |1..1 |`String` |stored |`+<x>_namespace+` |The system in which the identifier is unique.
+|`type` |OBJECT_REF |1..1 |`String` |stored |`+<x>_type+` |The RM type of the object that is referred to. When the reference points to a table of the contract, the reference is a foreign key instead (section 9.4).
+|`id` |OBJECT_REF |1..1 |`OBJECT_ID` |flattened |`+<x>_id+` |The identifier of the object that is referred to.
+|===
+
+=== LOCATABLE_REF
+
+____
+Purpose Reference to a `LOCATABLE` instance inside the top-level content structure inside a `VERSION<T>`; the path attribute is applied to the object that `VERSION._data_` points to.
+____
+
+Inherits from `OBJECT_REF`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`path` | |0..1 |`String` |stored |`+<x>_path+` |The path inside the object that is referred to.
+|`id` | |1..1 |`UID_BASED_ID` |flattened |`+<x>_id+` |The identifier of the object that is referred to.
+|`namespace` |OBJECT_REF |1..1 |`String` |stored |`+<x>_namespace+` |The system in which the identifier is unique.
+|`type` |OBJECT_REF |1..1 |`String` |stored |`+<x>_type+` |The RM type of the object that is referred to. When the reference points to a table of the contract, the reference is a foreign key instead (section 9.4).
+|===
+
+== Data types
+
+=== DV_BOOLEAN
+
+____
+Items which are truly boolean data, such as true/false or yes/no answers. For such data, it is important to devise the meanings (usually questions in subjective data) carefully, so that the only allowed results are in fact true or false.
+____
+
+Inherits from `DATA_VALUE`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`value` | |1..1 |`Boolean` |stored |`+<x>+` |The value.
+|===
+
+=== DV_STATE
+
+____
+For representing state values which obey a defined state machine, such as a variable representing the states of an instruction or care process.
+____
+
+Inherits from `DATA_VALUE`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`value` | |1..1 |`DV_CODED_TEXT` |flattened |`+<x>, <x>_code, <x>_terminology; or <x> alone for local codes+` |The coded text of the state, with the columns and the rules of any coded text. The attribute value adds no name part (section 12.5).
+|`is_terminal` | |1..1 |`Boolean` |from the template | |The value the template fixes, else false. Whether a state ends the state machine is part of the model, not of each row (section 12.5).
+|===
+
+=== DV_IDENTIFIER
+
+____
+Type for representing identifiers of real-world entities. Typical identifiers include drivers licence number, social security number, veterans affairs number, prescription id, order id, and so on.
+____
+
+Inherits from `DATA_VALUE`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`issuer` | |0..1 |`String` |stored |`+<x>_issuer+` |The authority that issued the identifier.
+|`assigner` | |0..1 |`String` |stored |`+<x>_assigner+` |The organisation that assigned the identifier.
+|`id` | |1..1 |`String` |stored |`+<x>_id+` |The identifier.
+|`type` | |0..1 |`String` |stored |`+<x>_type+` |The type of identifier.
+|===
+
+=== DV_TEXT
+
+____
+A text item, which may contain any amount of legal characters arranged as e.g. words, sentences etc (i.e. one `DV_TEXT` may be more than one word). Visual formatting and hyperlinks may be included via markdown.
+____
+
+Inherits from `DATA_VALUE`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`value` | |1..1 |`String` |stored |`+<x>+` |The text.
+|`hyperlink` | |0..1 |`DV_URI` |left out | |Display markup. Templates rarely constrain it.
+|`formatting` | |0..1 |`String` |left out | |Display markup. Templates rarely constrain it.
+|`mappings` | |0..++*++ |`+List<TERM_MAPPING>+` |left out | |A list of mappings to other terminologies would need its own table. Terminology mapping belongs to the producer.
+|`language` | |0..1 |`CODE_PHRASE` |left out | |The language of the composition applies.
+|`encoding` | |0..1 |`CODE_PHRASE` |left out | |Every value is UTF-8.
+|===
+
+=== DV_CODED_TEXT
+
+____
+A text item whose value must be the rubric from a controlled terminology, the key (i.e. the 'code') of which is the `_defining_code_` attribute. In other words: a `DV_CODED_TEXT` is a combination of a `CODE_PHRASE` (effectively a code) and the rubric of that term, from a terminology service, in the language in which the data were authored.
+____
+
+Inherits from `DV_TEXT`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`defining_code` | |1..1 |`CODE_PHRASE` |flattened, no prefix |`+<x>_code, <x>_terminology+` |The code merges into the coded text without a prefix, so the group is <x>, <x>_code and <x>_terminology. When the template binds local codes, the code and the terminology come from the template and <x> holds the text of the code (section 12.1).
+|`value` |DV_TEXT |1..1 |`String` |stored |`+<x>+` |The text.
+|`hyperlink` |DV_TEXT |0..1 |`DV_URI` |left out | |Display markup. Templates rarely constrain it.
+|`formatting` |DV_TEXT |0..1 |`String` |left out | |Display markup. Templates rarely constrain it.
+|`mappings` |DV_TEXT |0..++*++ |`+List<TERM_MAPPING>+` |left out | |A list of mappings to other terminologies would need its own table. Terminology mapping belongs to the producer.
+|`language` |DV_TEXT |0..1 |`CODE_PHRASE` |left out | |The language of the composition applies.
+|`encoding` |DV_TEXT |0..1 |`CODE_PHRASE` |left out | |Every value is UTF-8.
+|===
+
+=== CODE_PHRASE
+
+____
+A fully coordinated (i.e. all coordination has been performed) term from a terminology service (as distinct from a particular terminology).
+____
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`terminology_id` | |1..1 |`TERMINOLOGY_ID` |flattened |`+<x>_terminology+` |A TERMINOLOGY_ID is one string, named terminology as in the FLAT format (section 9.2). For a code of a FHIR value set, it is the URI of the code system (section 12.4).
+|`code_string` | |1..1 |`String` |stored |`+<x>_code+` |The code.
+|`preferred_term` | |0..1 |`String` |left out | |The text of the coded text carries the term.
+|===
+
+=== TERM_MAPPING
+
+____
+Represents a coded term mapped to a `DV_TEXT`, and the relative match of the target term with respect to the mapped item. Plain or coded text items may appear in the EHR for which one or mappings in alternative terminologies are required. Mappings are only used to enable computer processing, so they can only be instances of `DV_CODED_TEXT`.
+____
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`match` | |1..1 |`Character` |left out | |DV_TEXT mappings are left out.
+|`purpose` | |0..1 |`DV_CODED_TEXT` |left out | |DV_TEXT mappings are left out.
+|`target` | |1..1 |`CODE_PHRASE` |left out | |DV_TEXT mappings are left out.
+|===
+
+=== DV_PARAGRAPH
+
+____
+DEPRECATED: use markdown formatted `DV_TEXT` instead.
+____
+
+Inherits from `DATA_VALUE`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`items` | |1..++*++ |`+List<DV_TEXT>+` |left out | |Deprecated in the Reference Model, which says to use a DV_TEXT formatted as Markdown instead. A template that uses it is refused (section 8.1).
+|===
+
+=== DV_ORDERED (abstract)
+
+____
+Abstract class defining the concept of ordered values, which includes ordinals as well as true quantities. It defines the functions `<` and `_is_strictly_comparable_to()_`, the latter of which must evaluate to `True` for instances being compared with the `<` function, or used as limits in the `DV_INTERVAL<T>` class.
+____
+
+Inherits from `DATA_VALUE`, `Ordered`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`normal_status` | |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
+|`normal_range` | |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
+|`other_reference_ranges` | |0..++*++ |`+List<REFERENCE_RANGE<DV_ORDERED>>+` |left out | |A list would need its own table.
+|===
+
+=== DV_INTERVAL
+
+____
+Generic class defining an interval (i.e. range) of a comparable type. An interval is a contiguous subrange of a comparable base type. Used to define intervals of dates, times, quantities (whose units match) and so on. The type parameter, `T`, must be a descendant of the type `DV_ORDERED`, which is necessary (but not sufficient) for instances to be compared (`_strictly_comparable_` is also needed).
+____
+
+Inherits from `DATA_VALUE`, `Interval`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`lower` |Interval |0..1 |`T` |flattened |`+<x>_lower_*+` |The columns of the bound type, with the prefix lower.
+|`upper` |Interval |0..1 |`T` |flattened |`+<x>_upper_*+` |The columns of the bound type, with the prefix upper.
+|`lower_unbounded` |Interval |1..1 |`Boolean` |constant | |True when the lower columns are null.
+|`upper_unbounded` |Interval |1..1 |`Boolean` |constant | |True when the upper columns are null.
+|`lower_included` |Interval |1..1 |`Boolean` |constant | |True. Every bound in a contract is inclusive.
+|`upper_included` |Interval |1..1 |`Boolean` |constant | |True. Every bound in a contract is inclusive.
+|===
+
+=== REFERENCE_RANGE
+
+____
+Defines a named range to be associated with any `DV_ORDERED` datum. Each such range is particular to the patient and context, e.g. sex, age, and any other factor which affects ranges. May be used to represent normal, therapeutic, dangerous, critical etc ranges.
+____
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`meaning` | |1..1 |`DV_TEXT` |left out | |Reference ranges are left out.
+|`range` | |1..1 |`DV_INTERVAL` |left out | |Reference ranges are left out.
+|===
+
+=== DV_QUANTIFIED (abstract)
+
+____
+Abstract class defining the concept of true quantified values, i.e. values which are not only ordered, but which have a precise magnitude.
+____
+
+Inherits from `DV_ORDERED`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`magnitude_status` | |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`accuracy` | |0..1 |`Any` |left out | |Accuracy is a property of the device or method, rarely of a value.
+|`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
+|`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
+|`other_reference_ranges` |DV_ORDERED |0..++*++ |`+List<REFERENCE_RANGE<DV_ORDERED>>+` |left out | |A list would need its own table.
+|===
+
+=== DV_AMOUNT (abstract)
+
+____
+Abstract class defining the concept of relative quantified 'amounts'. For relative quantities, the `+` and `-` operators are defined (unlike descendants of `DV_ABSOLUTE_QUANTITY`, such as the date/time types).
+____
+
+Inherits from `DV_QUANTIFIED`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`accuracy_is_percent` | |0..1 |`Boolean` |left out | |Accuracy is left out.
+|`accuracy` | |0..1 |`Real` |left out | |Accuracy is left out.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
+|`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
+|`other_reference_ranges` |DV_ORDERED |0..++*++ |`+List<REFERENCE_RANGE<DV_ORDERED>>+` |left out | |A list would need its own table.
+|===
+
+=== DV_ABSOLUTE_QUANTITY (abstract)
+
+____
+Abstract class defining the concept of quantified entities whose values are absolute with respect to an origin. Dates and Times are the main example.
+____
+
+Inherits from `DV_QUANTIFIED`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`accuracy` | |0..1 |`DV_AMOUNT` |left out | |Accuracy is left out.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
+|`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
+|`other_reference_ranges` |DV_ORDERED |0..++*++ |`+List<REFERENCE_RANGE<DV_ORDERED>>+` |left out | |A list would need its own table.
+|===
+
+=== DV_QUANTITY
+
+____
+Quantitified type representing scientific quantities, i.e. quantities expressed as a magnitude and units. Units are expressed in the UCUM syntax (http://unitsofmeasure.org/ucum.html[Unified Code for Units of Measure (UCUM)], by Gunther Schadow and Clement J. McDonald of The Regenstrief Institute) (case-sensitive form) by default, or another system if `_units_system_` is set.
+____
+
+Inherits from `DV_AMOUNT`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`magnitude` | |1..1 |`Real` |stored |`+<x>_magnitude+` |The number.
+|`precision` | |0..1 |`Integer` |from the template | |The template's constraint. A producer does not repeat it on every row.
+|`units` | |1..1 |`String` |stored |`+<x>_units+` |The units, in UCUM. When the template allows one unit, it comes from the template, and the magnitude is the column <x> (section 12.1).
+|`normal_range` | |0..1 |`+DV_INTERVAL<DV_QUANTITY>+` |left out | |See DV_ORDERED.
+|`other_reference_ranges` | |0..++*++ |`+List<REFERENCE_RANGE<DV_QUANTITY>>+` |left out | |See DV_ORDERED.
+|`units_system` | |0..1 |`String` |left out | |Units are UCUM.
+|`units_display_name` | |0..1 |`String` |left out | |Display text.
+|`accuracy_is_percent` |DV_AMOUNT |0..1 |`Boolean` |left out | |Accuracy is left out.
+|`accuracy` |DV_AMOUNT |0..1 |`Real` |left out | |Accuracy is left out.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
+|===
+
+=== DV_COUNT
+
+____
+Countable quantities. Used for countable types such as pregnancies and steps (taken by a physiotherapy patient), number of cigarettes smoked in a day.
+____
+
+Inherits from `DV_AMOUNT`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`magnitude` | |1..1 |`Integer64` |stored |`+<x>_magnitude+` |The count.
+|`normal_range` | |0..1 |`+DV_INTERVAL<DV_COUNT>+` |left out | |See DV_ORDERED.
+|`other_reference_ranges` | |0..++*++ |`+List<REFERENCE_RANGE<DV_COUNT>>+` |left out | |See DV_ORDERED.
+|`accuracy_is_percent` |DV_AMOUNT |0..1 |`Boolean` |left out | |Accuracy is left out.
+|`accuracy` |DV_AMOUNT |0..1 |`Real` |left out | |Accuracy is left out.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
+|===
+
+=== DV_PROPORTION
+
+____
+Models a ratio of values, i.e. where the numerator and denominator are both pure numbers. The `_valid_proportion_kind_` property of the `PROPORTION_KIND` class is used to control the type attribute to be one of a defined set.
+____
+
+Inherits from `PROPORTION_KIND`, `DV_AMOUNT`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`numerator` | |1..1 |`Real` |stored |`+<x>_numerator+` |The numerator.
+|`denominator` | |1..1 |`Real` |stored |`+<x>_denominator+` |The denominator.
+|`type` | |1..1 |`Integer` |from the template |`+<x>_type+` |The template's constraint when it allows one type. When it allows more than one, a column.
+|`precision` | |0..1 |`Integer` |from the template | |The template's constraint.
+|`normal_range` | |0..1 |`+DV_INTERVAL<DV_PROPORTION>+` |left out | |See DV_ORDERED.
+|`other_reference_ranges` | |0..++*++ |`+List<REFERENCE_RANGE<DV_PROPORTION>>+` |left out | |See DV_ORDERED.
+|`accuracy_is_percent` |DV_AMOUNT |0..1 |`Boolean` |left out | |Accuracy is left out.
+|`accuracy` |DV_AMOUNT |0..1 |`Real` |left out | |Accuracy is left out.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
+|===
+
+=== DV_ORDINAL
+
+____
+A data type that represents integral score values, e.g. pain, Apgar values, etc, where there is:
+____
+
+Inherits from `DV_ORDERED`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`symbol` | |1..1 |`DV_CODED_TEXT` |flattened |`+<x>_symbol, <x>_code, <x>_terminology+` |The coded text of the ordinal. When its codes are local, <x>_symbol holds the text and the code comes from the template (section 12.1).
+|`value` | |1..1 |`Integer` |stored |`+<x>+` |The ordinal number. The attribute value adds no name part.
+|`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
+|`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
+|`other_reference_ranges` |DV_ORDERED |0..++*++ |`+List<REFERENCE_RANGE<DV_ORDERED>>+` |left out | |A list would need its own table.
+|===
+
+=== DV_SCALE
+
+____
+A data type that represents scale values, where there is:
+____
+
+Inherits from `DV_ORDERED`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`symbol` | |1..1 |`DV_CODED_TEXT` |flattened |`+<x>_symbol, <x>_code, <x>_terminology+` |The coded text of the scale value. When its codes are local, <x>_symbol holds the text and the code comes from the template (section 12.1).
+|`value` | |1..1 |`Real` |stored |`+<x>+` |The scale value.
+|`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
+|`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
+|`other_reference_ranges` |DV_ORDERED |0..++*++ |`+List<REFERENCE_RANGE<DV_ORDERED>>+` |left out | |A list would need its own table.
+|===
+
+=== DV_TEMPORAL (abstract)
+
+____
+Specialised temporal variant of `DV_ABSOLUTE_QUANTITY` whose diff type is `DV_DURATION`.
+____
+
+Inherits from `DV_ABSOLUTE_QUANTITY`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`accuracy` | |0..1 |`DV_DURATION` |left out | |Accuracy is left out.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
+|`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
+|`other_reference_ranges` |DV_ORDERED |0..++*++ |`+List<REFERENCE_RANGE<DV_ORDERED>>+` |left out | |A list would need its own table.
+|===
+
+=== DV_DATE
+
+____
+Represents an absolute point in time, as measured on the Gregorian calendar, and specified only to the day. Semantics defined by ISO 8601. Used for recording dates in real world time. The partial form is used for approximate birth dates, dates of death, etc.
+____
+
+Inherits from `DV_TEMPORAL`, `Iso8601_date`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`value` | |1..1 |`String` |stored |`+<x>+` |A complete date (section 10.3).
+|`accuracy` |DV_TEMPORAL |0..1 |`DV_DURATION` |left out | |Accuracy is left out.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
+|`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
+|`other_reference_ranges` |DV_ORDERED |0..++*++ |`+List<REFERENCE_RANGE<DV_ORDERED>>+` |left out | |A list would need its own table.
+|===
+
+=== DV_TIME
+
+____
+Represents an absolute point in time from an origin usually interpreted as meaning the start of the current day, specified to a fraction of a second. Semantics defined by ISO 8601.
+____
+
+Inherits from `DV_TEMPORAL`, `Iso8601_time`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`value` | |1..1 |`String` |stored |`+<x>+` |A complete time with an offset (section 10.3).
+|`accuracy` |DV_TEMPORAL |0..1 |`DV_DURATION` |left out | |Accuracy is left out.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
+|`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
+|`other_reference_ranges` |DV_ORDERED |0..++*++ |`+List<REFERENCE_RANGE<DV_ORDERED>>+` |left out | |A list would need its own table.
+|===
+
+=== DV_DATE_TIME
+
+____
+Represents an absolute point in time, specified to the second. Semantics defined by ISO 8601.
+____
+
+Inherits from `DV_TEMPORAL`, `Iso8601_date_time`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`value` | |1..1 |`String` |stored |`+<x>+` |A complete date and time with an offset (section 10.3).
+|`accuracy` |DV_TEMPORAL |0..1 |`DV_DURATION` |left out | |Accuracy is left out.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
+|`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
+|`other_reference_ranges` |DV_ORDERED |0..++*++ |`+List<REFERENCE_RANGE<DV_ORDERED>>+` |left out | |A list would need its own table.
+|===
+
+=== DV_DURATION
+
+____
+Represents a period of time with respect to a notional point in time, which is not specified. A sign may be used to indicate the duration is backwards in time rather than forwards.
+____
+
+Inherits from `DV_AMOUNT`, `Iso8601_duration`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`value` | |1..1 |`String` |stored |`+<x>+` |An ISO 8601 duration as text.
+|`accuracy_is_percent` |DV_AMOUNT |0..1 |`Boolean` |left out | |Accuracy is left out.
+|`accuracy` |DV_AMOUNT |0..1 |`Real` |left out | |Accuracy is left out.
+|`magnitude_status` |DV_QUANTIFIED |0..1 |`String` |left out | |A template does not constrain it, so a column would not follow the modeller's intent (section 3.3). A modeller who needs a comparator, such as <5, models it as an element of the archetype or template.
+|`normal_status` |DV_ORDERED |0..1 |`CODE_PHRASE` |left out | |Interpretation of a value. A consumer can derive it from reference ranges.
+|`normal_range` |DV_ORDERED |0..1 |`DV_INTERVAL` |left out | |A range for each value would double the columns. Templates give ranges as constraints.
+|`other_reference_ranges` |DV_ORDERED |0..++*++ |`+List<REFERENCE_RANGE<DV_ORDERED>>+` |left out | |A list would need its own table.
+|===
+
+=== DV_ENCAPSULATED (abstract)
+
+____
+Abstract class defining the common meta-data of all types of encapsulated data.
+____
+
+Inherits from `DATA_VALUE`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`charset` | |0..1 |`CODE_PHRASE` |left out | |Text is UTF-8.
+|`language` | |0..1 |`CODE_PHRASE` |left out | |The language of the composition applies.
+|===
+
+=== DV_MULTIMEDIA
+
+____
+A specialisation of `DV_ENCAPSULATED` for audiovisual and bio-signal types. Includes further metadata relating to multimedia types which are not applicable to other subtypes of `DV_ENCAPSULATED`.
+____
+
+Inherits from `DV_ENCAPSULATED`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`alternate_text` | |0..1 |`String` |stored |`+<x>_alternate_text+` |The text to show in place of the content.
+|`uri` | |0..1 |`DV_URI` |flattened |`+<x>_uri+` |Where the content is. A DV_URI is one string.
+|`data` | |0..++*++ |`+Array<Octet>+` |left out | |Binary content in a row does not fit the usual tools. The content is referred to by its URI.
+|`media_type` | |1..1 |`CODE_PHRASE` |flattened |`+<x>_media_type+` |The media type. The terminology is always IANA_media-types, so it has no column.
+|`compression_algorithm` | |0..1 |`CODE_PHRASE` |left out | |A property of the stored content.
+|`integrity_check` | |0..++*++ |`+Array<Octet>+` |left out | |A property of the stored content.
+|`integrity_check_algorithm` | |0..1 |`CODE_PHRASE` |left out | |A property of the stored content.
+|`thumbnail` | |0..1 |`DV_MULTIMEDIA` |left out | |A second multimedia value would double the columns.
+|`size` | |1..1 |`Integer` |stored |`+<x>_size+` |The size in bytes.
+|`charset` |DV_ENCAPSULATED |0..1 |`CODE_PHRASE` |left out | |Text is UTF-8.
+|`language` |DV_ENCAPSULATED |0..1 |`CODE_PHRASE` |left out | |The language of the composition applies.
+|===
+
+=== DV_PARSABLE
+
+____
+Encapsulated data expressed as a parsable String. The internal model of the data item is not described in the openEHR model in common with other encapsulated types, but in this case, the form of the data is assumed to be plaintext, rather than compressed or other types of large binary data.
+____
+
+Inherits from `DV_ENCAPSULATED`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`value` | |1..1 |`String` |stored |`+<x>+` |The text to parse.
+|`formalism` | |1..1 |`String` |stored |`+<x>_formalism+` |The syntax of the text.
+|`charset` |DV_ENCAPSULATED |0..1 |`CODE_PHRASE` |left out | |Text is UTF-8.
+|`language` |DV_ENCAPSULATED |0..1 |`CODE_PHRASE` |left out | |The language of the composition applies.
+|===
+
+=== DV_URI
+
+____
+A reference to an object which structurally conforms to the Universal Resource Identifier (URI) RFC-3986 standard. The reference is contained in the `_value_` attribute, which is a `String`. So-called 'plain-text URIs' that contain RFC-3986 forbidden characters such as spaces etc, are allowed on the basis that they need to be RFC-3986 encoded prior to use in e.g. REST APIs or other contexts relying on machine-level conformance.
+____
+
+Inherits from `DATA_VALUE`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`value` | |1..1 |`String` |stored |`+<x>+` |The URI.
+|===
+
+=== DV_EHR_URI
+
+____
+A `DV_EHR_URI` is a `DV_URI` which has the scheme name 'ehr', and which can only reference items in EHRs.
+____
+
+Inherits from `DV_URI`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`value` |DV_URI |1..1 |`String` |stored |`+<x>+` |The URI.
+|===
+
+=== DV_TIME_SPECIFICATION (abstract)
+
+____
+This is an abstract class of which all timing specifications are specialisations. Specifies points in time, possibly linked to the calendar, or a real world repeating event, such as breakfast.
+____
+
+Inherits from `DATA_VALUE`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`value` | |1..1 |`DV_PARSABLE` |flattened |`+<x>, <x>_formalism+` |A DV_PARSABLE. The attribute value adds no name part.
+|===
+
+=== DV_PERIODIC_TIME_SPECIFICATION
+
+____
+Specifies periodic points in time, linked to the calendar (phase-linked), or a real world repeating event, such as breakfast (event-linked). Based on the HL7v3 data types `PIVL<T>` and `EIVL<T>`.
+____
+
+Inherits from `DV_TIME_SPECIFICATION`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`value` |DV_TIME_SPECIFICATION |1..1 |`DV_PARSABLE` |flattened |`+<x>, <x>_formalism+` |A DV_PARSABLE. The attribute value adds no name part.
+|===
+
+=== DV_GENERAL_TIME_SPECIFICATION
+
+____
+Specifies points in time in a general syntax. Based on the HL7v3 GTS data type.
+____
+
+Inherits from `DV_TIME_SPECIFICATION`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`value` |DV_TIME_SPECIFICATION |1..1 |`DV_PARSABLE` |flattened |`+<x>, <x>_formalism+` |A DV_PARSABLE. The attribute value adds no name part.
+|===
+
+== Common
+
+=== LOCATABLE (abstract)
+
+____
+Root class of all information model classes that can be archetyped. Most classes in the openEHR reference model inherit from the `LOCATABLE` class, which defines the idea of locatability in an archetyped structure. `LOCATABLE` defines a runtime name and an `_archetype_node_id_`.
+____
+
+Inherits from `PATHABLE`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`name` | |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7).
+|`archetype_node_id` | |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
+|`uid` | |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
+|`links` | |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
+|`archetype_details` | |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
+|`feeder_audit` | |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (section 3.2).
+|===
+
+=== LINK
+
+____
+The `LINK` type defines a logical relationship between two items, such as two `ENTRYs` or an `ENTRY` and a `COMPOSITION`. Links can be used across compositions, and across EHRs. Links can potentially be used between interior (i.e. non archetype root) nodes, although this probably should be prevented in archetypes. Multiple `LINKs` can be attached to the root object of any archetyped structure to give the effect of a 1->N link.
+____
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`meaning` | |1..1 |`DV_TEXT` |left out | |Links are left out.
+|`type` | |1..1 |`DV_TEXT` |left out | |Links are left out.
+|`target` | |1..1 |`DV_EHR_URI` |left out | |Links are left out.
+|===
+
+=== FEEDER_AUDIT
+
+____
+The `FEEDER_AUDIT` class defines the semantics of an audit trail which is constructed to describe the origin of data that have been transformed into openEHR form and committed to the system.
+____
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`originating_system_item_ids` | |0..++*++ |`+List<DV_IDENTIFIER>+` |left out | |Feeder audit is left out.
+|`feeder_system_item_ids` | |0..++*++ |`+List<DV_IDENTIFIER>+` |left out | |Feeder audit is left out.
+|`original_content` | |0..1 |`DV_ENCAPSULATED` |left out | |Feeder audit is left out.
+|`originating_system_audit` | |1..1 |`FEEDER_AUDIT_DETAILS` |left out | |Feeder audit is left out.
+|`feeder_system_audit` | |0..1 |`FEEDER_AUDIT_DETAILS` |left out | |Feeder audit is left out.
+|===
+
+=== PARTY_PROXY (abstract)
+
+____
+Abstract concept of a proxy description of a party, including an optional link to data for this party in a demographic or other identity management system. Sub- typed into `PARTY_IDENTIFIED` and `PARTY_SELF`.
+____
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`external_ref` | |0..1 |`PARTY_REF` |left out | |A reference into a demographic service that the producer may not have.
+|===
+
+=== PARTY_SELF
+
+____
+Party proxy representing the subject of the record. Used to indicate that the party is the owner of the record. May or may not have `_external_ref_` set.
+____
+
+Inherits from `PARTY_PROXY`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`external_ref` |PARTY_PROXY |0..1 |`PARTY_REF` |flattened, no prefix |`+<x>_id, <x>_namespace+` |The reference that identifies the subject. It merges without a prefix, so EHR_STATUS.subject gives subject_id and subject_namespace.
+|===
+
+=== PARTY_IDENTIFIED
+
+____
+Proxy data for an identified party other than the subject of the record, minimally consisting of human-readable identifier(s), such as name, formal (and possibly computable) identifiers such as NHS number, and an optional link to external data. There must be at least one of name, identifier or external_ref present.
+____
+
+Inherits from `PARTY_PROXY`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`name` | |0..1 |`String` |stored |`+<x>_name+` |The name of the party.
+|`identifiers` | |0..++*++ |`+List<DV_IDENTIFIER>+` |left out | |A list of identifiers would need its own table.
+|`external_ref` |PARTY_PROXY |0..1 |`PARTY_REF` |left out | |A reference into a demographic service that the producer may not have.
+|===
+
+=== PARTICIPATION
+
+____
+Model of a participation of a Party (any Actor or Role) in an activity. Used to represent any participation of a Party in some activity, which is not explicitly in the model, e.g. assisting nurse. Can be used to record past or future participations.
+____
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`function` | |1..1 |`DV_TEXT` |left out | |Participations are left out (EVENT_CONTEXT).
+|`mode` | |0..1 |`DV_CODED_TEXT` |left out | |Participations are left out (EVENT_CONTEXT).
+|`performer` | |1..1 |`PARTY_PROXY` |left out | |Participations are left out (EVENT_CONTEXT).
+|`time` | |0..1 |`+DV_INTERVAL<DV_DATE_TIME>+` |left out | |Participations are left out (EVENT_CONTEXT).
+|===
+
+=== AUDIT_DETAILS
+
+____
+The set of attributes required to document the committal of an information item to a repository.
+____
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`system_id` | |1..1 |`String` |assigned on commit | |The CDR records how and when data is committed.
+|`time_committed` | |1..1 |`DV_DATE_TIME` |assigned on commit | |The CDR records how and when data is committed.
+|`change_type` | |1..1 |`DV_CODED_TEXT` |assigned on commit | |The CDR records how and when data is committed.
+|`description` | |0..1 |`DV_TEXT` |assigned on commit | |The CDR records how and when data is committed.
+|`committer` | |1..1 |`PARTY_PROXY` |assigned on commit | |The CDR records how and when data is committed.
+|===
+
+=== ATTESTATION
+
+____
+Record an attestation of a party (the committer) to item(s) of record content. An attestation is an explicit signing by one healthcare agent of particular content for various particular purposes, including:
+____
+
+Inherits from `AUDIT_DETAILS`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`attested_view` | |0..1 |`DV_MULTIMEDIA` |left out | |Attestation is a signature in the CDR. A contract holds no signatures.
+|`proof` | |0..1 |`String` |left out | |Attestation is a signature in the CDR. A contract holds no signatures.
+|`items` | |0..++*++ |`+List<DV_EHR_URI>+` |left out | |Attestation is a signature in the CDR. A contract holds no signatures.
+|`reason` | |1..1 |`DV_TEXT` |left out | |Attestation is a signature in the CDR. A contract holds no signatures.
+|`is_pending` | |1..1 |`Boolean` |left out | |Attestation is a signature in the CDR. A contract holds no signatures.
+|`system_id` |AUDIT_DETAILS |1..1 |`String` |left out | |Attestation is a signature in the CDR. A contract holds no signatures.
+|`time_committed` |AUDIT_DETAILS |1..1 |`DV_DATE_TIME` |left out | |Attestation is a signature in the CDR. A contract holds no signatures.
+|`change_type` |AUDIT_DETAILS |1..1 |`DV_CODED_TEXT` |left out | |Attestation is a signature in the CDR. A contract holds no signatures.
+|`description` |AUDIT_DETAILS |0..1 |`DV_TEXT` |left out | |Attestation is a signature in the CDR. A contract holds no signatures.
+|`committer` |AUDIT_DETAILS |1..1 |`PARTY_PROXY` |left out | |Attestation is a signature in the CDR. A contract holds no signatures.
+|===
+
+=== VERSIONED_OBJECT
+
+____
+Version control abstraction, defining semantics for versioning one complex object.
+____
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`uid` | |1..1 |`HIER_OBJECT_ID` |assigned on commit | |The CDR gives each versioned object its identifier.
+|`owner_id` | |1..1 |`OBJECT_REF` |assigned on commit | |The EHR that owns the object.
+|`time_created` | |1..1 |`DV_DATE_TIME` |assigned on commit | |The time the CDR created the object.
+|===
+
+=== ORIGINAL_VERSION
+
+____
+A Version containing locally created content and optional attestations.
+____
+
+Inherits from `VERSION`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`uid` | |1..1 |`OBJECT_VERSION_ID` |assigned on commit | |The CDR gives each version its identifier.
+|`preceding_version_uid` | |0..1 |`OBJECT_VERSION_ID` |assigned on commit | |The contract holds one current state of each object.
+|`other_input_version_uids` | |0..++*++ |`+List<OBJECT_VERSION_ID>+` |assigned on commit | |The contract holds one current state of each object.
+|`lifecycle_state` | |1..1 |`DV_CODED_TEXT` |assigned on commit | |The REST API default, 532 complete.
+|`attestations` | |0..++*++ |`+List<ATTESTATION>+` |left out | |Attestation is left out.
+|`data` | |0..1 |`T` |flattened | |The object of the version is the row itself.
+|`contribution` |VERSION |1..1 |`OBJECT_REF` |assigned on commit | |The CDR records each commit in a contribution.
+|`signature` |VERSION |0..1 |`String` |assigned on commit | |A signature in the CDR.
+|`commit_audit` |VERSION |1..1 |`AUDIT_DETAILS` |assigned on commit | |The CDR records how and when data is committed.
+|===
+
+=== CONTRIBUTION
+
+____
+Documents a Contribution (change set) of one or more versions added to a change-controlled repository.
+____
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`uid` | |1..1 |`HIER_OBJECT_ID` |assigned on commit | |The CDR records each commit in a contribution.
+|`versions` | |1..++*++ |`+List<OBJECT_REF>+` |assigned on commit | |The CDR records each commit in a contribution.
+|`audit` | |1..1 |`AUDIT_DETAILS` |assigned on commit | |The CDR records each commit in a contribution.
+|===
+
+== EHR
+
+=== EHR
+
+____
+The EHR object is the root object and access point of an EHR for a subject of care.
+____
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`system_id` | |1..1 |`HIER_OBJECT_ID` |assigned on commit | |The identifier of the CDR.
+|`ehr_id` | |1..1 |`HIER_OBJECT_ID` |stored |`ehr_id` |The key of the ehr table. A HIER_OBJECT_ID, and SHOULD be a UUID, so that the CDR can use it as given (section 13.1).
+|`contributions` | |0..++*++ |`+List<OBJECT_REF>+` |assigned on commit | |The change sets of a versioned repository.
+|`ehr_status` | |1..1 |`OBJECT_REF` |flattened, no prefix | |The EHR_STATUS merges into the ehr row without a prefix. The RM holds it as a reference to a versioned object; the contract holds its current state.
+|`ehr_access` | |1..1 |`OBJECT_REF` |assigned on commit | |Access control belongs to the system that holds the data (section 3.2).
+|`compositions` | |0..++*++ |`+List<OBJECT_REF>+` |own table |`composition.ehr_id` |The rows of the composition table whose ehr_id is this row's ehr_id.
+|`directory` | |0..1 |`OBJECT_REF` |left out | |Folders organise compositions inside a CDR. No composition template constrains them.
+|`time_created` | |1..1 |`DV_DATE_TIME` |assigned on commit | |The time the CDR created the EHR.
+|`folders` | |0..++*++ |`+List<OBJECT_REF>+` |left out | |Folders organise compositions inside a CDR. No composition template constrains them.
+|===
+
+=== VERSIONED_EHR_ACCESS
+
+____
+Version container for EHR_ACCESS instance.
+____
+
+Inherits from `VERSIONED_OBJECT`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`uid` |VERSIONED_OBJECT |1..1 |`HIER_OBJECT_ID` |assigned on commit | |The CDR gives each versioned object its identifier.
+|`owner_id` |VERSIONED_OBJECT |1..1 |`OBJECT_REF` |assigned on commit | |The EHR that owns the object.
+|`time_created` |VERSIONED_OBJECT |1..1 |`DV_DATE_TIME` |assigned on commit | |The time the CDR created the object.
+|===
+
+=== EHR_ACCESS
+
+____
+EHR-wide access control object. All access decisions to data in the EHR must be made in accordance with the policies and rules in this object.
+____
+
+Inherits from `LOCATABLE`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`settings` | |0..1 |`ACCESS_CONTROL_SETTINGS` |assigned on commit | |Access control belongs to the system that holds the data. The CDR creates a default EHR_ACCESS.
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |assigned on commit | |Access control belongs to the system that holds the data. The CDR creates a default EHR_ACCESS.
+|`archetype_node_id` |LOCATABLE |1..1 |`String` |assigned on commit | |Access control belongs to the system that holds the data. The CDR creates a default EHR_ACCESS.
+|`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |Access control belongs to the system that holds the data. The CDR creates a default EHR_ACCESS.
+|`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |assigned on commit | |Access control belongs to the system that holds the data. The CDR creates a default EHR_ACCESS.
+|`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |assigned on commit | |Access control belongs to the system that holds the data. The CDR creates a default EHR_ACCESS.
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |assigned on commit | |Access control belongs to the system that holds the data. The CDR creates a default EHR_ACCESS.
+|===
+
+=== ACCESS_CONTROL_SETTINGS (abstract)
+
+____
+Access Control Settings for the EHR and components. Intended to support multiple access control schemes. Currently implementation dependent.
+____
+
+No attributes. assigned on commit: Access control belongs to the system that holds the data.
+
+=== VERSIONED_EHR_STATUS
+
+____
+Version container for EHR_STATUS instance.
+____
+
+Inherits from `VERSIONED_OBJECT`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`uid` |VERSIONED_OBJECT |1..1 |`HIER_OBJECT_ID` |assigned on commit | |The CDR gives each versioned object its identifier.
+|`owner_id` |VERSIONED_OBJECT |1..1 |`OBJECT_REF` |assigned on commit | |The EHR that owns the object.
+|`time_created` |VERSIONED_OBJECT |1..1 |`DV_DATE_TIME` |assigned on commit | |The time the CDR created the object.
+|===
+
+=== EHR_STATUS
+
+____
+Single object per EHR containing various EHR-wide status flags and settings, including whether this EHR can be queried, modified etc. This object is always modifiable, in order to change the status of the EHR as a whole.
+____
+
+Inherits from `LOCATABLE`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`subject` | |1..1 |`PARTY_SELF` |flattened |`subject_id, subject_namespace` |The subject of care, as a PARTY_SELF whose external_ref merges without a prefix. Its id is written as a GENERIC_ID whose scheme is the namespace, and its type is fixed as PERSON. Required in a contract (section 13.6).
+|`is_queryable` | |1..1 |`Boolean` |constant | |True, the default of the REST API. A flag of the record in the CDR.
+|`is_modifiable` | |1..1 |`Boolean` |constant | |True, the default of the REST API. A flag of the record in the CDR.
+|`other_details` | |0..1 |`ITEM_STRUCTURE` |left out | |Archetyped by an EHR_STATUS archetype, which is not part of the composition template.
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |constant | |EHR status
+|`archetype_node_id` |LOCATABLE |1..1 |`String` |constant | |openEHR-EHR-EHR_STATUS.generic.v1
+|`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
+|`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
+|`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |constant | |archetype_id openEHR-EHR-EHR_STATUS.generic.v1 and rm_version 1.1.0. An EHR_STATUS is an archetype root, and the RM requires archetype_details on every archetype root (LOCATABLE invariant Archetyped_valid).
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (section 3.2).
+|===
+
+=== VERSIONED_COMPOSITION
+
+____
+Version-controlled composition abstraction, defined by inheriting `VERSIONED_OBJECT<COMPOSITION>`.
+____
+
+Inherits from `VERSIONED_OBJECT`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`uid` |VERSIONED_OBJECT |1..1 |`HIER_OBJECT_ID` |assigned on commit | |The CDR gives each versioned object its identifier.
+|`owner_id` |VERSIONED_OBJECT |1..1 |`OBJECT_REF` |foreign key |`composition.ehr_id` |The EHR of the composition, as a foreign key to ehr.ehr_id.
+|`time_created` |VERSIONED_OBJECT |1..1 |`DV_DATE_TIME` |assigned on commit | |The time the CDR created the object.
+|===
+
+== Composition
+
+=== COMPOSITION
+
+____
+Content of one version in a `VERSIONED_COMPOSITION`. A Composition is considered the unit of modification of the record, the unit of transmission in record Extracts, and the unit of attestation by authorising clinicians. In this latter sense, it may be considered equivalent to a signed document.
+____
+
+Inherits from `LOCATABLE`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`language` | |1..1 |`CODE_PHRASE` |export setting | |Default en (ISO_639-1). One producer writes in one language.
+|`territory` | |1..1 |`CODE_PHRASE` |export setting | |Default US (ISO_3166-1). One producer works in one territory.
+|`category` | |1..1 |`DV_CODED_TEXT` |from the template | |The template's constraint; else openehr 433 event.
+|`context` | |0..1 |`EVENT_CONTEXT` |flattened, no prefix | |The EVENT_CONTEXT merges into the composition row without a prefix.
+|`composer` | |1..1 |`PARTY_PROXY` |flattened |`composer_name` |A PARTY_IDENTIFIED. Required, and different for each composition.
+|`content` | |0..++*++ |`+List<CONTENT_ITEM>+` |own table |`+<entry table>.composition_id+` |One table for each entry archetype of the template.
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7).
+|`archetype_node_id` |LOCATABLE |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
+|`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
+|`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
+|`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (section 3.2).
+|===
+
+=== EVENT_CONTEXT
+
+____
+Documents the context information of a healthcare event involving the subject of care and the health system. The context information recorded here are independent of the attributes recorded in the version audit, which document the system interaction context, i.e. the context of a user interacting with the health record system. Healthcare events include patient contacts, and any other business activity, such as pathology investigations which take place on behalf of the patient.
+____
+
+Inherits from `PATHABLE`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`start_time` | |1..1 |`DV_DATE_TIME` |stored |`start_time` |The start of the clinical session.
+|`end_time` | |0..1 |`DV_DATE_TIME` |stored |`end_time` |The end of the clinical session.
+|`location` | |0..1 |`String` |left out | |Free text that templates rarely constrain.
+|`setting` | |1..1 |`DV_CODED_TEXT` |from the template | |The template's constraint; else a setting, default openehr 238 other care.
+|`other_context` | |0..1 |`ITEM_STRUCTURE` |flattened |`+other_context_*+` |The elements that the template defines.
+|`health_care_facility` | |0..1 |`PARTY_IDENTIFIED` |left out | |A PARTY_IDENTIFIED with a list of identifiers.
+|`participations` | |0..++*++ |`+List<PARTICIPATION>+` |left out | |A list of parties would need its own table.
+|===
+
+== Entries
+
+=== ENTRY (abstract)
+
+____
+The abstract parent of all `ENTRY` subtypes. An `ENTRY` is the root of a logical item of hard clinical information created in the clinical statement context, within a clinical session. There can be numerous such contexts in a clinical session. Observations and other Entry types only ever document information captured/created in the event documented by the enclosing Composition.
+____
+
+Inherits from `CONTENT_ITEM`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`language` | |1..1 |`CODE_PHRASE` |export setting | |The language of the composition (COMPOSITION.language).
+|`encoding` | |1..1 |`CODE_PHRASE` |constant | |UTF-8 (IANA_character-sets).
+|`other_participations` | |0..++*++ |`+List<PARTICIPATION>+` |left out | |Participations are left out (EVENT_CONTEXT).
+|`workflow_id` | |0..1 |`OBJECT_REF` |left out | |A reference into a workflow engine, which a contract does not hold.
+|`subject` | |1..1 |`PARTY_PROXY` |constant | |PARTY_SELF: the subject of the EHR. A contract records data about its subject only.
+|`provider` | |0..1 |`PARTY_PROXY` |left out | |A party that templates rarely constrain.
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7).
+|`archetype_node_id` |LOCATABLE |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
+|`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
+|`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
+|`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (section 3.2).
+|===
+
+=== CARE_ENTRY (abstract)
+
+____
+The abstract parent of all clinical `ENTRY` subtypes. A `CARE_ENTRY` defines protocol and guideline attributes for all clinical Entry subtypes.
+____
+
+Inherits from `ENTRY`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`protocol` | |0..1 |`ITEM_STRUCTURE` |flattened |`the columns of its elements` |The elements that the template defines merge into the entry's row (section 9.2).
+|`guideline_id` | |0..1 |`OBJECT_REF` |left out | |A reference to a guideline, which a template does not constrain.
+|`language` |ENTRY |1..1 |`CODE_PHRASE` |export setting | |The language of the composition (COMPOSITION.language).
+|`encoding` |ENTRY |1..1 |`CODE_PHRASE` |constant | |UTF-8 (IANA_character-sets).
+|`other_participations` |ENTRY |0..++*++ |`+List<PARTICIPATION>+` |left out | |Participations are left out (EVENT_CONTEXT).
+|`workflow_id` |ENTRY |0..1 |`OBJECT_REF` |left out | |A reference into a workflow engine, which a contract does not hold.
+|`subject` |ENTRY |1..1 |`PARTY_PROXY` |constant | |PARTY_SELF: the subject of the EHR. A contract records data about its subject only.
+|`provider` |ENTRY |0..1 |`PARTY_PROXY` |left out | |A party that templates rarely constrain.
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7).
+|`archetype_node_id` |LOCATABLE |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
+|`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
+|`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
+|`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (section 3.2).
+|===
+
+=== OBSERVATION
+
+____
+Entry subtype for all clinical data in the past or present, i.e. which (by the time it is recorded) has already occurred. `OBSERVATION` data is expressed using the class `HISTORY<T>`, which guarantees that it is situated in time. `OBSERVATION` is used for all notionally objective (i.e. measured in some way) observations of phenomena, and patient-reported phenomena, e.g. pain.
+____
+
+Inherits from `CARE_ENTRY`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`data` | |1..1 |`+HISTORY<ITEM_STRUCTURE>+` |flattened, no prefix |`the columns of its events` |Each row is one event of the history (section 9.9).
+|`state` | |0..1 |`+HISTORY<ITEM_STRUCTURE>+` |left out | |A second history of the subject's state, with events of its own. Archetypes record state on each event instead (EVENT.state, section 9.9): none of the observation archetypes of CKM defines this history.
+|`protocol` |CARE_ENTRY |0..1 |`ITEM_STRUCTURE` |flattened |`the columns of its elements` |The elements that the template defines merge into the entry's row (section 9.2).
+|`guideline_id` |CARE_ENTRY |0..1 |`OBJECT_REF` |left out | |A reference to a guideline, which a template does not constrain.
+|`language` |ENTRY |1..1 |`CODE_PHRASE` |export setting | |The language of the composition (COMPOSITION.language).
+|`encoding` |ENTRY |1..1 |`CODE_PHRASE` |constant | |UTF-8 (IANA_character-sets).
+|`other_participations` |ENTRY |0..++*++ |`+List<PARTICIPATION>+` |left out | |Participations are left out (EVENT_CONTEXT).
+|`workflow_id` |ENTRY |0..1 |`OBJECT_REF` |left out | |A reference into a workflow engine, which a contract does not hold.
+|`subject` |ENTRY |1..1 |`PARTY_PROXY` |constant | |PARTY_SELF: the subject of the EHR. A contract records data about its subject only.
+|`provider` |ENTRY |0..1 |`PARTY_PROXY` |left out | |A party that templates rarely constrain.
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7).
+|`archetype_node_id` |LOCATABLE |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
+|`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
+|`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
+|`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (section 3.2).
+|===
+
+=== EVALUATION
+
+____
+Entry type for evaluation statements. Used for all kinds of statements which evaluate other information, such as interpretations of observations, diagnoses, differential diagnoses, hypotheses, risk assessments, goals and plans.
+____
+
+Inherits from `CARE_ENTRY`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`data` | |1..1 |`ITEM_STRUCTURE` |flattened, no prefix |`the columns of its elements` |The elements that the template defines merge into the entry's row. Each row is one evaluation (section 9.12).
+|`protocol` |CARE_ENTRY |0..1 |`ITEM_STRUCTURE` |flattened |`the columns of its elements` |The elements that the template defines merge into the entry's row (section 9.2).
+|`guideline_id` |CARE_ENTRY |0..1 |`OBJECT_REF` |left out | |A reference to a guideline, which a template does not constrain.
+|`language` |ENTRY |1..1 |`CODE_PHRASE` |export setting | |The language of the composition (COMPOSITION.language).
+|`encoding` |ENTRY |1..1 |`CODE_PHRASE` |constant | |UTF-8 (IANA_character-sets).
+|`other_participations` |ENTRY |0..++*++ |`+List<PARTICIPATION>+` |left out | |Participations are left out (EVENT_CONTEXT).
+|`workflow_id` |ENTRY |0..1 |`OBJECT_REF` |left out | |A reference into a workflow engine, which a contract does not hold.
+|`subject` |ENTRY |1..1 |`PARTY_PROXY` |constant | |PARTY_SELF: the subject of the EHR. A contract records data about its subject only.
+|`provider` |ENTRY |0..1 |`PARTY_PROXY` |left out | |A party that templates rarely constrain.
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7).
+|`archetype_node_id` |LOCATABLE |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
+|`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
+|`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
+|`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (section 3.2).
+|===
+
+=== ADMIN_ENTRY
+
+____
+Entry subtype for administrative information, i.e. information about setting up the clinical process, but not itself clinically relevant. Archetypes will define contained information.
+____
+
+Inherits from `ENTRY`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`data` | |1..1 |`ITEM_STRUCTURE` |flattened, no prefix |`the columns of its elements` |The elements that the template defines merge into the entry's row. Each row is one admin entry (section 9.12).
+|`language` |ENTRY |1..1 |`CODE_PHRASE` |export setting | |The language of the composition (COMPOSITION.language).
+|`encoding` |ENTRY |1..1 |`CODE_PHRASE` |constant | |UTF-8 (IANA_character-sets).
+|`other_participations` |ENTRY |0..++*++ |`+List<PARTICIPATION>+` |left out | |Participations are left out (EVENT_CONTEXT).
+|`workflow_id` |ENTRY |0..1 |`OBJECT_REF` |left out | |A reference into a workflow engine, which a contract does not hold.
+|`subject` |ENTRY |1..1 |`PARTY_PROXY` |constant | |PARTY_SELF: the subject of the EHR. A contract records data about its subject only.
+|`provider` |ENTRY |0..1 |`PARTY_PROXY` |left out | |A party that templates rarely constrain.
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7).
+|`archetype_node_id` |LOCATABLE |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
+|`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
+|`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
+|`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (section 3.2).
+|===
+
+=== ACTION
+
+____
+Used to record a clinical action that has been performed, which may have been ad hoc, or due to the execution of an Activity in an Instruction workflow. Every Action corresponds to a careflow step of some kind or another.
+____
+
+Inherits from `CARE_ENTRY`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`time` | |1..1 |`DV_DATE_TIME` |stored |`time` |When the action was done (section 9.13).
+|`ism_transition` | |1..1 |`ISM_TRANSITION` |from the template | |A row means the action was carried out: the state completed, with the template's completed careflow step, or the one step the template keeps (section 9.13).
+|`instruction_details` | |0..1 |`INSTRUCTION_DETAILS` |left out | |A reference to an instruction by the identifier the CDR gave its composition, which a contract does not hold (section 9.13).
+|`description` | |1..1 |`ITEM_STRUCTURE` |flattened, no prefix |`the columns of its elements` |The elements that the template defines merge into the action's row (section 9.13).
+|`protocol` |CARE_ENTRY |0..1 |`ITEM_STRUCTURE` |flattened |`the columns of its elements` |The elements that the template defines merge into the entry's row (section 9.2).
+|`guideline_id` |CARE_ENTRY |0..1 |`OBJECT_REF` |left out | |A reference to a guideline, which a template does not constrain.
+|`language` |ENTRY |1..1 |`CODE_PHRASE` |export setting | |The language of the composition (COMPOSITION.language).
+|`encoding` |ENTRY |1..1 |`CODE_PHRASE` |constant | |UTF-8 (IANA_character-sets).
+|`other_participations` |ENTRY |0..++*++ |`+List<PARTICIPATION>+` |left out | |Participations are left out (EVENT_CONTEXT).
+|`workflow_id` |ENTRY |0..1 |`OBJECT_REF` |left out | |A reference into a workflow engine, which a contract does not hold.
+|`subject` |ENTRY |1..1 |`PARTY_PROXY` |constant | |PARTY_SELF: the subject of the EHR. A contract records data about its subject only.
+|`provider` |ENTRY |0..1 |`PARTY_PROXY` |left out | |A party that templates rarely constrain.
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7).
+|`archetype_node_id` |LOCATABLE |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
+|`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
+|`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
+|`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (section 3.2).
+|===
+
+=== ISM_TRANSITION
+
+____
+Model of a transition in the Instruction State Machine, caused by a careflow step. The attributes document the careflow step as well as the ISM transition.
+____
+
+Inherits from `PATHABLE`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`current_state` | |1..1 |`DV_CODED_TEXT` |from the template | |Completed, or the state of the one step the template keeps (section 9.13).
+|`transition` | |0..1 |`DV_CODED_TEXT` |left out | |A change of the state machine, which describes the workflow, not what was done (section 9.13).
+|`careflow_step` | |0..1 |`DV_CODED_TEXT` |from the template | |The template's completed careflow step; none when it has more than one (section 9.13).
+|`reason` | |0..++*++ |`+List<DV_TEXT>+` |left out | |Archetypes model a reason as an element of the description (section 9.13).
+|===
+
+=== INSTRUCTION_DETAILS
+
+____
+Used to record details of the Instruction causing an Action.
+____
+
+Inherits from `PATHABLE`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`instruction_id` | |1..1 |`LOCATABLE_REF` |left out | |ACTION.instruction_details is left out (section 9.13).
+|`activity_id` | |1..1 |`String` |left out | |ACTION.instruction_details is left out (section 9.13).
+|`wf_details` | |0..1 |`ITEM_STRUCTURE` |left out | |ACTION.instruction_details is left out (section 9.13).
+|===
+
+=== INSTRUCTION
+
+____
+Used to specify actions in the future. Enables simple and complex specifications to be expressed, including in a fully-computable workflow form. Used for any actionable statement such as medication and therapeutic orders, monitoring, recall and review. Enough details must be provided for the specification to be directly executed by an actor, either human or machine.
+____
+
+Inherits from `CARE_ENTRY`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`narrative` | |1..1 |`DV_TEXT` |from the template | |The name of the instruction in the template. The RM requires a narrative, but what the instruction says is in the elements of its activity, which are columns; a narrative column would repeat them (section 9.11).
+|`expiry_time` | |0..1 |`DV_DATE_TIME` |left out | |A time for workflow, not part of what the modeller defines (section 9.11).
+|`wf_definition` | |0..1 |`DV_PARSABLE` |left out | |An expression for a workflow engine.
+|`activities` | |0..++*++ |`+List<ACTIVITY>+` |flattened, no prefix |`+the columns of the activity's description+` |At most one activity in each instruction, which merges into the instruction's row (section 9.11).
+|`protocol` |CARE_ENTRY |0..1 |`ITEM_STRUCTURE` |flattened |`the columns of its elements` |The elements that the template defines merge into the entry's row (section 9.2).
+|`guideline_id` |CARE_ENTRY |0..1 |`OBJECT_REF` |left out | |A reference to a guideline, which a template does not constrain.
+|`language` |ENTRY |1..1 |`CODE_PHRASE` |export setting | |The language of the composition (COMPOSITION.language).
+|`encoding` |ENTRY |1..1 |`CODE_PHRASE` |constant | |UTF-8 (IANA_character-sets).
+|`other_participations` |ENTRY |0..++*++ |`+List<PARTICIPATION>+` |left out | |Participations are left out (EVENT_CONTEXT).
+|`workflow_id` |ENTRY |0..1 |`OBJECT_REF` |left out | |A reference into a workflow engine, which a contract does not hold.
+|`subject` |ENTRY |1..1 |`PARTY_PROXY` |constant | |PARTY_SELF: the subject of the EHR. A contract records data about its subject only.
+|`provider` |ENTRY |0..1 |`PARTY_PROXY` |left out | |A party that templates rarely constrain.
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7).
+|`archetype_node_id` |LOCATABLE |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
+|`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
+|`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
+|`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (section 3.2).
+|===
+
+=== ACTIVITY
+
+____
+Defines a single activity within an Instruction, such as a medication administration.
+____
+
+Inherits from `LOCATABLE`.
+
+[cols="2,2,1,3,2,3,5", options="header"]
+|===
+|attribute |from |occurrences |type |treatment |columns |reason
+|`timing` | |0..1 |`DV_PARSABLE` |left out | |A parsable string for machines. When an archetype models timing, it does so with elements, such as CLUSTER.timing_daily, which are columns (section 9.11).
+|`action_archetype_id` | |1..1 |`String` |from the template | |The template's pattern; else /.*/, any ACTION.
+|`description` | |1..1 |`ITEM_STRUCTURE` |flattened, no prefix |`the columns of its elements` |The elements that the template defines merge into the instruction's row (section 9.11).
+|`name` |LOCATABLE |1..1 |`DV_TEXT` |from the template | |The name of the template node. A name the template codes is a DV_CODED_TEXT; when it is a choice of codes, the row holds it in `<x>_name` (section 9.7).
+|`archetype_node_id` |LOCATABLE |1..1 |`String` |from the template | |The node id, or the archetype id at an archetype root.
+|`uid` |LOCATABLE |0..1 |`UID_BASED_ID` |assigned on commit | |The CDR gives identifiers to the objects it stores.
+|`links` |LOCATABLE |0..++*++ |`+List<LINK>+` |left out | |A link points at another object by its URI in the CDR, which the contract does not hold.
+|`archetype_details` |LOCATABLE |0..1 |`ARCHETYPED` |from the template | |The archetype id, the template id and the RM version.
+|`feeder_audit` |LOCATABLE |0..1 |`FEEDER_AUDIT` |left out | |The export does not record the feeder system yet (section 3.2).
+|===
+
+// END GENERATED APPENDIX

@@ -1,0 +1,19 @@
+include::partial$module_vars.adoc[]
+
+= 11. Identifiers
+
+The identifiers are defined in https://specifications.openehr.org/releases/BASE/Release-1.2.0/base_types.html#_identification_package[BASE, Base Types].
+
+[%header%autowidth.stretch]
+|===
+|BASE type |columns |note
+|`OBJECT_ID` and its subtypes (`HIER_OBJECT_ID`, `OBJECT_VERSION_ID`, `ARCHETYPE_ID`, `TEMPLATE_ID`, `TERMINOLOGY_ID`) |`+<x>+` |one string
+|`GENERIC_ID` |`+<x>+`, `+<x>_scheme+` |
+|`UID` and its subtypes (`UUID`, `ISO_OID`, `INTERNET_ID`) |`+<x>+` |one string
+|`OBJECT_REF`, `PARTY_REF` |`+<x>_id+`, `+<x>_namespace+`, `+<x>_type+` |or a foreign key, section 9.4
+|`LOCATABLE_REF` |as `OBJECT_REF`, and `+<x>_path+` |
+|===
+
+`ARCHETYPE_ID` and `TEMPLATE_ID` describe the model, not the data, so they come from the template and have no column.
+
+An `OBJECT_REF.namespace` MUST match `++[a-zA-Z][a-zA-Z0-9_:\/&?+-]*++`. This is narrower than the pattern of BASE, `++[a-zA-Z][a-zA-Z0-9_.:\/&?=+-]*++`: it leaves out `.` and `=`, because CDRs in use refuse a namespace that holds them. Every conforming row set must export as a valid COMPOSITION (section 3.3), so the contract allows only what a CDR accepts, and every namespace it allows still matches the pattern of BASE.

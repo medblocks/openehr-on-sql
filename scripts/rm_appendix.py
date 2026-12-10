@@ -1,8 +1,8 @@
-"""Generate Appendix A of docs/specification.md.
+"""Generate Appendix A of the specification.
 
 The script reads the Reference Model (RM 1.1.0) and BASE (1.2.0) from their BMM
 files, and the decision for each attribute from docs/rm-decisions.yaml. It writes
-one table for each class, between the two markers in the document.
+one AsciiDoc table for each class, between the two markers in the appendix page.
 
 The script fails when an attribute of a listed class has no decision.
 
@@ -20,9 +20,9 @@ from typing import Any
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-TARGET = ROOT / "docs" / "specification.md"
-BEGIN = "<!-- BEGIN GENERATED APPENDIX: uv run scripts/rm_appendix.py -->"
-END = "<!-- END GENERATED APPENDIX -->"
+TARGET = ROOT / "docs" / "modules" / "openehr_on_sql" / "pages" / "classes_and_attributes.adoc"
+BEGIN = "// BEGIN GENERATED APPENDIX: uv run scripts/rm_appendix.py"
+END = "// END GENERATED APPENDIX"
 
 Class = dict[str, Any]
 Decision = dict[str, Any]
@@ -112,10 +112,22 @@ def cell(text: str | None) -> str:
     return re.sub(r"\s+", " ", (text or "").replace("|", "\\|")).strip()
 
 
+def code(text: str) -> str:
+    """Monospace; literal when the text holds a character AsciiDoc would read, such as < or *."""
+    if re.search(r"[<>*{}\[\]#^~+\\']|(?<!\w)_|_(?!\w)", text):
+        return f"`+{text}+`"
+    return f"`{text}`"
+
+
+def star(text: str) -> str:
+    """A * on its own could start bold text."""
+    return text.replace("*", "++*++")
+
+
 def summary(documentation: str | None) -> str:
     """The first paragraph of the class documentation, as one line."""
     first = re.split(r"\n\s*\n", documentation or "")[0]
-    return re.sub(r"\s+", " ", first).replace("|", "\\|").strip()
+    return re.sub(r"\s+", " ", first).strip()
 
 
 def appendix(classes: dict[str, Class], decisions: dict[str, Any]) -> tuple[list[str], list[str]]:
@@ -130,14 +142,14 @@ def appendix(classes: dict[str, Class], decisions: dict[str, Any]) -> tuple[list
             continue
         if entry["section"] != section:
             section = entry["section"]
-            lines += [f"### {section}", ""]
+            lines += [f"== {section}", ""]
         ancestors = [a for a in cls.get("ancestors") or [] if a != "Any"]
-        lines += [f"#### {name}{' (abstract)' if cls.get('is_abstract') is True else ''}", ""]
+        lines += [f"=== {name}{' (abstract)' if cls.get('is_abstract') is True else ''}", ""]
         text = summary(cls.get("documentation"))
         if text:
-            lines += [f"> {text}", ""]
+            lines += ["____", text, "____", ""]
         if ancestors:
-            lines += [f"Inherits from {', '.join(f'`{a}`' for a in ancestors)}.", ""]
+            lines += [f"Inherits from {', '.join(code(a) for a in ancestors)}.", ""]
         found = attributes(classes, name)
         if not found:
             every = entry.get("all")
@@ -149,8 +161,9 @@ def appendix(classes: dict[str, Class], decisions: dict[str, Any]) -> tuple[list
             ]
             continue
         lines += [
-            "| attribute | from | occurrences | type | treatment | columns | reason |",
-            "|---|---|---|---|---|---|---|",
+            '[cols="2,2,1,3,2,3,5", options="header"]',
+            "|===",
+            "|attribute |from |occurrences |type |treatment |columns |reason",
         ]
         for attribute, (declared_in, prop) in found.items():
             decision = decision_for(classes, decisions, name, attribute)
@@ -158,12 +171,12 @@ def appendix(classes: dict[str, Class], decisions: dict[str, Any]) -> tuple[list
                 missing.append(f"{name}.{attribute}")
                 continue
             origin = "" if declared_in == name else declared_in
-            columns = "" if decision.get("columns") is None else f"`{decision['columns']}`"
+            columns = "" if decision.get("columns") is None else code(decision["columns"])
             lines.append(
-                f"| `{attribute}` | {origin} | {occurrences(prop)} | `{cell(type_of(prop))}` "
-                f"| {decision['treatment']} | {columns} | {cell(decision.get('reason'))} |"
+                f"|{code(attribute)} |{origin} |{star(occurrences(prop))} |{code(cell(type_of(prop)))} "
+                f"|{decision['treatment']} |{columns} |{cell(decision.get('reason'))}"
             )
-        lines.append("")
+        lines += ["|===", ""]
     return lines, missing
 
 
@@ -183,7 +196,7 @@ def main() -> int:
         return 1
     content = "\n".join(lines)
     TARGET.write_text(f"{document[: start + len(BEGIN)]}\n\n{content}\n{document[stop:]}", "utf-8")
-    print(f"Wrote {len(decisions)} classes into docs/specification.md")
+    print(f"Wrote {len(decisions)} classes into {TARGET.relative_to(ROOT)}")
     return 0
 
 

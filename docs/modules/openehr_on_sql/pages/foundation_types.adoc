@@ -1,0 +1,78 @@
+include::partial$module_vars.adoc[]
+
+= 10. Foundation types
+
+The foundation types are defined in https://specifications.openehr.org/releases/BASE/Release-1.2.0/foundation_types.html[BASE, Foundation Types]. The Reference Model builds every value from them.
+
+== 10.1 Primitive types
+
+[%header%autowidth.stretch]
+|===
+|BASE type |ODCS `logicalType` |`logicalTypeOptions` |note
+|`Boolean` |`boolean` | |
+|`Character` |`string` |`maxLength: 1` |
+|`Integer` |`integer` |`format: i32` |
+|`Integer64` |`integer` |`format: i64` |
+|`Real` |`number` | |
+|`Double` |`number` | |
+|`String` |`string` | |
+|`Uri` |`string` |`format: uri` |
+|`Octet` | | |Only used in `+Array<Octet>+` for binary content, which is left out (DV_MULTIMEDIA).
+|===
+
+== 10.2 Terminology codes
+
+A https://specifications.openehr.org/releases/BASE/Release-1.2.0/foundation_types.html#_terminology_code_class[`Terminology_code`] is a code from a terminology. Release 1.1.0 of the Reference Model uses `CODE_PHRASE` for the same purpose; both take the same columns.
+
+[%header%autowidth.stretch]
+|===
+|columns |logical type |holds
+|`+<x>_code+` |string |the code (`code_string`)
+|`+<x>_terminology+` |string |the terminology (`terminology_id`), such as `SNOMED-CT`, `LOINC`, `openehr` or `local`; for a code of a FHIR value set, the URI of its code system, such as `+http://snomed.info/sct+` (section 12.4)
+|===
+
+Both columns are set together. `terminology_version`, `uri` and `preferred_term` are left out.
+
+A `Terminology_term` adds the text of the term, as `+<x>_text+`. In a data value, `DV_CODED_TEXT` carries the text in its own `value`, so its group is `+<x>+`, `+<x>_code+` and `+<x>_terminology+` (section 12).
+
+== 10.3 Dates and times
+
+[%header%autowidth.stretch]
+|===
+|BASE type |ODCS `logicalType` |`logicalTypeOptions`
+|`Iso8601_date` |`date` |
+|`Iso8601_date_time` |`timestamp` |`timezone: true`
+|`Iso8601_time` |`time` |`timezone: true`
+|`Iso8601_duration` |`string` |`format: iso8601-duration`
+|`Iso8601_timezone` |`string` |`format: iso8601-timezone`
+|===
+
+openEHR allows partial dates and times, such as `2020` or `2020-05`, and times with no offset. A contract does not, unless the template forbids a complete value (below): a date MUST be a complete calendar date, and a date and time or a time MUST be complete and carry an offset. A producer MUST NOT complete a partial value with defaults of the engine or the session.
+
+Partial values are rare in structured data, and no engine type holds them, so allowing them would make every date column text. That would fail the test that the tables work with the usual tools (section 3.3).
+
+ODCS has no duration type. A duration is ISO 8601 text, such as `PT30M`.
+
+A template can forbid part of a date or time with `XX` in its pattern, such as `yyyy-??-XX` for a date without a day. The modeller says that the value is known only to that precision: the year, and perhaps the month, in which a problem was first recognised. Such a value can never be complete, so it is the exception to the rule above. Its column is a `string`, with a `pattern` option that allows exactly the values of the template's pattern: a field in letters is required, `??` is optional and `XX` is not allowed. `yyyy-??-XX` becomes `+^\d{4}(-\d{2})?$+`, which allows `2019` and `2019-03`. A value with a time carries an offset, as every time of a contract does. The export writes the text as the value of the DV_DATE, DV_DATE_TIME or DV_TIME. This follows section 3.3: the template keeps the modeller's intent, and a complete date would claim a precision the data does not have.
+
+A template can limit the fields of a duration with a pattern, such as `PYMWD` (years, months, weeks and days) or `PTS` (seconds only). The duration's column then has a `pattern` option that allows only those fields: `PYMWD` becomes `++^-?P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?$++`. A CDR refuses a duration with a field the pattern does not allow, such as `PT1H` where the pattern is `PYMWD`.
+
+== 10.4 Intervals
+
+An https://specifications.openehr.org/releases/BASE/Release-1.2.0/foundation_types.html#_interval_class[`+Interval<T>+`] merges its two bounds with the prefixes `lower` and `upper`: the columns of `T`, as `+<x>_lower_…+` and `+<x>_upper_…+`.
+
+* Every bound is inclusive. `lower_included` and `upper_included` are always true.
+* A null bound is unbounded. `lower_unbounded` is true when the lower columns are null, and the same for upper.
+* Each bound is set whole: the columns of a bound are all set, or all null.
+* What the template says of a bound, such as its units, its range or the pattern of a duration, applies to the bound's columns as it does to a value of that type (section 12).
+* The lower bound is not greater than the upper bound. Quantities and counts compare their magnitudes, ordinals and scales their values, proportions their numerator divided by the denominator, and dates and times their values. Durations are not compared, because a duration is an ISO 8601 string, which plain SQL cannot order.
+* The two bounds of a quantity have the same units. A unit could be converted to another, but that needs UCUM, which a rule in plain SQL does not have.
+
+The type of the bounds comes from the template: from `+DV_INTERVAL<T>+`, or from the constraints on `lower` and `upper`. Some exports of a template write a bare `DV_INTERVAL`, without its parameter and without bounds, even where the archetype says `+DV_INTERVAL<DV_DATE_TIME>+`.
+
+* *A value or an interval of it.* When the element allows the bare interval and exactly one other type, and that type is ordered (DV_QUANTITY, DV_COUNT, DV_PROPORTION, DV_ORDINAL, DV_SCALE, DV_DATE, DV_DATE_TIME, DV_TIME or DV_DURATION), the bounds have that type, and the constraints of that type apply to each bound. An archetype that offers a value or a range offers a range of the same value: a dose of 5 mg or of 5 to 10 mg, a specimen collected at one time or over a period. This follows section 3.3: the template keeps the modeller's intent, and the other type is the only sign of it that the template carries.
+* *Otherwise* the compiler refuses the template (section 8.1), because nothing in the template says what the interval's columns would hold. The contract template can fix it by constraining one of the bounds.
+
+== 10.5 Containers
+
+`+List<T>+`, `+Array<T>+`, `+Set<T>+` and `+Hash<K, V>+` hold more than one value, so each is a table of its own (section 9.3).

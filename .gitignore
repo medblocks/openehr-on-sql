@@ -7,3 +7,4 @@ __pycache__/
 openehr-ledger.json
 tests/cdr/.ferroehr/
 scratch/
+build/

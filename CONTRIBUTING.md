@@ -24,7 +24,17 @@ After a change to the compiler, `UPDATE_CONTRACTS=1 uv run pytest` rewrites the 
 
 ## Changing the code or the specification
 
-The command line is the reference implementation of the specification, so the two change together. A change to what the code does comes with the change to the specification that describes it, and a change to a normative section comes with its implementation. A pull request that changes `src/` without changing `docs/specification.md` fails its check, unless it has the label `no-spec-change` (for a refactoring or a test). The full rules are in [`CLAUDE.md`](CLAUDE.md).
+The command line is the reference implementation of the specification, so the two change together. A change to what the code does comes with the change to the specification that describes it, and a change to a normative section comes with its implementation. A pull request that changes `src/` without changing the specification in `docs/modules/` fails its check, unless it has the label `no-spec-change` (for a refactoring or a test). The full rules are in [`CLAUDE.md`](CLAUDE.md).
+
+## Building the specification
+
+The specification in `docs/` is an Antora component, laid out like the [openEHR specifications](https://github.com/openEHR/antora-openehr): one AsciiDoc page per section in `docs/modules/openehr_on_sql/pages/`. To build it as a site with the openEHR look, with Node.js 18 or later:
+
+```sh
+npx -y -p @antora/cli@3.1 -p @antora/site-generator@3.1 -p asciidoctor-kroki@0.18 antora antora-playbook.yml
+```
+
+The site is written to `build/site`. The build fails on any warning, such as a broken cross-reference. The openEHR playbook can take the same component as a content source, with `start_path: docs`.
 
 ## Regenerating Appendix A
 

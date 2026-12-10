@@ -1,0 +1,171 @@
+include::partial$module_vars.adoc[]
+
+= 13. EHR
+
+This section covers the EHR package of the https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_class_descriptions[EHR Information Model, Release 1.1.0]. Each class is quoted from its class description, and each of its attributes is given a treatment (xref:rm_mapping.adoc#_9_6_treatments[section 9.6]). The decisions follow section 3.3: keep what a producer knows about the subject of care, and leave to the CDR what describes the record in the CDR.
+
+The result is one table, `ehr`, with one row for each subject of care (section 13.8). It is the same in every contract.
+
+== 13.1 EHR
+
+____
+The EHR object is the root object and access point of an EHR for a subject of care. (https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_ehr_class[EHR class])
+____
+
+[%header%autowidth.stretch]
+|===
+|attribute |occurrences |type |treatment |in the contract
+|`ehr_id` |1..1 |HIER_OBJECT_ID |stored |`ehr_id`, the key of the table. The RM recommends a UUID. A producer SHOULD give a UUID, and the export creates the EHR with that id, so that both sides use the same id.
+|`system_id` |1..1 |HIER_OBJECT_ID |assigned on commit |The identifier of the CDR.
+|`time_created` |1..1 |DV_DATE_TIME |assigned on commit |The time the CDR created the EHR.
+|`ehr_status` |1..1 |OBJECT_REF |flattened, no prefix |The EHR_STATUS merges into the row (section 13.6). The RM refers to it as a versioned object; the contract holds its current state.
+|`ehr_access` |1..1 |OBJECT_REF |assigned on commit |Access control belongs to the system that holds the data (section 3.2).
+|`compositions` |0..++*++ |List<OBJECT_REF> |own table |The rows of `composition` whose `ehr_id` is this row's `ehr_id` (section 14).
+|`contributions` |0..++*++ |List<OBJECT_REF> |assigned on commit |The change sets of a versioned repository. The contract holds the current data only.
+|`directory` |0..1 |OBJECT_REF |left out |Folders organise compositions inside a CDR. No composition template constrains them.
+|`folders` |0..++*++ |List<OBJECT_REF> |left out |As `directory`.
+|===
+
+== 13.2 VERSIONED_EHR_ACCESS
+
+____
+Version container for EHR_ACCESS instance. (https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_versioned_ehr_access_class[VERSIONED_EHR_ACCESS class])
+____
+
+Assigned on commit, as a whole, with its EHR_ACCESS.
+
+== 13.3 EHR_ACCESS
+
+____
+EHR-wide access control object. All access decisions to data in the EHR must be made in accordance with the policies and rules in this object. (https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_ehr_access_class[EHR_ACCESS class])
+____
+
+Assigned on commit, as a whole. The attribute `settings` and the attributes inherited from LOCATABLE describe access to the record in the CDR. The CDR creates a default EHR_ACCESS with each EHR.
+
+== 13.4 ACCESS_CONTROL_SETTINGS
+
+____
+Access Control Settings for the EHR and components. Intended to support multiple access control schemes. Currently implementation dependent. (https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_access_control_settings_class[ACCESS_CONTROL_SETTINGS class])
+____
+
+Assigned on commit, as a whole.
+
+== 13.5 VERSIONED_EHR_STATUS
+
+____
+Version container for EHR_STATUS instance. (https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_versioned_ehr_status_class[VERSIONED_EHR_STATUS class])
+____
+
+Assigned on commit. The contract holds the current state of the EHR_STATUS, flattened into the `ehr` row (section 13.6). The CDR creates its versions, and their audit details, when the EHR is committed.
+
+== 13.6 EHR_STATUS
+
+____
+Single object per EHR containing various EHR-wide status flags and settings, including whether this EHR can be queried, modified etc. This object is always modifiable, in order to change the status of the EHR as a whole. (https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_ehr_status_class[EHR_STATUS class])
+____
+
+[%header%autowidth.stretch]
+|===
+|attribute |occurrences |type |treatment |in the contract
+|`subject` |1..1 |PARTY_SELF |flattened |`subject_id` and `subject_namespace`. See below.
+|`is_queryable` |1..1 |Boolean |constant |`true`, the default of the REST API. It is a flag of the record in the CDR, which the CDR can change.
+|`is_modifiable` |1..1 |Boolean |constant |`true`, as `is_queryable`.
+|`other_details` |0..1 |ITEM_STRUCTURE |left out |It is archetyped by an EHR_STATUS archetype, which is not part of the template that the contract is compiled from.
+|`name` (LOCATABLE) |1..1 |DV_TEXT |constant |`EHR status`
+|`archetype_node_id` (LOCATABLE) |1..1 |String |constant |`openEHR-EHR-EHR_STATUS.generic.v1`
+|`uid` (LOCATABLE) |0..1 |UID_BASED_ID |assigned on commit |The CDR gives it on commit.
+|`archetype_details` (LOCATABLE) |0..1 |ARCHETYPED |constant |`archetype_id` `openEHR-EHR-EHR_STATUS.generic.v1` and `rm_version` `1.1.0`. An EHR_STATUS is an archetype root, and the RM requires `archetype_details` on every archetype root (the invariant `Archetyped_valid` of LOCATABLE).
+|`links`, `feeder_audit` (LOCATABLE) |0..++*++, 0..1 | |left out |Links and feeder audit are left out everywhere (xref:classes_and_attributes.adoc[Appendix A]).
+|===
+
+The subject is a PARTY_SELF. Its one attribute, `external_ref`, is a PARTY_REF that is flattened with no prefix, so the columns are named after `subject`:
+
+[%header%autowidth.stretch]
+|===
+|path |treatment |in the contract
+|`subject.external_ref.id` |stored |`subject_id`: the identifier of the subject in an identity system, such as a hospital number. It is written as a GENERIC_ID whose `scheme` is the namespace.
+|`subject.external_ref.namespace` |stored |`subject_namespace`: the identity system that issued `subject_id`, such as `hospital_mrn`.
+|`subject.external_ref.type` |constant |`PERSON`
+|===
+
+In the Reference Model `external_ref` is optional, because "the association between patients and their records may be done elsewhere for security reasons". A contract makes it required. Without it, an exporter cannot tell which EHR in the CDR a row belongs to, and data about one subject from two producers cannot be brought together.
+
+== 13.7 VERSIONED_COMPOSITION
+
+____
+Version-controlled composition abstraction, defined by inheriting VERSIONED_OBJECT<COMPOSITION>. (https://specifications.openehr.org/releases/RM/Release-1.1.0/ehr.html#_versioned_composition_class[VERSIONED_COMPOSITION class])
+____
+
+[%header%autowidth.stretch]
+|===
+|attribute |occurrences |type |treatment |in the contract
+|`owner_id` (VERSIONED_OBJECT) |1..1 |OBJECT_REF |foreign key |`composition.ehr_id`, a foreign key to `ehr.ehr_id` (xref:rm_mapping.adoc#_9_4_a_reference_to_another_object[section 9.4]).
+|`uid` (VERSIONED_OBJECT) |1..1 |HIER_OBJECT_ID |assigned on commit |The CDR gives the versioned composition its identifier. TBD: whether a producer may give it, as for `ehr_id`.
+|`time_created` (VERSIONED_OBJECT) |1..1 |DV_DATE_TIME |assigned on commit |The time the CDR created it.
+|===
+
+A composition row holds one current state of a composition. The versions of that composition in the CDR (ORIGINAL_VERSION), the contributions that commit them (CONTRIBUTION) and their audit details (AUDIT_DETAILS) are CDR. Attestations are left out.
+
+== 13.8 The ehr table
+
+[%header%autowidth.stretch]
+|===
+|column |logical type |required |from
+|`ehr_id` |string |yes |`EHR.ehr_id`
+|`subject_id` |string |yes |`EHR_STATUS.subject.external_ref.id`
+|`subject_namespace` |string |yes |`EHR_STATUS.subject.external_ref.namespace`
+|===
+
+Rules:
+
+* `ehr_id` is the key. It SHOULD be a UUID.
+* `(subject_namespace, subject_id)` MUST be unique: one subject has one EHR. The REST API finds an EHR by this pair.
+* `subject_namespace` MUST match `++[a-zA-Z][a-zA-Z0-9_:\/&?+-]*++`, the namespace pattern of OBJECT_REF (section 11).
+
+In ODCS, inside the contract that every template compiles to:
+
+[source,yaml]
+----
+apiVersion: v3.2.0
+kind: DataContract
+id: openehr-on-sql:<template id>
+name: <template name>
+version: 0.1.0
+status: draft
+schema:
+  - name: ehr
+    logicalType: object
+    description: The EHR object is the root object and access point of an EHR for a subject of care.
+    properties:
+    - name: ehr_id
+      logicalType: string
+      description: The unique identifier of this EHR.
+      required: true
+      primaryKey: true
+      primaryKeyPosition: 1
+      unique: true
+    - name: subject_id
+      logicalType: string
+      description: The subject of this EHR. The external_ref attribute can be used to contain a direct reference to the subject
+        in a demographic or identity service. Alternatively, the association between patients and their records may be done
+        elsewhere for security reasons. Globally unique id of an object, regardless of where it is stored.
+      required: true
+    - name: subject_namespace
+      logicalType: string
+      logicalTypeOptions:
+        pattern: ^[a-zA-Z][a-zA-Z0-9_:\/&?+-]*$
+      description: The subject of this EHR. The external_ref attribute can be used to contain a direct reference to the subject
+        in a demographic or identity service. Alternatively, the association between patients and their records may be done
+        elsewhere for security reasons. Namespace to which this identifier belongs in the local system context (and possibly
+        in any other openEHR compliant environment) e.g. terminology , demographic . These names are not yet standardised.
+      required: true
+    quality:
+    - id: ehr_one_per_subject
+      description: One subject of care has one EHR.
+      metric: duplicateValues
+      arguments:
+        properties:
+        - subject_namespace
+        - subject_id
+      mustBe: 0
+----

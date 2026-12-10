@@ -1,0 +1,54 @@
+include::partial$module_vars.adoc[]
+
+= 4. Parts of the specification
+
+The specification has three parts: computable definitions, validation, and export. They form one chain from the template to the CDR. The template is the single source of truth at every step.
+
+____
+*++[++Diagram 3: the chain.++]++* OPT → compiler → contract (ODCS) → data in a target (application database, edge views, data lake tables) → validation (pass or fail per rule) → exporter → openEHR CDR holding the same OPT, which validates each composition again.
+____
+
+== 4.1 Computable definitions
+
+The compiler turns one operational template into one contract. Compilation is a pure function of the template: the same template always gives the same files, with no hand edits and no other input.
+
+The contract states, for every table and column:
+
+* the shape: tables, columns, keys and the links between tables;
+* the logical type of each column, and its physical type for the engine the contract is written for (PostgreSQL, DuckDB, Databricks, Snowflake or BigQuery);
+* the rules: required columns, allowed values and value sets, minimum and maximum, unique and foreign keys, and checks;
+* the meaning: the term text and description of each node, the documentation that openEHR gives each attribute of the Reference Model, and the codes and value sets the template binds;
+
+The contract is written as one ODCS data contract, which carries it as agreed between producer and consumer: tables, columns, types, keys and quality rules. Data catalogues and data quality tools read it.
+
+The specification does not tie the contract to any one transformation or testing tool. ODCS is vendor-neutral.
+
+== 4.2 Validation
+
+A producer must be able to show that its data conforms, wherever that data lives. Validation is how it does so. Its goal is the same as that of ODCS: a contract is only useful if data can be tested against it automatically.
+
+A *target* is a place that holds data claiming to conform to a contract: tables in an application database, views at the edge of an application, tables in a data lake, or files. Validation checks a target against the contract at two levels:
+
+. *Structure*: every table and column of the contract exists, with the physical type of its engine.
+. *Rows*: every rule holds on every row: required columns, allowed values, ranges, keys, foreign keys and checks.
+
+Each producer chooses how and when to validate, to suit its context (section 3.2). An application can enforce the rules as database constraints. A vendor can run them before it publishes its data. A data lake can run them on every build. Whatever the method, the target must also pass validation by an ODCS tool run against the contract. That gives producers and consumers one shared test of conformance.
+
+== 4.3 Export
+
+The exporter moves conforming data into an openEHR CDR. It reads the conforming tables and the same operational template the contract was compiled from. The target CDR must hold that template.
+
+For each composition row, the exporter:
+
+. finds or creates the EHR of the subject
+. builds one canonical COMPOSITION
+. commits it through the REST API
+. records the row and the composition it became, so a later run does not commit it twice.
+
+The normative part of the export is how rows become a composition (xref:conversion.adoc[section 16]). The transport is the standard REST API, so any conforming CDR can be a target. The CDR validates every composition against the template, which closes the loop: the same template defines the contract, checks the data, and checks the composition.
+
+The export bridges the openEHR on SQL specification to the openEHR REST API. Data held in contract tables, in any of the three contexts, can join a shared openEHR record when it needs to.
+
+____
+*++[++Diagram 4: export.++]++* Conforming tables and the OPT → exporter (find or create EHR, build composition, commit, record in ledger) → CDR with the same OPT registered.
+____

@@ -2,7 +2,7 @@
 
 A template says which codes an element may hold. How the contract checks them depends on where the codes are written down. Most templates list their codes themselves, and then there is nothing to do: the codes are in the contract. Only a template that binds a value set kept outside the template needs the codes loaded next to your data before the test.
 
-Section 12 of the [specification](docs/specification.md) is the full definition. This page is the practical side.
+Section 12 of the [specification](docs/modules/openehr_on_sql/pages/data_types.adoc) is the full definition. This page is the practical side.
 
 ## Codes the template lists
 

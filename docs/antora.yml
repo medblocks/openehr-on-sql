@@ -1,0 +1,12 @@
+name: ITS-SQL
+title: SQL specifications
+start_page: ROOT:index.adoc
+nav:
+  - modules/ROOT/nav.adoc
+  - modules/openehr_on_sql/nav.adoc
+asciidoc:
+  attributes:
+    # The cross-references between pages name the ids that Asciidoctor gives the
+    # section titles with these settings, the same as the openEHR playbook's.
+    idprefix: '_'
+    idseparator: '_'

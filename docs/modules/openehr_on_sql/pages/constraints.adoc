@@ -1,0 +1,43 @@
+include::partial$module_vars.adoc[]
+
+= 15. Constraints and validation
+
+The rules of a contract come from three places: the Reference Model, the template, and the shape of the contract itself. Each rule is written in ODCS, so that any tool that runs ODCS rules can test a target (section 8.2).
+
+[%header%autowidth.stretch]
+|===
+|rule |from |in ODCS
+|a table exists, with every column, and each column has its logical type |the contract |a schema object, its properties and their `logicalType`
+|a key |the contract |`primaryKey: true` and `unique: true`
+|a foreign key |the contract |`relationships` with `type: foreignKey`
+|a combination is unique, such as `+(<parent>_id, position)+` or `(subject_namespace, subject_id)` |the contract |a schema-level `quality` rule with `metric: duplicateValues` and `arguments.properties`
+|a column is required |the template: an element whose lower occurrence is at least 1, in a container that is required too; the RM: a mandatory attribute of a required group |`required: true`
+|allowed values of one column: the texts of local codes, units, the numbers of an ordinal, event names |the template: a list of local codes, the units of a quantity, the values of an ordinal, the events of an observation |a `quality` rule with `metric: invalidValues`, `arguments.validValues` and `mustBe: 0`
+|a code is one that the template allows, with its terminology, and its text when the template gives one |the template: a list of codes in a terminology, the symbols of an ordinal |a `quality` rule with `type: sql` (section 12.1)
+|a code is a code of a FHIR value set, with its code system |the template: a `C_CODE_REFERENCE` to a FHIR value set |a `quality` rule with `type: sql` that reads the table `value_set_member` (section 12.4)
+|a pattern |the template: a string pattern; the RM: the namespace pattern |`logicalTypeOptions.pattern`
+|a range |the template: the range of an integer, a real, a count or a date |`logicalTypeOptions.minimum` and `maximum`
+|a rule that reads more than one column |the RM: columns set together, a denominator that is not zero, the bounds of an interval, at most one group of a choice; the template: a range for each unit of a quantity, an element that is required inside an optional cluster, the width of the interval events that leave it open |a `quality` rule with `type: sql`, a query that counts the rows that break it, and `mustBe: 0`
+|===
+
+A value set that the template lists as codes becomes a rule over the code, its terminology and, for a local code, its text, checked as one value (section 12.1). Local codes held by their text are one column, so their rule is a list of allowed values. A binding to a FHIR value set is checked against the codes of the value set in the table `value_set_member` (section 12.4). A binding of any other form is refused (section 8.1).
+
+A rule that reads more than one column is written in a portable subset of SQL: comparison, `between`, `in`, `is null`, `and`, `or`, `not`, `case`, `count`, `count(distinct …)` and `floor`, a subquery in `from` with `group by` and `having` for a rule over the rows of one parent, and `exists`, `union all`, `distinct` and `left join` for the rules of section 12.4. It names its table as `+{object}+`, which it may give an alias. Only the rules of section 12.4 name another table, `value_set_member`. For example, the columns of a quantity are set together:
+
+[source,yaml]
+----
+quality:
+  - id: weight_set_together
+    description: The magnitude and the units of Weight are both set, or both null.
+    type: sql
+    query: |
+      SELECT COUNT(*) FROM {object}
+      WHERE (weight_magnitude IS NULL) <> (weight_units IS NULL)
+    mustBe: 0
+----
+
+== 15.1 Conformance of the data
+
+Data conforms to a contract when every rule of the contract passes on it: every table and column exists with its logical type, and no row breaks a rule.
+
+Conforming data is not yet a valid composition in every case. The CDR validates every composition against the template when it is committed (section 16), and that stays the last check.

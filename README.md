@@ -1,7 +1,7 @@
 # openEHR on SQL
 openEHR on SQL compiles an openEHR template into ordinary tables, and checks your data against them where the data already is: in PostgreSQL, SQL Server, DuckDB, Snowflake, Databricks or any other SQL engine. When the data passes, it can be exported to any openEHR CDR as valid compositions.
 
-### [Read the specification →](docs/specification.md)
+### [Read the specification →](docs/modules/openehr_on_sql/pages/index.adoc)
 
 ### [Try it in your browser →](https://medblocks.com/openehr-on-sql/)
 
@@ -169,7 +169,7 @@ ehrsql export blood_pressure.yaml blood_pressure.opt --servers servers.yaml --dr
 
 With `--cdr <url>` in place of `--dry-run`, the export commits each composition to an openEHR CDR, which checks it against the same template again.
 
-The [specification](docs/specification.md) defines the contract, how data is tested against it, and how it becomes openEHR compositions. Sections 2 and 3 explain the reasoning.
+The [specification](docs/modules/openehr_on_sql/pages/index.adoc) defines the contract, how data is tested against it, and how it becomes openEHR compositions. Sections 2 and 3 explain the reasoning.
 
 ## Examples
 
@@ -185,7 +185,7 @@ Each example is a folder of its own, with its README, and runs on your machine w
 
 - [The command line](CLI.md): the commands, where the data is read from, and what is not supported yet.
 - [Codes and value sets](TERMINOLOGY.md): how codes are checked, and how to load the FHIR value sets that a template binds.
-- [The specification](docs/specification.md): what a contract holds, and why.
+- [The specification](docs/modules/openehr_on_sql/pages/index.adoc): what a contract holds, and why.
 - [Contributing](CONTRIBUTING.md): running the tests, and how the code and the specification change together.
 - Feedback goes to the [issues](https://github.com/medblocks/openehr-on-sql/issues).
 

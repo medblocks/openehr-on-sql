@@ -1,0 +1,27 @@
+include::partial$module_vars.adoc[]
+
+= {spec_title} [.spec-status.spec-status-development]#{spec_status}#
+
+openEHR on SQL expresses openEHR operational templates as data contracts: sets of tables with typed columns, keys, value sets and rules that any SQL engine can hold and any data team can implement. Data that conforms to the data contract can be exported, without loss of anything the contract holds, as valid canonical COMPOSITIONs into any openEHR CDR.
+
+Status: working draft 0.1.
+
+== Contents
+
+* xref:preface.adoc[1. Preface]
+* xref:background.adoc[2. Background]
+* xref:design_principles.adoc[3. Design principles]
+* xref:parts.adoc[4. Parts of the specification]
+* xref:contract_templates.adoc[5. Contract templates]
+* xref:related_specifications.adoc[6. Relationship to other specifications]
+* xref:scope.adoc[7. Scope]
+* xref:interface.adoc[8. Interface]
+* xref:rm_mapping.adoc[9. Mapping the Reference Model to tables]
+* xref:foundation_types.adoc[10. Foundation types]
+* xref:identifiers.adoc[11. Identifiers]
+* xref:data_types.adoc[12. Data types]
+* xref:ehr.adoc[13. EHR]
+* xref:composition.adoc[14. COMPOSITION]
+* xref:constraints.adoc[15. Constraints and validation]
+* xref:conversion.adoc[16. Conversion to openEHR]
+* xref:classes_and_attributes.adoc[Appendix A. Every class and attribute]

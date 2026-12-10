@@ -1,0 +1,10 @@
+= SQL specifications
+
+[.spec-meta-line]
+Status: [.spec-status.spec-status-development]#DEVELOPMENT#  Release: [.release-tag]#{page-component-version}#
+
+openEHR on SQL: openEHR operational templates expressed as data contracts, sets of tables with typed columns, keys, value sets and rules that any SQL engine can hold, and exported from those tables as canonical COMPOSITIONs into any openEHR CDR.
+
+== Specifications
+
+* xref:openehr_on_sql:index.adoc[openEHR on SQL] [.spec-status.spec-status-development]#DEVELOPMENT# — operational templates as data contracts, how data is tested against them, and how it becomes openEHR compositions
