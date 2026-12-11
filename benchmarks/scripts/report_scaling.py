@@ -294,8 +294,14 @@ def build_html(data: dict[str, Any]) -> str:
 
 <script>
 const DATA = {payload};
-const xLabels = DATA.scales.map(s => `${{s}} (${{(DATA.compositions[s]/1000).toFixed(0)}}k)`);
 const SQL_TARGETS = DATA.targets.filter(t => t.startsWith('api-'));
+const xAxisCfg = {{
+  type: 'linear',
+  min: 0,
+  max: Math.max(...DATA.scales.map(s => DATA.compositions[s])) * 1.04,
+  title: {{ display: true, text: 'Compositions' }},
+  ticks: {{ callback: v => v === 0 ? '0' : (v / 1000) + 'k' }}
+}};
 
 function fmtLat(ms, timeout) {{
   if (timeout) return 'TIMEOUT';
@@ -416,11 +422,11 @@ function olapDatasets() {{
     label: DATA.targetLabels[t],
     data: DATA.scales.map(s => {{
       const v = DATA.olap[splitQuery]?.[t]?.[s]?.[splitPct];
-      return v != null ? +v.toFixed(2) : null;
+      return {{ x: DATA.compositions[s], y: v != null ? +v.toFixed(2) : null }};
     }}),
     borderColor: DATA.targetColors[t],
     backgroundColor: DATA.targetColors[t],
-    tension: 0.2,
+    tension: 0,
     borderWidth: 2.5,
     pointRadius: 4,
   }}));
@@ -428,18 +434,20 @@ function olapDatasets() {{
 
 const olapChart = new Chart(document.getElementById('olapZoomChart'), {{
   type: 'line',
-  data: {{ labels: xLabels, datasets: olapDatasets() }},
+  data: {{ datasets: olapDatasets() }},
   options: {{
     responsive: true, maintainAspectRatio: false,
     plugins: {{
       legend: {{ position: 'bottom' }},
       tooltip: {{
         callbacks: {{
+          title: items => `${{(items[0].parsed.x / 1000).toFixed(0)}}k compositions`,
           label: ctx => `${{ctx.dataset.label}}: ${{fmtLat(ctx.parsed.y, false)}}`
         }}
       }}
     }},
     scales: {{
+      x: xAxisCfg,
       y: {{
         beginAtZero: true,
         title: {{ display: true, text: 'latency (lower is better)' }},
@@ -472,10 +480,10 @@ function setSplitScope(sc) {{
 function lineDatasets(seriesByTarget, field) {{
   return DATA.targets.map(t => ({{
     label: DATA.targetLabels[t],
-    data: DATA.scales.map(s => seriesByTarget[t]?.[s]?.[field] ?? null),
+    data: DATA.scales.map(s => ({{ x: DATA.compositions[s], y: seriesByTarget[t]?.[s]?.[field] ?? null }})),
     borderColor: DATA.targetColors[t],
     backgroundColor: DATA.targetColors[t],
-    tension: 0.2,
+    tension: 0,
     borderWidth: 2.5,
     pointRadius: 4,
   }}));
@@ -485,11 +493,11 @@ function lineDatasets(seriesByTarget, field) {{
   const wk = ['oltp_read', 'oltp_write', 'oltp_mixed'][idx];
   new Chart(document.getElementById(id), {{
     type: 'line',
-    data: {{ labels: xLabels, datasets: lineDatasets(DATA.oltp[wk], 'rate') }},
+    data: {{ datasets: lineDatasets(DATA.oltp[wk], 'rate') }},
     options: {{
       responsive: true, maintainAspectRatio: false,
       plugins: {{ legend: {{ position: 'bottom' }} }},
-      scales: {{ y: {{ beginAtZero: true, title: {{ display: true, text: 'req/s' }} }} }}
+      scales: {{ x: xAxisCfg, y: {{ beginAtZero: true, title: {{ display: true, text: 'req/s' }} }} }}
     }}
   }});
 }});
@@ -503,18 +511,17 @@ const dbColors = {{
 new Chart(document.getElementById('storageScaling'), {{
   type: 'line',
   data: {{
-    labels: xLabels,
     datasets: dbKeys.map(k => ({{
       label: k,
-      data: DATA.scales.map(s => DATA.storage[s]?.[k] ?? null),
+      data: DATA.scales.map(s => ({{ x: DATA.compositions[s], y: DATA.storage[s]?.[k] ?? null }})),
       borderColor: dbColors[k] || '#64748b',
       backgroundColor: dbColors[k] || '#64748b',
-      tension: 0.2,
+      tension: 0,
       borderWidth: 2.5,
       pointRadius: 4,
     }}))
   }},
-  options: {{ responsive: true, maintainAspectRatio: false, plugins: {{ legend: {{ position: 'bottom' }} }}, scales: {{ y: {{ beginAtZero: true, title: {{ display: true, text: 'Total DB Size (MB)' }} }} }} }}
+  options: {{ responsive: true, maintainAspectRatio: false, plugins: {{ legend: {{ position: 'bottom' }} }}, scales: {{ x: xAxisCfg, y: {{ beginAtZero: true, title: {{ display: true, text: 'Total DB Size (MB)' }} }} }} }}
 }});
 
 const xLinks = DATA.k6Links.xlarge || [];
