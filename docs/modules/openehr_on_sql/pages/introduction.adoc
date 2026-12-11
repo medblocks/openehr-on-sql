@@ -39,7 +39,7 @@ openEHR specifications:
 Other standards and practice:
 
 * link:https://bitol-io.github.io/open-data-contract-standard/latest/[Open Data Contract Standard (ODCS)] v3 (Linux Foundation / Bitol), and link:https://martinfowler.com/articles/data-contracts.html[Data Contracts] (Simon Harrer and Arif Wider, martinfowler.com) as an introduction to the concept.
-* The medallion (bronze, silver, gold) pattern for data lakes.
+* The link:https://docs.databricks.com/aws/en/lakehouse/medallion[medallion architecture] for data lakes, with its bronze, silver and gold layers.
 * link:https://hl7.org/fhir/uv/bulkdata/[HL7 FHIR Bulk Data Access] and the link:https://ohdsi.github.io/CommonDataModel/[OHDSI OMOP Common Data Model], as examples of export and tabular formats that other health standards provide.
 * link:https://build.fhir.org/ig/FHIR/sql-on-fhir-v2/[SQL on FHIR v2] (HL7), whose ViewDefinitions turn FHIR resources into portable tabular views.
 
