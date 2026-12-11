@@ -49,7 +49,7 @@ The following terms are used in this document with the meanings given here.
 
 * *Archetype*: a maximal, clinician-authored model of one clinical concept.
 * *Template*: an operational template (ADL 1.4) that constrains one or more archetypes. In common openEHR practice, one template corresponds to one form or document.
-* *Contract*: the set of tables that one template compiles to, with their columns, keys and rules. xref:table_mapping.adoc[Table mapping] through xref:ehr_and_composition.adoc[EHR and COMPOSITION] define it.
+* *Contract*: the set of tables that one template compiles to, with their columns, keys and rules. xref:table_mapping.adoc[Tables and columns] through xref:ehr_and_composition.adoc[EHR and COMPOSITION] define it.
 * *Table*: a set of rows with named columns that an engine can query, whether it is stored as a table or defined as a view. In ODCS terms, a schema object. The contract does not say which one a producer uses (xref:contract_lifecycle.adoc#_compile[Compile]).
 * *Contract template*: the maximal template for one use case, from which a contract is compiled. It covers everything the use case needs to represent, so every narrower template for the same use case fits within it (xref:design.adoc#_contract_templates[Contract templates]).
 * *Producer*: the party that publishes data conforming to a contract and is accountable for its conformance, in the sense of ODCS. In openEHR terms, it operates an originating or intermediate system of the feeder chain (Common IM §3.1.3). A role, not a kind of organisation (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use, producers and consumers]).

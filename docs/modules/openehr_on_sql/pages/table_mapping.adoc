@@ -1,6 +1,6 @@
 include::partial$module_vars.adoc[]
 
-= Table mapping
+= Tables and columns
 
 This section and xref:types.adoc[Types] say how the Reference Model becomes tables and columns. This section gives the rules for objects: when an object becomes columns of its parent's row, when it becomes a table of its own, and how tables and columns are named. xref:types.adoc[Types] give the columns of each type: the foundation types, the identifiers and the data types. xref:ehr_and_composition.adoc[EHR and COMPOSITION] apply all of this to EHR and COMPOSITION.
 

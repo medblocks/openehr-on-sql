@@ -17,7 +17,7 @@
 **** xref:types.adoc#_foundation_types[Foundation types]
 **** xref:types.adoc#_identifiers[Identifiers]
 **** xref:types.adoc#_data_types[Data types]
-*** xref:table_mapping.adoc[Table mapping]
+*** xref:table_mapping.adoc[Tables and columns]
 *** xref:ehr_and_composition.adoc[EHR and COMPOSITION]
 **** xref:ehr_and_composition.adoc#_ehr[EHR]
 **** xref:ehr_and_composition.adoc#_composition[COMPOSITION]

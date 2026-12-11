@@ -11,7 +11,7 @@ An implementation of openEHR on SQL provides three core operations: *Compile*, *
 
 Compilation MUST be a pure function of the template: the same template gives the same contract. It MUST NOT need any other input, such as archetype files, access to CKM, or a mapping file.
 
-The contract has the `ehr` table (xref:ehr_and_composition.adoc#_ehr[EHR]), the `composition` table (xref:ehr_and_composition.adoc#_composition[COMPOSITION]), and the tables of the template's content. The contract holds no openEHR paths or custom properties. Which template node each column holds follows from the rules of xref:table_mapping.adoc[Table mapping] and xref:types.adoc[Types], and the export reads the template to rebuild the compositions (<<_export,Export>>).
+The contract has the `ehr` table (xref:ehr_and_composition.adoc#_ehr[EHR]), the `composition` table (xref:ehr_and_composition.adoc#_composition[COMPOSITION]), and the tables of the template's content. The contract holds no openEHR paths or custom properties. Which template node each column holds follows from the rules of xref:table_mapping.adoc[Tables and columns] and xref:types.adoc[Types], and the export reads the template to rebuild the compositions (<<_export,Export>>).
 
 Each table of the contract is an ODCS schema object with `logicalType: object`. The contract does not give it a `physicalType`. Whether a producer stores it as a table or defines it as a view is a choice of the place that holds the data, not of the template, so the same contract serves both (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use, producers and consumers]). Nothing in validation or export needs a stored table: both only read. When an ODCS tool needs a `physicalType`, the producer adds it to its own copy of the contract.
 
@@ -29,9 +29,9 @@ The first paragraph of the documentation is quoted, without Markdown marks. An a
 * a data type that xref:types.adoc#_column_groups[Column groups] does not list, or DV_PARAGRAPH;
 * an interval whose template does not say the type of its bounds (xref:types.adoc#_intervals[Intervals]);
 * a `referenceSetUri` that is not a FHIR value set in the form of xref:types.adoc#_codes_from_a_fhir_value_set[Codes from a FHIR value set];
-* an entry, or a node in content or in a structure, of a type that xref:table_mapping.adoc[Table mapping] and xref:types.adoc[Types] do not cover;
+* an entry, or a node in content or in a structure, of a type that xref:table_mapping.adoc[Tables and columns] and xref:types.adoc[Types] do not cover;
 * an internal reference, or an event's reference, to a node that the template does not have;
-* a choice that xref:table_mapping.adoc[Table mapping] and xref:types.adoc[Types] require the contract template to close, such as an action with no completed careflow step.
+* a choice that xref:table_mapping.adoc[Tables and columns] and xref:types.adoc[Types] require the contract template to close, such as an action with no completed careflow step.
 
 The compiler names each node it refuses, with its path in the template and the section that the node breaks, so the modeller can fix the template. A contract that left such a node out would no longer hold all that the modeller specified, and a producer could not tell. This follows xref:design.adoc#_reflecting_the_modellers_intent[Reflecting the modeller's intent] and xref:design.adoc#_contract_templates[Contract templates]: the contract template closes the choices, and what it cannot close is a fault of the template, to be fixed in the template.
 
@@ -63,14 +63,14 @@ The connection to the data is a server, as for validation (<<_validate,Validate>
 
 == At a glance: from OPT to SQL tables
 
-Before diving into the detailed rules in xref:types.adoc[Types], xref:table_mapping.adoc[Table mapping], and xref:ehr_and_composition.adoc[EHR and COMPOSITION], consider a small operational template, "Weight check", containing one observation simplified from `openEHR-EHR-OBSERVATION.body_weight.v2`:
+Before diving into the detailed rules in xref:types.adoc[Types], xref:table_mapping.adoc[Tables and columns], and xref:ehr_and_composition.adoc[EHR and COMPOSITION], consider a small operational template, "Weight check", containing one observation simplified from `openEHR-EHR-OBSERVATION.body_weight.v2`:
 
 ....
 COMPOSITION  "Weight check"
 └─ content
    └─ OBSERVATION  "Body weight"
-      ├─ events             "Any event", "Birth"          two point events
-      ├─ data               "Weight"                      DV_QUANTITY, 1..1, units kg or g
+      ├─ events             "Any event", "Birth" (0..1)   two point events
+      ├─ data               "Weight"                      DV_QUANTITY, 1..1, kg (0..1000) or g (0..1000000)
       │                     "Comment"                     DV_TEXT, 0..1
       ├─ state              "State of dress"              DV_CODED_TEXT, 0..1, three local codes
       │                     "Confounding factors"         DV_TEXT, 0..*, ordered
@@ -126,4 +126,108 @@ erDiagram
 
 _Figure 9. The five tables compiled from the "Weight check" template, with their keys and columns._
 
-The following pages define the exact rules that produce these column types, table splits, keys, and validation checks.
+=== From template constraints to ODCS
+
+Each archetype and template constraint becomes an ODCS property attribute or `quality` rule. For the `body_weight` table above, the compiler emits the following ODCS 3.2.0 schema object (abbreviated):
+
+[source,yaml]
+----
+- name: body_weight
+  logicalType: object
+  description: Measurement of the body weight of an individual.
+  properties:
+    - name: id
+      logicalType: string
+      required: true
+      primaryKey: true
+      primaryKeyPosition: 1
+      unique: true
+    - name: composition_id
+      logicalType: string
+      required: true
+      relationships:
+        - type: foreignKey
+          to: composition.id
+    - name: event_type
+      logicalType: string
+      required: false
+      quality:
+        - id: event_type_valid_values
+          description: event_type is one of the values that the template allows.
+          metric: invalidValues
+          arguments:
+            validValues: [Any event, Birth]
+          mustBe: 0
+    - name: time
+      logicalType: timestamp
+      logicalTypeOptions:
+        timezone: true
+      required: true
+    - name: weight_magnitude
+      logicalType: number
+      description: "Weight: The weight of the individual."
+      required: true
+    - name: weight_units
+      logicalType: string
+      required: true
+      quality:
+        - id: weight_units_valid_values
+          description: weight_units is one of the values that the template allows.
+          metric: invalidValues
+          arguments:
+            validValues: [kg, g]
+          mustBe: 0
+    - name: comment
+      logicalType: string
+      required: false
+    - name: state_of_dress
+      logicalType: string
+      required: false
+      quality:
+        - id: state_of_dress_valid_values
+          description: state_of_dress is one of the values that the template allows.
+          metric: invalidValues
+          arguments:
+            validValues:
+              - Naked
+              - Lightly clothed/underwear
+              - Fully clothed, without shoes
+          mustBe: 0
+  quality:
+    - id: weight_magnitude_range
+      description: "Weight: the magnitude is in the range of its units."
+      type: sql
+      query: >-
+        SELECT COUNT(*) FROM {object}
+        WHERE (weight_units = 'kg' AND (weight_magnitude < 0.0 OR weight_magnitude > 1000.0))
+           OR (weight_units = 'g'  AND (weight_magnitude < 0.0 OR weight_magnitude > 1000000.0))
+      mustBe: 0
+    - id: body_weight_birth_occurrences
+      description: An observation has at most 1 Birth event(s).
+      type: sql
+      query: >-
+        SELECT COUNT(*) FROM (
+          SELECT composition_id FROM {object}
+          WHERE event_type = 'Birth'
+          GROUP BY composition_id
+          HAVING COUNT(*) > 1
+        ) AS x
+      mustBe: 0
+----
+
+The table below summarises how each constraint in the "Weight check" template translates into ODCS:
+
+[%header%autowidth.stretch]
+|===
+|Template / archetype constraint |ODCS representation
+|`Weight` occurrences `1..1` |`required: true` on `weight_magnitude` and `weight_units`
+|`Comment` occurrences `0..1` |`required: false` on `comment`
+|`Weight` allowed units (`kg`, `g`) |Property-level `quality` rule on `weight_units` with `metric: invalidValues` and `validValues: [kg, g]`
+|`Weight` per-unit magnitude ranges (`0..1000` for `kg`, `0..1000000` for `g`) |Table-level `quality` rule with `type: sql` checking `weight_magnitude` against the bounds for each unit (`mustBe: 0`)
+|`State of dress` local code list |Property-level `quality` rule on `state_of_dress` with `metric: invalidValues` and the allowed term texts in `validValues`
+|Two point events (`Any event`, `Birth`), with `Birth` capped at `0..1` |`event_type` column with `metric: invalidValues`, plus a table-level SQL `quality` rule capping `Birth` to at most one row per `composition_id`
+|`Confounding factors` occurrences `0..*`, ordered |Child table `body_weight_confounding_factors` with `position` (`minimum: 0`) and a table-level `quality` rule with `metric: duplicateValues` on `[body_weight_id, position]`
+|`Device` slot `0..1` |Child table `body_weight_device` with `unique: true` on `body_weight_id`
+|===
+
+The following pages define the exact rules that produce these column types, table splits, keys, and validation checks (see xref:validation_and_export.adoc#_constraints_and_validation[Constraints and validation] for the full list of ODCS rule mappings).

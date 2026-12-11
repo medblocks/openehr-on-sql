@@ -114,7 +114,7 @@ The export builds the header of a COMPOSITION from its row, the template and the
 
 The category and the setting are the template's constraints when it has them; the values above are the defaults. A date and time is written as ISO 8601 in UTC, such as `++2026-03-01T08:00:00+00:00++`. A timestamp column keeps the instant, but most engines do not keep the offset it was written with, so UTC is the one form that every data source gives the same way.
 
-How the content and `other_context` are built from their tables follows xref:table_mapping.adoc[Table mapping] and xref:types.adoc[Types]. Wherever the template fixes a value that has no column, the export writes it from the template: the unit of a quantity with one unit, the code and terminology of a local code from its text (xref:types.adoc#_column_groups[Column groups]), the math function and a fixed width of an interval event, and the generic event of a row whose `event_type` is empty (xref:table_mapping.adoc#_events_of_an_observation[Events of an observation]).
+How the content and `other_context` are built from their tables follows xref:table_mapping.adoc[Tables and columns] and xref:types.adoc[Types]. Wherever the template fixes a value that has no column, the export writes it from the template: the unit of a quantity with one unit, the code and terminology of a local code from its text (xref:types.adoc#_column_groups[Column groups]), the math function and a fixed width of an interval event, and the generic event of a row whose `event_type` is empty (xref:table_mapping.adoc#_events_of_an_observation[Events of an observation]).
 
 === Example: from SQL row to canonical OBSERVATION
 

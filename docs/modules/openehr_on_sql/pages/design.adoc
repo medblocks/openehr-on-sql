@@ -184,6 +184,7 @@ In the meantime, a *contract template* is a practical way to cover a whole use c
 * Instead of compiling one contract per screen form, modellers author one broader operational template that is the union of what the participating forms and sources need to capture.
 * Narrower, form-specific requirements (such as which fields appear on a triage screen versus a clinic note) are handled in the application layer or as views over the contract tables.
 * The contract template still closes the choices that a tabular schema requires: it picks concrete data types where an archetype allows a choice, fills slots, binds value sets, sets required elements, and fixes cardinalities (which determine whether a node becomes a column or a child table).
+* Avoid renaming archetypes or including the same archetype multiple times with different names and constraints. Although this specification supports multiple constraints on the same archetype, each renamed copy compiles into its own table (xref:table_mapping.adoc#_names_from_the_template[Names from the template]). Splitting one clinical concept across several tables is harder to manage in clinical applications and data warehouses than keeping each archetype once in the template under its original name, with a single broader constraint covering all of its uses.
 
 A contract template is still an ordinary operational template, authored and reviewed with existing openEHR tools (template editors, CKM). It is also the template registered on the target CDR, so all exported compositions validate against it (<<_export,Export>>).
 
