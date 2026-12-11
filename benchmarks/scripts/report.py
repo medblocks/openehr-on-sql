@@ -15,7 +15,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 RESULTS_DIR = Path(os.environ.get("BENCH_RESULTS_DIR", str(HERE.parent / "results")))
 
-TARGETS = ["ehrbase", "ferroehr", "api-rust", "api-go", "api-node", "api-python"]
+TARGETS = ["ehrbase", "ferroehr", "api-rust", "api-go", "api-node", "api-python", "api-java", "api-dotnet"]
 TARGET_LABELS = {
     "ehrbase": "EHRbase (Java CDR)",
     "ferroehr": "FerroEHR (Rust CDR)",
@@ -23,6 +23,8 @@ TARGET_LABELS = {
     "api-go": "Go (net/http + pgx)",
     "api-node": "Node (Fastify + pg)",
     "api-python": "Python (FastAPI + asyncpg)",
+    "api-java": "Java (Spring Boot + JDBC)",
+    "api-dotnet": ".NET 8 (ASP.NET Core + Dapper)",
 }
 TARGET_COLORS = {
     "ehrbase": "#d97706",
@@ -31,6 +33,8 @@ TARGET_COLORS = {
     "api-go": "#0891b2",
     "api-node": "#16a34a",
     "api-python": "#7c3aed",
+    "api-java": "#db2777",
+    "api-dotnet": "#4f46e5",
 }
 
 OLAP_QUERIES = [

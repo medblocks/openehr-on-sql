@@ -136,3 +136,36 @@ services:
       - ./queries/queries.json:/app/queries.json:ro
     ports:
       - "127.0.0.1:8104:8000"
+
+  api-java:
+    build: ./apis/java-spring
+    <<: *app-limits
+    depends_on:
+      sql-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://bench:bench@sql-db:5432/bench
+      PORT: "8000"
+      DB_MAX_CONNS: ${DB_MAX_CONNS:-32}
+      JAVA_TOOL_OPTIONS: "-Xms1g -Xmx8g"
+      QUERIES_FILE: /app/queries.json
+    volumes:
+      - ./queries/queries.json:/app/queries.json:ro
+    ports:
+      - "127.0.0.1:8105:8000"
+
+  api-dotnet:
+    build: ./apis/dotnet-aspnet
+    <<: *app-limits
+    depends_on:
+      sql-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://bench:bench@sql-db:5432/bench
+      PORT: "8000"
+      DB_MAX_CONNS: ${DB_MAX_CONNS:-32}
+      QUERIES_FILE: /app/queries.json
+    volumes:
+      - ./queries/queries.json:/app/queries.json:ro
+    ports:
+      - "127.0.0.1:8106:8000"

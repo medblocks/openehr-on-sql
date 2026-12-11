@@ -18,7 +18,7 @@ BENCH_FRESH="${BENCH_FRESH:-1}"
 
 mkdir -p "$BENCH_RESULTS_DIR"
 
-TARGETS="${BENCH_TARGETS:-ehrbase ferroehr api-rust api-go api-node api-python}"
+TARGETS="${BENCH_TARGETS:-ehrbase ferroehr api-rust api-go api-node api-python api-java api-dotnet}"
 WORKLOADS="${BENCH_WORKLOADS:-oltp_read olap_queries oltp_mixed oltp_write}"
 
 if [ "$BENCH_FRESH" = "1" ]; then
@@ -49,6 +49,8 @@ wait_url() {
 [[ " $TARGETS " == *" api-go "* ]]     && wait_url api-go     "http://127.0.0.1:8102/health"
 [[ " $TARGETS " == *" api-node "* ]]   && wait_url api-node   "http://127.0.0.1:8103/health"
 [[ " $TARGETS " == *" api-python "* ]] && wait_url api-python "http://127.0.0.1:8104/health"
+[[ " $TARGETS " == *" api-java "* ]]   && wait_url api-java   "http://127.0.0.1:8105/health"
+[[ " $TARGETS " == *" api-dotnet "* ]] && wait_url api-dotnet "http://127.0.0.1:8106/health"
 
 SEED_TARGETS="postgres"
 [[ " $TARGETS " == *" ehrbase "* ]]  && SEED_TARGETS="$SEED_TARGETS,ehrbase"

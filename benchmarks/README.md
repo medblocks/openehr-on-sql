@@ -4,8 +4,10 @@ An apples-to-apples, reproducible **k6** benchmark comparing:
 
 - **EHRbase** (Java openEHR CDR + PostgreSQL 16.2)
 - **FerroEHR** (Rust openEHR CDR + PostgreSQL)
-- **openEHR on SQL** directly on **PostgreSQL 16.2** (with full contract constraints & indexes), fronted by thin, minimal API wrappers across four languages/frameworks:
+- **openEHR on SQL** directly on **PostgreSQL 16.2** (with full contract constraints & indexes), fronted by thin, minimal API wrappers across six languages/frameworks:
   - **Rust** (`axum` + `sqlx`) — direct Rust-to-Rust comparison against FerroEHR
+  - **Java** (`Spring Boot` + `JdbcTemplate` + `HikariCP`, Java 21) — direct Java/Spring Boot comparison against EHRbase
+  - **C# / .NET 8** (`ASP.NET Core` Minimal APIs + `Npgsql` + `Dapper`)
   - **Go** (`net/http` + `pgxpool`)
   - **Node.js** (`fastify` + `pg`)
   - **Python** (`fastapi` + `uvicorn` + `asyncpg`)
@@ -16,7 +18,7 @@ Both **transactional (OLTP)** clinical application workloads and **analytical / 
 
 ## Fairness & Reproducibility Guarantees
 
-1. **Identical hardware budgets:** Every application container (`ehrbase`, `ferroehr`, `api-rust`, `api-go`, `api-node`, `api-python`) and every PostgreSQL container (`sql-db`, `ehrbase-db`, `ferroehr-postgres`) is pinned to the same CPU and memory limits (`APP_CPUS=4.0`, `APP_MEM=16g`, `DB_CPUS=4.0`, `DB_MEM=16g`).
+1. **Identical hardware budgets:** Every application container (`ehrbase`, `ferroehr`, `api-rust`, `api-java`, `api-dotnet`, `api-go`, `api-node`, `api-python`) and every PostgreSQL container (`sql-db`, `ehrbase-db`, `ferroehr-postgres`) is pinned to the same CPU and memory limits (`APP_CPUS=4.0`, `APP_MEM=16g`, `DB_CPUS=4.0`, `DB_MEM=16g`). Both `ehrbase` and `api-java` share the same JVM heap budget (`JAVA_TOOL_OPTIONS="-Xms1g -Xmx8g"`).
 2. **Validation parity on writes:** PostgreSQL is *not* tested as unconstrained flat tables. DDL is applied in three explicit layers:
    - `sql/01_schema.sql` — basic `CREATE TABLE` DDL compiled from `growth_chart.opt`
    - `sql/02_constraints.sql` — primary keys, foreign keys, `UNIQUE` rules (including `(subject_namespace, subject_id)`, `(body_weight_id, position)`, and partial unique indexes capping `Birth` events at `0..1`), and `CHECK` constraints for every ODCS value set, per-unit magnitude range, `set_together`, and regex rule

@@ -31,6 +31,16 @@ export const TARGET_DEFAULTS = {
     baseUrl: 'http://127.0.0.1:8104',
     auth: '',
   },
+  'api-java': {
+    kind: 'sql',
+    baseUrl: 'http://127.0.0.1:8105',
+    auth: '',
+  },
+  'api-dotnet': {
+    kind: 'sql',
+    baseUrl: 'http://127.0.0.1:8106',
+    auth: '',
+  },
 };
 
 export function resolveTarget() {
