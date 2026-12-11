@@ -16,6 +16,7 @@ services:
   sql-db:
     image: postgres:16.2
     <<: *db-limits
+    command: ["postgres", "-c", "max_connections=250"]
     environment:
       POSTGRES_USER: bench
       POSTGRES_PASSWORD: bench
