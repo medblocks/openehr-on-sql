@@ -1,0 +1,7 @@
+{
+  "scale": "medium",
+  "patients": 5000,
+  "visits_per_patient": 10,
+  "compositions": 50000,
+  "seed": 42
+}

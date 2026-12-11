@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>openEHR on SQL vs CDR Benchmark Report</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #e2e8f0;
+    --accent: #2563eb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+  header { margin-bottom: 28px; }
+  h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); font-size: 14px; margin: 0; }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin: 22px 0 28px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .kpi .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi .val { font-size: 26px; font-weight: 700; margin: 4px 0 2px; color: var(--accent); }
+  .kpi .note { font-size: 12px; color: var(--muted); }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    margin-bottom: 22px;
+  }
+  .card h2 { margin: 0 0 6px; font-size: 18px; }
+  .card p.desc { margin: 0 0 16px; color: var(--muted); font-size: 13.5px; }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+    gap: 20px;
+  }
+  .chart-box { position: relative; height: 320px; }
+  .chart-box.tall { height: 360px; }
+  .controls { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+  button.toggle {
+    border: 1px solid var(--border);
+    background: #f1f5f9;
+    color: var(--text);
+    border-radius: 6px;
+    padding: 5px 11px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  button.toggle.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { background: #f8fafc; font-weight: 600; color: var(--muted); font-size: 12px; }
+  .badge {
+    display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  }
+  .badge-cdr { background: #fef3c7; color: #92400e; }
+  .badge-sql { background: #dbeafe; color: #1e40af; }
+  .arch-svg { width: 100%; height: auto; display: block; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>openEHR on SQL vs CDR — Benchmark Report</h1>
+    <p class="subtitle">
+      <strong>Host:</strong> macOS-15.8.2-arm64-arm-64bit (arm64) &nbsp;|&nbsp;
+      <strong>Dataset:</strong> scale=medium &middot; 5000 patients &times; 10 visits = 50000 compositions (seed 42) &nbsp;|&nbsp;
+      <strong>Limits:</strong> App: 4.0 CPU / 16g &middot; DB: 4.0 CPU / 16g
+    </p>
+  </header>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card">
+    <h2>Benchmark Architecture &amp; Fairness Setup</h2>
+    <p class="desc">
+      Both paths receive clinically identical Growth Chart compositions (4 observations, 8 relational tables) and run under identical Docker CPU/RAM budgets. PostgreSQL enforces all ODCS primary keys, foreign keys, uniqueness rules, partial unique indexes, value-set CHECKs, and per-unit range CHECKs on every write.
+    </p>
+    <svg class="arch-svg" viewBox="0 0 1060 270" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+      <!-- k6 box -->
+      <rect x="16" y="88" width="140" height="94" rx="10" fill="#0f172a" />
+      <text x="86" y="124" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">k6 Load Driver</text>
+      <text x="86" y="144" text-anchor="middle" fill="#94a3b8" font-size="11">Warmup → Measure</text>
+      <text x="86" y="160" text-anchor="middle" fill="#94a3b8" font-size="11">OLTP + OLAP (Q1–Q5)</text>
+
+      <!-- Top path: CDRs -->
+      <rect x="220" y="14" width="820" height="110" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" />
+      <text x="238" y="36" fill="#92400e" font-size="12" font-weight="700">OPENEHR CDR PATH (REST + AQL)</text>
+
+      <rect x="240" y="48" width="220" height="62" rx="8" fill="#fff" stroke="#f59e0b" />
+      <text x="350" y="73" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="600">EHRbase (Java) / FerroEHR (Rust)</text>
+      <text x="350" y="92" text-anchor="middle" fill="#64748b" font-size="11">4.0 CPU · 16g RAM · OPT + RM validation</text>
+
+      <rect x="520" y="48" width="220" height="62" rx="8" fill="#fff" stroke="#f59e0b" />
+      <text x="630" y="73" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="600">AQL → SQL Engine</text>
+      <text x="630" y="92" text-anchor="middle" fill="#64748b" font-size="11">Generic RM paths &amp; JSONB/EAV</text>
+
+      <rect x="800" y="48" width="220" height="62" rx="8" fill="#fff" stroke="#f59e0b" />
+      <text x="910" y="73" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="600">PostgreSQL (CDR DB)</text>
+      <text x="910" y="92" text-anchor="middle" fill="#64748b" font-size="11">4.0 CPU · 16g RAM · RM tables</text>
+
+      <!-- Bottom path: openEHR on SQL -->
+      <rect x="220" y="144" width="820" height="110" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" />
+      <text x="238" y="166" fill="#1e40af" font-size="12" font-weight="700">OPENEHR ON SQL PATH (DIRECT RELATIONAL CONTRACT)</text>
+
+      <rect x="240" y="178" width="220" height="62" rx="8" fill="#fff" stroke="#3b82f6" />
+      <text x="350" y="202" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="600">Thin API (Rust / Go / Node / Py)</text>
+      <text x="350" y="221" text-anchor="middle" fill="#64748b" font-size="11">4.0 CPU · 16g RAM · pool=32</text>
+
+      <rect x="520" y="178" width="220" height="62" rx="8" fill="#fff" stroke="#3b82f6" />
+      <text x="630" y="202" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="600">Direct SQL Transactions</text>
+      <text x="630" y="221" text-anchor="middle" fill="#64748b" font-size="11">BEGIN…COMMIT · 8 flat tables</text>
+
+      <rect x="800" y="178" width="220" height="62" rx="8" fill="#fff" stroke="#3b82f6" />
+      <text x="910" y="202" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="600">PostgreSQL 16.2 (Contract DB)</text>
+      <text x="910" y="221" text-anchor="middle" fill="#64748b" font-size="11">4.0 CPU · 16g RAM · FKs+CHECKs+Idx</text>
+
+      <!-- Arrows -->
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+        </marker>
+      </defs>
+      <line x1="156" y1="120" x2="236" y2="82" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)" />
+      <line x1="156" y1="150" x2="236" y2="206" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)" />
+      <line x1="460" y1="79" x2="516" y2="79" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)" />
+      <line x1="740" y1="79" x2="796" y2="79" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)" />
+      <line x1="460" y1="209" x2="516" y2="209" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)" />
+      <line x1="740" y1="209" x2="796" y2="209" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)" />
+    </svg>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>OLTP Throughput (req/s — higher is better)</h2>
+      <p class="desc">Sustained requests/sec at 20 VUs after warm-up across Writes, Single-Patient Chart Reads, and 80/20 Mixed.</p>
+      <div class="chart-box"><canvas id="oltpThroughputChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2>OLTP Latency (<span id="oltpPctTitle">p95</span> ms — lower is better)</h2>
+      <p class="desc">Switch between p50, p95, and p99 tail latency, and toggle logarithmic vs linear scale.</p>
+      <div class="controls">
+        <button class="toggle" id="oltpP50Btn" onclick="setOltpPct('p50')">p50</button>
+        <button class="toggle active" id="oltpP95Btn" onclick="setOltpPct('p95')">p95</button>
+        <button class="toggle" id="oltpP99Btn" onclick="setOltpPct('p99')">p99</button>
+        <span style="width:12px"></span>
+        <button class="toggle active" id="oltpLogBtn" onclick="setOltpScale('logarithmic')">Log</button>
+        <button class="toggle" id="oltpLinBtn" onclick="setOltpScale('linear')">Linear</button>
+      </div>
+      <div class="chart-box"><canvas id="oltpLatencyChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>OLAP / Longitudinal Queries Q1–Q5 (<span id="olapPctTitle">p95</span> ms — lower is better)</h2>
+    <p class="desc">Paired SQL vs AQL queries verified for identical row counts and aggregates before timing.</p>
+    <div class="controls">
+      <button class="toggle" id="olapP50Btn" onclick="setOlapPct('p50')">p50</button>
+      <button class="toggle active" id="olapP95Btn" onclick="setOlapPct('p95')">p95</button>
+      <button class="toggle" id="olapP99Btn" onclick="setOlapPct('p99')">p99</button>
+      <span style="width:12px"></span>
+      <button class="toggle active" id="olapLogBtn" onclick="setOlapScale('logarithmic')">Log</button>
+      <button class="toggle" id="olapLinBtn" onclick="setOlapScale('linear')">Linear</button>
+    </div>
+    <div class="chart-box tall"><canvas id="olapChart"></canvas></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>PostgreSQL Disk Footprint (MB — lower is better)</h2>
+      <p class="desc">User table + index bytes on disk for the exact same 500 seeded Growth Chart compositions.</p>
+      <div class="chart-box"><canvas id="storageChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2>Raw OLTP &amp; Storage Tables</h2>
+      <p class="desc">Full p50 / p95 / throughput numbers from k6 JSON summaries.</p>
+      <div id="rawTables"></div>
+    </div>
+  </div>
+
+  <footer>
+    Generated by <code>benchmarks/scripts/report.py</code> from k6 <code>--summary-export</code> JSON files.
+    Note: CDRs dynamically validate arbitrary templates and maintain full RM versioning/audit; thin SQL APIs trade that generality for relational performance.
+  </footer>
+</div>
+
+<script>
+const DATA = {"host": "macOS-15.8.2-arm64-arm-64bit (arm64)", "meta": {"scale": "medium", "patients": 5000, "visits_per_patient": 10, "compositions": 50000, "seed": 42}, "targets": ["ehrbase", "ferroehr", "api-rust", "api-go", "api-node", "api-python"], "targetLabels": {"ehrbase": "EHRbase (Java CDR)", "ferroehr": "FerroEHR (Rust CDR)", "api-rust": "Rust (Axum + sqlx)", "api-go": "Go (net/http + pgx)", "api-node": "Node (Fastify + pg)", "api-python": "Python (FastAPI + asyncpg)"}, "targetColors": {"ehrbase": "#d97706", "ferroehr": "#dc2626", "api-rust": "#2563eb", "api-go": "#0891b2", "api-node": "#16a34a", "api-python": "#7c3aed"}, "oltp": {"oltp_write": {"ehrbase": {"rate": 1202.73004362715, "p50": 25.503, "p95": 62.078599999999994, "p99": 78.69223999999998, "ok": 1}, "ferroehr": {"rate": 1161.009508135711, "p50": 29.021, "p95": 42.24764999999999, "p99": 73.65354999999995, "ok": 1}, "api-rust": {"rate": 4695.254765771952, "p50": 7.048, "p95": 12.410499999999992, "p99": 17.652, "ok": 1}, "api-go": {"rate": 4590.084651268449, "p50": 6.502, "p95": 12.609499999999992, "p99": 18.9497, "ok": 1}, "api-node": {"rate": 3607.408242073735, "p50": 9.33, "p95": 15.784949999999993, "p99": 22.627369999999996, "ok": 1}, "api-python": {"rate": 3079.175529138771, "p50": 7.532, "p95": 20.513, "p99": 43.79471999999999, "ok": 1}}, "oltp_read": {"ehrbase": {"rate": 177.92178684785614, "p50": 200.261, "p95": 376.0746, "p99": 471.63457999999997, "ok": 1}, "ferroehr": {"rate": 596.3482680880628, "p50": 74.345, "p95": 89.671, "p99": 93.3673, "ok": 1}, "api-rust": {"rate": 8228.320974726128, "p50": 4.468, "p95": 6.411, "p99": 7.993, "ok": 1}, "api-go": {"rate": 13577.690107257147, "p50": 1.489, "p95": 5.834, "p99": 9.068, "ok": 1}, "api-node": {"rate": 7806.676301452293, "p50": 4.162, "p95": 6.626, "p99": 24.988, "ok": 1}, "api-python": {"rate": 11134.972939956137, "p50": 2.771, "p95": 5.293, "p99": 9.011, "ok": 1}}, "oltp_mixed": {"ehrbase": {"rate": 191.58013784430645, "p50": 193.29149999999998, "p95": 335.65874999999977, "p99": 420.55656999999997, "ok": 1}, "ferroehr": {"rate": 674.0102357529531, "p50": 63.6795, "p95": 83.34, "p99": 91.21906999999999, "ok": 1}, "api-rust": {"rate": 7851.884365520541, "p50": 3.56, "p95": 10.222, "p99": 16.346869999999974, "ok": 1}, "api-go": {"rate": 8601.784774063022, "p50": 2.199, "p95": 11.014, "p99": 18.008, "ok": 1}, "api-node": {"rate": 5955.443386642175, "p50": 3.626, "p95": 18.822, "p99": 34.18664999999999, "ok": 1}, "api-python": {"rate": 7204.073950481878, "p50": 3.512, "p95": 12.537, "p99": 19.02157999999999, "ok": 1}}}, "olapQueries": [{"key": "q1_high_bmi_cohort_ms", "label": "Q1 High BMI Cohort"}, {"key": "q2_weight_threshold_cohort_ms", "label": "Q2 Weight > 90kg"}, {"key": "q3_multi_entry_join_ms", "label": "Q3 Multi-Entry Join"}, {"key": "q4_population_agg_ms", "label": "Q4 Population Agg"}, {"key": "q5_longitudinal_patient_summary_ms", "label": "Q5 Longitudinal Timeline"}], "olap": {"ehrbase": {"q1_high_bmi_cohort_ms": {"p50": 663.1355, "p95": 700.7416499999999, "p99": 701.19633, "timeout": false}, "q2_weight_threshold_cohort_ms": {"p50": 692.7774999999999, "p95": 736.4093, "p99": 736.46906, "timeout": false}, "q3_multi_entry_join_ms": {"p50": 1769.6419999999998, "p95": 1863.2222, "p99": 1863.90764, "timeout": false}, "q4_population_agg_ms": {"p50": 6090.369000000001, "p95": 6675.2729500000005, "p99": 6696.45139, "timeout": false}, "q5_longitudinal_patient_summary_ms": {"p50": 37.3815, "p95": 82.43795, "p99": 83.07479, "timeout": false}}, "ferroehr": {"q1_high_bmi_cohort_ms": {"p50": 1131.7585, "p95": 1146.36265, "p99": 1147.0837299999998, "timeout": false}, "q2_weight_threshold_cohort_ms": {"p50": 1232.6439999999998, "p95": 1240.4591, "p99": 1240.5030199999999, "timeout": false}, "q3_multi_entry_join_ms": {"p50": 10030.873, "p95": 10057.994, "p99": 10059.6788, "timeout": false}, "q4_population_agg_ms": {"p50": 30005.0435, "p95": 30010.49135, "p99": 30011.62067, "timeout": true}, "q5_longitudinal_patient_summary_ms": {"p50": 1712.1550000000002, "p95": 1739.9328, "p99": 1740.37776, "timeout": false}}, "api-rust": {"q1_high_bmi_cohort_ms": {"p50": 1.3775, "p95": 10.4925, "p99": 10.5465, "timeout": false}, "q2_weight_threshold_cohort_ms": {"p50": 5.9625, "p95": 10.51835, "p99": 10.60367, "timeout": false}, "q3_multi_entry_join_ms": {"p50": 14.53, "p95": 20.61935, "p99": 20.96387, "timeout": false}, "q4_population_agg_ms": {"p50": 4.566, "p95": 5.438199999999999, "p99": 5.49724, "timeout": false}, "q5_longitudinal_patient_summary_ms": {"p50": 2.5905, "p95": 4.001399999999999, "p99": 4.36428, "timeout": false}}, "api-go": {"q1_high_bmi_cohort_ms": {"p50": 0.8965, "p95": 1.6565999999999996, "p99": 1.89132, "timeout": false}, "q2_weight_threshold_cohort_ms": {"p50": 4.338, "p95": 7.214149999999999, "p99": 7.83803, "timeout": false}, "q3_multi_entry_join_ms": {"p50": 12.8325, "p95": 13.56185, "p99": 13.60037, "timeout": false}, "q4_population_agg_ms": {"p50": 3.912, "p95": 4.42495, "p99": 4.6153900000000005, "timeout": false}, "q5_longitudinal_patient_summary_ms": {"p50": 2.026, "p95": 2.3093, "p99": 2.33306, "timeout": false}}, "api-node": {"q1_high_bmi_cohort_ms": {"p50": 0.982, "p95": 9.14465, "p99": 9.39053, "timeout": false}, "q2_weight_threshold_cohort_ms": {"p50": 5.577999999999999, "p95": 10.14435, "p99": 10.402470000000001, "timeout": false}, "q3_multi_entry_join_ms": {"p50": 13.585, "p95": 18.878249999999998, "p99": 18.90525, "timeout": false}, "q4_population_agg_ms": {"p50": 4.339, "p95": 5.803249999999999, "p99": 5.808649999999999, "timeout": false}, "q5_longitudinal_patient_summary_ms": {"p50": 2.3885, "p95": 3.34665, "p99": 3.48453, "timeout": false}}, "api-python": {"q1_high_bmi_cohort_ms": {"p50": 1.4195, "p95": 7.09185, "p99": 7.108770000000001, "timeout": false}, "q2_weight_threshold_cohort_ms": {"p50": 5.6434999999999995, "p95": 12.057, "p99": 12.057, "timeout": false}, "q3_multi_entry_join_ms": {"p50": 13.563500000000001, "p95": 23.4392, "p99": 23.45504, "timeout": false}, "q4_population_agg_ms": {"p50": 4.396, "p95": 5.70465, "p99": 5.75613, "timeout": false}, "q5_longitudinal_patient_summary_ms": {"p50": 3.1109999999999998, "p95": 3.88625, "p99": 3.89885, "timeout": false}}}, "storage": {"sql-db (openEHR on SQL)": {"database_bytes": 113005027, "user_tables_bytes": 47063040, "user_indexes_bytes": 57868288, "user_total_bytes": 104931328, "top_relations": [{"relation": "public.body_weight_confounding_factors", "table_bytes": 6676480, "index_bytes": 12599296, "total_bytes": 19275776}, {"relation": "public.body_mass_index", "table_bytes": 8216576, "index_bytes": 10190848, "total_bytes": 18407424}, {"relation": "public.body_weight", "table_bytes": 9052160, "index_bytes": 9068544, "total_bytes": 18120704}, {"relation": "public.height_length", "table_bytes": 8216576, "index_bytes": 9150464, "total_bytes": 17367040}, {"relation": "public.head_circumference", "table_bytes": 7380992, "index_bytes": 7905280, "total_bytes": 15286272}, {"relation": "public.composition", "table_bytes": 6963200, "index_bytes": 8298496, "total_bytes": 15261696}, {"relation": "public.ehr", "table_bytes": 548864, "index_bytes": 638976, "total_bytes": 1187840}, {"relation": "public.head_circumference_confounding_factors", "table_bytes": 8192, "index_bytes": 16384, "total_bytes": 24576}]}, "ehrbase-db (EHRbase)": {"database_bytes": 826470883, "user_tables_bytes": 486293504, "user_indexes_bytes": 331513856, "user_total_bytes": 817807360, "top_relations": [{"relation": "ehr.comp_data", "table_bytes": 459177984, "index_bytes": 304873472, "total_bytes": 764051456}, {"relation": "ehr.comp_version", "table_bytes": 7544832, "index_bytes": 16211968, "total_bytes": 23756800}, {"relation": "ehr.audit_details", "table_bytes": 10371072, "index_bytes": 4710400, "total_bytes": 15081472}, {"relation": "ehr.contribution", "table_bytes": 4751360, "index_bytes": 3039232, "total_bytes": 7790592}, {"relation": "ehr.ehr_status_data", "table_bytes": 3252224, "index_bytes": 1286144, "total_bytes": 4538368}, {"relation": "ehr.ehr_status_version", "table_bytes": 647168, "index_bytes": 581632, "total_bytes": 1228800}, {"relation": "ehr.ehr", "table_bytes": 360448, "index_bytes": 581632, "total_bytes": 942080}, {"relation": "ehr.template_store", "table_bytes": 73728, "index_bytes": 32768, "total_bytes": 106496}, {"relation": "ext.flyway_schema_history", "table_bytes": 16384, "index_bytes": 32768, "total_bytes": 49152}, {"relation": "ehr.flyway_schema_history", "table_bytes": 16384, "index_bytes": 32768, "total_bytes": 49152}]}, "ferroehr-db (FerroEHR)": {"database_bytes": 733910719, "user_tables_bytes": 534167552, "user_indexes_bytes": 189300736, "user_total_bytes": 723468288, "top_relations": [{"relation": "clinical.node_hot", "table_bytes": 311402496, "index_bytes": 130965504, "total_bytes": 442368000}, {"relation": "clinical.version_hot", "table_bytes": 110723072, "index_bytes": 27213824, "total_bytes": 137936896}, {"relation": "audit.audit_event", "table_bytes": 55656448, "index_bytes": 15450112, "total_bytes": 71106560}, {"relation": "clinical.commit_audit", "table_bytes": 40402944, "index_bytes": 3440640, "total_bytes": 43843584}, {"relation": "clinical.vo_head", "table_bytes": 8814592, "index_bytes": 4194304, "total_bytes": 13008896}, {"relation": "clinical.contribution", "table_bytes": 4284416, "index_bytes": 4128768, "total_bytes": 8413184}, {"relation": "audit.audit_search_token", "table_bytes": 1441792, "index_bytes": 1581056, "total_bytes": 3022848}, {"relation": "clinical.ehr", "table_bytes": 729088, "index_bytes": 860160, "total_bytes": 1589248}, {"relation": "party.version_hot", "table_bytes": 16384, "index_bytes": 221184, "total_bytes": 237568}, {"relation": "clinical.template_store", "table_bytes": 73728, "index_bytes": 49152, "total_bytes": 122880}]}}};
+
+const labels = DATA.targets.map(t => DATA.targetLabels[t] || t);
+const colors = DATA.targets.map(t => DATA.targetColors[t] || '#64748b');
+
+// Populate KPI cards
+(function renderKpis() {
+  const bestReadSql = Math.max(...DATA.targets.filter(t => t.startsWith('api-')).map(t => DATA.oltp.oltp_read[t]?.rate || 0));
+  const bestReadCdr = Math.max(...DATA.targets.filter(t => !t.startsWith('api-')).map(t => DATA.oltp.oltp_read[t]?.rate || 0));
+  const bestWriteSql = Math.max(...DATA.targets.filter(t => t.startsWith('api-')).map(t => DATA.oltp.oltp_write[t]?.rate || 0));
+  const bestWriteCdr = Math.max(...DATA.targets.filter(t => !t.startsWith('api-')).map(t => DATA.oltp.oltp_write[t]?.rate || 0));
+  const bestMixedSql = Math.max(...DATA.targets.filter(t => t.startsWith('api-')).map(t => DATA.oltp.oltp_mixed[t]?.rate || 0));
+  const bestMixedCdr = Math.max(...DATA.targets.filter(t => !t.startsWith('api-')).map(t => DATA.oltp.oltp_mixed[t]?.rate || 0));
+
+  const sqlBytes = DATA.storage['sql-db (openEHR on SQL)']?.user_total_bytes || 1;
+  const ehrBytes = DATA.storage['ehrbase-db (EHRbase)']?.user_total_bytes || 0;
+  const ferroBytes = DATA.storage['ferroehr-db (FerroEHR)']?.user_total_bytes || 0;
+  const storageRatio = ((ehrBytes + ferroBytes) / 2 / sqlBytes).toFixed(1);
+
+  const items = [
+    { label: 'Chart Reads Speedup', val: (bestReadSql / Math.max(bestReadCdr, 1)).toFixed(1) + 'x', note: `${bestReadSql.toFixed(0)} vs ${bestReadCdr.toFixed(0)} req/s (best SQL vs best CDR)` },
+    { label: 'Composition Writes Speedup', val: (bestWriteSql / Math.max(bestWriteCdr, 1)).toFixed(1) + 'x', note: `${bestWriteSql.toFixed(0)} vs ${bestWriteCdr.toFixed(0)} req/s (full PG constraints)` },
+    { label: 'Mixed 80/20 Speedup', val: (bestMixedSql / Math.max(bestMixedCdr, 1)).toFixed(1) + 'x', note: `${bestMixedSql.toFixed(0)} vs ${bestMixedCdr.toFixed(0)} req/s` },
+    { label: 'Smaller Table+Index Footprint', val: storageRatio + 'x', note: 'User tables + indexes vs avg CDR DB' },
+  ];
+  document.getElementById('kpis').innerHTML = items.map(k =>
+    `<div class="kpi"><div class="label">${k.label}</div><div class="val">${k.val}</div><div class="note">${k.note}</div></div>`
+  ).join('');
+})();
+
+// 1. OLTP Throughput chart
+new Chart(document.getElementById('oltpThroughputChart'), {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [
+      { label: 'Writes (req/s)', data: DATA.targets.map(t => DATA.oltp.oltp_write[t]?.rate || 0), backgroundColor: '#2563eb' },
+      { label: 'Chart Reads (req/s)', data: DATA.targets.map(t => DATA.oltp.oltp_read[t]?.rate || 0), backgroundColor: '#16a34a' },
+      { label: 'Mixed 80/20 (req/s)', data: DATA.targets.map(t => DATA.oltp.oltp_mixed[t]?.rate || 0), backgroundColor: '#7c3aed' },
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } },
+    scales: { y: { beginAtZero: true, title: { display: true, text: 'req/s' } } }
+  }
+});
+
+function logTickCallback(v) {
+  const log = Math.log10(v);
+  if (Math.abs(log - Math.round(log)) < 1e-6) {
+    return v >= 1000 ? (v / 1000) + 's' : v + ' ms';
+  }
+  return '';
+}
+
+// 2. OLTP Latency chart (default p95, switchable to p50/p95/p99)
+let oltpPct = 'p95';
+function oltpLatencyDatasets(pct) {
+  return [
+    { label: `Writes ${pct} (ms)`, data: DATA.targets.map(t => DATA.oltp.oltp_write[t]?.[pct] || null), backgroundColor: '#2563eb' },
+    { label: `Chart Reads ${pct} (ms)`, data: DATA.targets.map(t => DATA.oltp.oltp_read[t]?.[pct] || null), backgroundColor: '#16a34a' },
+    { label: `Mixed 80/20 ${pct} (ms)`, data: DATA.targets.map(t => DATA.oltp.oltp_mixed[t]?.[pct] || null), backgroundColor: '#7c3aed' },
+  ];
+}
+const oltpLatencyChart = new Chart(document.getElementById('oltpLatencyChart'), {
+  type: 'bar',
+  data: { labels, datasets: oltpLatencyDatasets(oltpPct) },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } },
+    scales: {
+      y: {
+        type: 'logarithmic',
+        title: { display: true, text: 'latency (lower is better)' },
+        ticks: { callback: logTickCallback, autoSkip: false }
+      }
+    }
+  }
+});
+
+function setOltpPct(pct) {
+  oltpPct = pct;
+  oltpLatencyChart.data.datasets = oltpLatencyDatasets(pct);
+  oltpLatencyChart.update();
+  document.getElementById('oltpPctTitle').textContent = pct;
+  ['p50', 'p95', 'p99'].forEach(p => {
+    document.getElementById('oltp' + p.toUpperCase() + 'Btn').classList.toggle('active', p === pct);
+  });
+}
+
+function setOltpScale(type) {
+  oltpLatencyChart.options.scales.y.type = type;
+  oltpLatencyChart.options.scales.y.ticks = type === 'logarithmic'
+    ? { callback: logTickCallback, autoSkip: false }
+    : { callback: v => v + ' ms' };
+  oltpLatencyChart.update();
+  document.getElementById('oltpLogBtn').classList.toggle('active', type === 'logarithmic');
+  document.getElementById('oltpLinBtn').classList.toggle('active', type === 'linear');
+}
+
+// 3. OLAP chart (default p95, switchable to p50/p95/p99)
+const olapLabels = DATA.olapQueries.map(q => q.label);
+let olapPct = 'p95';
+function olapDatasets(pct) {
+  return DATA.targets.map((t, i) => ({
+    label: labels[i],
+    data: DATA.olapQueries.map(q => DATA.olap[t]?.[q.key]?.[pct] || null),
+    backgroundColor: colors[i],
+  }));
+}
+const olapChart = new Chart(document.getElementById('olapChart'), {
+  type: 'bar',
+  data: { labels: olapLabels, datasets: olapDatasets(olapPct) },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } },
+    scales: {
+      y: {
+        type: 'logarithmic',
+        title: { display: true, text: 'latency (lower is better)' },
+        ticks: { callback: logTickCallback, autoSkip: false }
+      }
+    }
+  }
+});
+
+function setOlapPct(pct) {
+  olapPct = pct;
+  olapChart.data.datasets = olapDatasets(pct);
+  olapChart.update();
+  document.getElementById('olapPctTitle').textContent = pct;
+  ['p50', 'p95', 'p99'].forEach(p => {
+    document.getElementById('olap' + p.toUpperCase() + 'Btn').classList.toggle('active', p === pct);
+  });
+}
+
+function setOlapScale(type) {
+  olapChart.options.scales.y.type = type;
+  olapChart.options.scales.y.ticks = type === 'logarithmic'
+    ? { callback: logTickCallback, autoSkip: false }
+    : { callback: v => v + ' ms' };
+  olapChart.update();
+  document.getElementById('olapLogBtn').classList.toggle('active', type === 'logarithmic');
+  document.getElementById('olapLinBtn').classList.toggle('active', type === 'linear');
+}
+
+// 4. Storage stacked bar chart
+const dbLabels = Object.keys(DATA.storage);
+new Chart(document.getElementById('storageChart'), {
+  type: 'bar',
+  data: {
+    labels: dbLabels,
+    datasets: [
+      { label: 'User Tables (MB)', data: dbLabels.map(k => +(DATA.storage[k].user_tables_bytes / 1048576).toFixed(2)), backgroundColor: '#2563eb' },
+      { label: 'User Indexes (MB)', data: dbLabels.map(k => +(DATA.storage[k].user_indexes_bytes / 1048576).toFixed(2)), backgroundColor: '#93c5fd' },
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } },
+    scales: {
+      x: { stacked: true },
+      y: { stacked: true, beginAtZero: true, title: { display: true, text: 'MB' } }
+    }
+  }
+});
+
+// 5. Compact raw table
+(function renderRawTables() {
+  const fmtTriple = o => o.p50 != null
+    ? `${o.rate ? o.rate.toFixed(0) + ' rps' : ''}<br><span style="color:#64748b;font-size:11px">${o.p50.toFixed(1)} / ${o.p95 ? o.p95.toFixed(1) : '—'} / ${o.p99 ? o.p99.toFixed(1) : '—'} ms</span>`
+    : '—';
+  const rows = DATA.targets.map(t => {
+    const w = DATA.oltp.oltp_write[t] || {};
+    const r = DATA.oltp.oltp_read[t] || {};
+    const m = DATA.oltp.oltp_mixed[t] || {};
+    const cls = t.startsWith('api-') ? 'badge-sql' : 'badge-cdr';
+    const kind = t.startsWith('api-') ? 'SQL' : 'CDR';
+    return `<tr>
+      <td><span class="badge ${cls}">${kind}</span> ${DATA.targetLabels[t]}</td>
+      <td>${fmtTriple(w)}</td>
+      <td>${fmtTriple(r)}</td>
+      <td>${fmtTriple(m)}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('rawTables').innerHTML = `
+    <table>
+      <thead><tr><th>Target</th><th>Writes<br><span style="font-weight:400">rps · p50/p95/p99</span></th><th>Reads<br><span style="font-weight:400">rps · p50/p95/p99</span></th><th>Mixed<br><span style="font-weight:400">rps · p50/p95/p99</span></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+})();
+</script>
+</body>
+</html>

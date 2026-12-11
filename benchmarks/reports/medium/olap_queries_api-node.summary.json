@@ -1,0 +1,221 @@
+{
+    "metrics": {
+        "http_req_sending": {
+            "min": 0.004,
+            "med": 0.014,
+            "avg": 0.02005714285714284,
+            "p(90)": 0.030300000000000004,
+            "p(95)": 0.039849999999999976,
+            "p(99)": 0.12166999999999996,
+            "max": 0.161
+        },
+        "vus_max": {
+            "max": 3,
+            "value": 3,
+            "min": 3
+        },
+        "q1_high_bmi_cohort_ms": {
+            "p(99)": 9.39053,
+            "max": 9.452,
+            "min": 0.847,
+            "med": 0.982,
+            "avg": 2.6125,
+            "p(90)": 8.8373,
+            "p(95)": 9.14465
+        },
+        "checks": {
+            "passes": 50,
+            "fails": 0,
+            "value": 1
+        },
+        "http_req_connecting": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0.44867999999999997,
+            "max": 0.468,
+            "min": 0,
+            "med": 0,
+            "avg": 0.016957142857142858
+        },
+        "bench_olap_total": {
+            "count": 50,
+            "rate": 9.694508584390407
+        },
+        "bench_olap_ok": {
+            "passes": 50,
+            "fails": 0,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        },
+        "iterations": {
+            "count": 14,
+            "rate": 2.7144624036293137
+        },
+        "http_req_duration": {
+            "p(95)": 16.717399999999987,
+            "p(99)": 28.48107999999998,
+            "max": 49.78,
+            "min": 0.847,
+            "med": 4.237500000000001,
+            "avg": 6.5645285714285695,
+            "p(90)": 13.403400000000001
+        },
+        "http_req_waiting": {
+            "med": 4.1945,
+            "avg": 6.453257142857142,
+            "p(90)": 13.285900000000002,
+            "p(95)": 15.87344999999999,
+            "p(99)": 28.351259999999982,
+            "max": 49.566,
+            "min": 0.812
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 70,
+            "value": 0
+        },
+        "q4_population_agg_ms": {
+            "p(95)": 5.803249999999999,
+            "p(99)": 5.808649999999999,
+            "max": 5.81,
+            "min": 3.719,
+            "med": 4.339,
+            "avg": 4.5459000000000005,
+            "p(90)": 5.7965
+        },
+        "http_req_receiving": {
+            "min": 0.017,
+            "med": 0.0595,
+            "avg": 0.09121428571428569,
+            "p(90)": 0.1495,
+            "p(95)": 0.18319999999999997,
+            "p(99)": 0.6014799999999992,
+            "max": 1.435
+        },
+        "http_req_blocked": {
+            "p(99)": 0.56479,
+            "max": 0.571,
+            "min": 0.001,
+            "med": 0.003,
+            "avg": 0.024371428571428547,
+            "p(90)": 0.006200000000000003,
+            "p(95)": 0.014399999999999975
+        },
+        "q2_weight_threshold_cohort_ms": {
+            "avg": 6.241899999999999,
+            "p(90)": 9.8217,
+            "p(95)": 10.14435,
+            "p(99)": 10.402470000000001,
+            "max": 10.467,
+            "min": 3.717,
+            "med": 5.577999999999999
+        },
+        "q3_multi_entry_join_ms": {
+            "max": 18.912,
+            "min": 12.394,
+            "med": 13.585,
+            "avg": 14.379,
+            "p(90)": 18.8445,
+            "p(95)": 18.878249999999998,
+            "p(99)": 18.90525
+        },
+        "data_received": {
+            "count": 980812,
+            "rate": 190169.80707346246
+        },
+        "http_req_tls_handshaking": {
+            "p(99)": 0,
+            "max": 0,
+            "min": 0,
+            "med": 0,
+            "avg": 0,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "q5_longitudinal_patient_summary_ms": {
+            "p(95)": 3.34665,
+            "p(99)": 3.48453,
+            "max": 3.519,
+            "min": 1.768,
+            "med": 2.3885,
+            "avg": 2.4929,
+            "p(90)": 3.1743
+        },
+        "iteration_duration": {
+            "min": 23.974917,
+            "med": 26.743042000000003,
+            "avg": 33.59118742857143,
+            "p(90)": 49.063741799999995,
+            "p(95)": 61.57619164999998,
+            "p(99)": 79.99537113,
+            "max": 84.600166
+        },
+        "vus": {
+            "value": 0,
+            "min": 0,
+            "max": 0
+        },
+        "data_sent": {
+            "count": 12474,
+            "rate": 2418.5860016337188
+        },
+        "http_reqs": {
+            "count": 70,
+            "rate": 13.572312018146569
+        },
+        "http_req_duration{expected_response:true}": {
+            "p(90)": 13.403400000000001,
+            "p(95)": 16.717399999999987,
+            "p(99)": 28.48107999999998,
+            "max": 49.78,
+            "min": 0.847,
+            "med": 4.237500000000001,
+            "avg": 6.5645285714285695
+        }
+    },
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "q1_high_bmi_cohort status 200": {
+                    "name": "q1_high_bmi_cohort status 200",
+                    "path": "::q1_high_bmi_cohort status 200",
+                    "id": "13f0c768a423cf256756bed22b8136c6",
+                    "passes": 10,
+                    "fails": 0
+                },
+                "q2_weight_threshold_cohort status 200": {
+                    "fails": 0,
+                    "name": "q2_weight_threshold_cohort status 200",
+                    "path": "::q2_weight_threshold_cohort status 200",
+                    "id": "52988960cf093810b48b2c7cfe368554",
+                    "passes": 10
+                },
+                "q3_multi_entry_join status 200": {
+                    "path": "::q3_multi_entry_join status 200",
+                    "id": "8489dd7ab0cd83cfae45f008fb3a2468",
+                    "passes": 10,
+                    "fails": 0,
+                    "name": "q3_multi_entry_join status 200"
+                },
+                "q4_population_agg status 200": {
+                    "name": "q4_population_agg status 200",
+                    "path": "::q4_population_agg status 200",
+                    "id": "8e02752364526ab36ca427bd89a137ee",
+                    "passes": 10,
+                    "fails": 0
+                },
+                "q5_longitudinal_patient_summary status 200": {
+                    "fails": 0,
+                    "name": "q5_longitudinal_patient_summary status 200",
+                    "path": "::q5_longitudinal_patient_summary status 200",
+                    "id": "e3ff4a1f0912d45e7e24636910b2a59f",
+                    "passes": 10
+                }
+            }
+    }
+}

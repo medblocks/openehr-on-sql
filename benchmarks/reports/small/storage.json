@@ -1,0 +1,194 @@
+{
+  "sql-db (openEHR on SQL)": {
+    "database_bytes": 28979683,
+    "user_tables_bytes": 9445376,
+    "user_indexes_bytes": 11460608,
+    "user_total_bytes": 20905984,
+    "top_relations": [
+      {
+        "relation": "public.body_weight",
+        "table_bytes": 1810432,
+        "index_bytes": 1884160,
+        "total_bytes": 3694592
+      },
+      {
+        "relation": "public.body_weight_confounding_factors",
+        "table_bytes": 1318912,
+        "index_bytes": 2342912,
+        "total_bytes": 3661824
+      },
+      {
+        "relation": "public.body_mass_index",
+        "table_bytes": 1622016,
+        "index_bytes": 1949696,
+        "total_bytes": 3571712
+      },
+      {
+        "relation": "public.height_length",
+        "table_bytes": 1622016,
+        "index_bytes": 1892352,
+        "total_bytes": 3514368
+      },
+      {
+        "relation": "public.composition",
+        "table_bytes": 1384448,
+        "index_bytes": 1687552,
+        "total_bytes": 3072000
+      },
+      {
+        "relation": "public.head_circumference",
+        "table_bytes": 1531904,
+        "index_bytes": 1531904,
+        "total_bytes": 3063808
+      },
+      {
+        "relation": "public.ehr",
+        "table_bytes": 147456,
+        "index_bytes": 155648,
+        "total_bytes": 303104
+      },
+      {
+        "relation": "public.head_circumference_confounding_factors",
+        "table_bytes": 8192,
+        "index_bytes": 16384,
+        "total_bytes": 24576
+      }
+    ]
+  },
+  "ehrbase-db (EHRbase)": {
+    "database_bytes": 173273571,
+    "user_tables_bytes": 97951744,
+    "user_indexes_bytes": 66715648,
+    "user_total_bytes": 164667392,
+    "top_relations": [
+      {
+        "relation": "ehr.comp_data",
+        "table_bytes": 91897856,
+        "index_bytes": 61030400,
+        "total_bytes": 152928256
+      },
+      {
+        "relation": "ehr.comp_version",
+        "table_bytes": 1589248,
+        "index_bytes": 3284992,
+        "total_bytes": 4874240
+      },
+      {
+        "relation": "ehr.audit_details",
+        "table_bytes": 2129920,
+        "index_bytes": 933888,
+        "total_bytes": 3063808
+      },
+      {
+        "relation": "ehr.contribution",
+        "table_bytes": 1032192,
+        "index_bytes": 663552,
+        "total_bytes": 1695744
+      },
+      {
+        "relation": "ehr.ehr_status_data",
+        "table_bytes": 737280,
+        "index_bytes": 278528,
+        "total_bytes": 1015808
+      },
+      {
+        "relation": "ehr.ehr_status_version",
+        "table_bytes": 212992,
+        "index_bytes": 147456,
+        "total_bytes": 360448
+      },
+      {
+        "relation": "ehr.ehr",
+        "table_bytes": 163840,
+        "index_bytes": 147456,
+        "total_bytes": 311296
+      },
+      {
+        "relation": "ehr.template_store",
+        "table_bytes": 73728,
+        "index_bytes": 32768,
+        "total_bytes": 106496
+      },
+      {
+        "relation": "ext.flyway_schema_history",
+        "table_bytes": 16384,
+        "index_bytes": 32768,
+        "total_bytes": 49152
+      },
+      {
+        "relation": "ehr.flyway_schema_history",
+        "table_bytes": 16384,
+        "index_bytes": 32768,
+        "total_bytes": 49152
+      }
+    ]
+  },
+  "ferroehr-db (FerroEHR)": {
+    "database_bytes": 158611135,
+    "user_tables_bytes": 108240896,
+    "user_indexes_bytes": 39985152,
+    "user_total_bytes": 148226048,
+    "top_relations": [
+      {
+        "relation": "clinical.node_hot",
+        "table_bytes": 62414848,
+        "index_bytes": 26099712,
+        "total_bytes": 88514560
+      },
+      {
+        "relation": "clinical.version_hot",
+        "table_bytes": 22265856,
+        "index_bytes": 5611520,
+        "total_bytes": 27877376
+      },
+      {
+        "relation": "audit.audit_event",
+        "table_bytes": 11411456,
+        "index_bytes": 3710976,
+        "total_bytes": 15122432
+      },
+      {
+        "relation": "clinical.commit_audit",
+        "table_bytes": 8200192,
+        "index_bytes": 720896,
+        "total_bytes": 8921088
+      },
+      {
+        "relation": "clinical.vo_head",
+        "table_bytes": 1826816,
+        "index_bytes": 876544,
+        "total_bytes": 2703360
+      },
+      {
+        "relation": "clinical.contribution",
+        "table_bytes": 884736,
+        "index_bytes": 909312,
+        "total_bytes": 1794048
+      },
+      {
+        "relation": "audit.audit_search_token",
+        "table_bytes": 327680,
+        "index_bytes": 385024,
+        "total_bytes": 712704
+      },
+      {
+        "relation": "clinical.ehr",
+        "table_bytes": 204800,
+        "index_bytes": 212992,
+        "total_bytes": 417792
+      },
+      {
+        "relation": "party.version_hot",
+        "table_bytes": 16384,
+        "index_bytes": 221184,
+        "total_bytes": 237568
+      },
+      {
+        "relation": "clinical.template_store",
+        "table_bytes": 73728,
+        "index_bytes": 49152,
+        "total_bytes": 122880
+      }
+    ]
+  }
+}
