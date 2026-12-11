@@ -34,6 +34,7 @@ SCALES = {
     "small": (1_000, 10),
     "medium": (5_000, 10),
     "large": (10_000, 10),
+    "xlarge": (25_000, 10),
 }
 
 DRESS_CODES = [

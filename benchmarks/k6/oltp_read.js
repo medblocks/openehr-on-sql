@@ -49,12 +49,12 @@ function doRead() {
     });
     return http.post(`${target.baseUrl}/query/aql`, body, {
       headers: target.headers,
-      tags: { target: target.name, op: 'chart_read' },
+      tags: { name: 'POST /query/aql (chart_read)', target: target.name, op: 'chart_read' },
     });
   }
   return http.get(`${target.baseUrl}/ehr/${ehrId}/chart`, {
     headers: target.headers,
-    tags: { target: target.name, op: 'chart_read' },
+    tags: { name: 'GET /ehr/{ehr_id}/chart', target: target.name, op: 'chart_read' },
   });
 }
 

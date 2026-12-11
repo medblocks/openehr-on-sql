@@ -55,13 +55,13 @@ function runQuery(qid) {
     return http.post(`${target.baseUrl}/query/aql`, body, {
       headers: target.headers,
       timeout: '120s',
-      tags: { target: target.name, query: qid },
+      tags: { name: `POST /query/aql (${qid})`, target: target.name, query: qid },
     });
   }
   return http.post(`${target.baseUrl}/query/${qid}`, '{}', {
     headers: target.headers,
     timeout: '120s',
-    tags: { target: target.name, query: qid },
+    tags: { name: `POST /query/${qid}`, target: target.name, query: qid },
   });
 }
 

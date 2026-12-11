@@ -564,11 +564,23 @@ def main() -> None:
             continue
         html_data["olap"][t] = {}
         cells = []
+        checks = s.get("root_group", {}).get("checks", {})
         for m_name, _ in OLAP_QUERIES:
+            qid = m_name.removesuffix("_ms")
             v = metric_vals(s, m_name)
             p99 = v.get("p(99)", v.get("max"))
-            html_data["olap"][t][m_name] = {"p50": v.get("med"), "p95": v.get("p(95)"), "p99": p99}
-            cells.append(f"{fmt_ms(v.get('med'))} / {fmt_ms(v.get('p(95)'))} / {fmt_ms(p99)}")
+            chk = checks.get(f"{qid} status 200", {})
+            failed = chk.get("fails", 0) > 0 and chk.get("passes", 0) == 0
+            html_data["olap"][t][m_name] = {
+                "p50": v.get("med"),
+                "p95": v.get("p(95)"),
+                "p99": p99,
+                "timeout": failed,
+            }
+            if failed:
+                cells.append(f"TIMEOUT ({fmt_ms(v.get('med'))} ms)")
+            else:
+                cells.append(f"{fmt_ms(v.get('med'))} / {fmt_ms(v.get('p(95)'))} / {fmt_ms(p99)}")
         olap_rows.append(f"| `{t}` | " + " | ".join(cells) + " |")
 
     if olap_rows:

@@ -47,7 +47,7 @@ function doWrite() {
   if (target.kind === 'cdr') {
     headers.Prefer = 'return=minimal';
   }
-  return http.post(url, body, { headers, tags: { target: target.name, op: 'write' } });
+  return http.post(url, body, { headers, tags: { name: 'POST /ehr/{ehr_id}/composition', target: target.name, op: 'write' } });
 }
 
 export function runWarmup() {

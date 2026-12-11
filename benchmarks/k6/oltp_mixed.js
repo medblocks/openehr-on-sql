@@ -54,7 +54,7 @@ function step() {
     if (target.kind === 'cdr') headers.Prefer = 'return=minimal';
     const res = http.post(`${target.baseUrl}/ehr/${ehrId}/composition`, body, {
       headers,
-      tags: { target: target.name, op: 'write' },
+      tags: { name: 'POST /ehr/{ehr_id}/composition', target: target.name, op: 'write' },
     });
     return { isWrite: true, res };
   }
@@ -62,13 +62,13 @@ function step() {
     const body = JSON.stringify({ q: chartAql.replace('$ehr_id', ehrId) });
     const res = http.post(`${target.baseUrl}/query/aql`, body, {
       headers: target.headers,
-      tags: { target: target.name, op: 'chart_read' },
+      tags: { name: 'POST /query/aql (chart_read)', target: target.name, op: 'chart_read' },
     });
     return { isWrite: false, res };
   }
   const res = http.get(`${target.baseUrl}/ehr/${ehrId}/chart`, {
     headers: target.headers,
-    tags: { target: target.name, op: 'chart_read' },
+    tags: { name: 'GET /ehr/{ehr_id}/chart', target: target.name, op: 'chart_read' },
   });
   return { isWrite: false, res };
 }
