@@ -95,6 +95,18 @@ struct ErrorResp {
     error: String,
 }
 
+#[derive(Serialize, sqlx::FromRow)]
+struct ChartRow {
+    composition_id: String,
+    start_time: chrono::DateTime<chrono::Utc>,
+    weight_magnitude: Option<f64>,
+    weight_units: Option<String>,
+    height_length_magnitude: Option<f64>,
+    height_length_units: Option<String>,
+    body_mass_index_magnitude: Option<f64>,
+    body_mass_index_units: Option<String>,
+}
+
 fn pg_row_to_json(row: &PgRow) -> Value {
     let mut map = Map::new();
     for (i, col) in row.columns().iter().enumerate() {
@@ -293,13 +305,12 @@ async fn get_chart(
     Path(ehr_id): Path<String>,
 ) -> Result<Json<Value>, (StatusCode, Json<ErrorResp>)> {
     let sql = st.queries.get("chart_read").unwrap();
-    let rows = sqlx::query(sql)
+    let rows = sqlx::query_as::<_, ChartRow>(sql)
         .bind(&ehr_id)
         .fetch_all(&st.pool)
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(ErrorResp { error: e.to_string() })))?;
-    let out: Vec<Value> = rows.iter().map(pg_row_to_json).collect();
-    Ok(Json(json!({ "rows": out })))
+    Ok(Json(json!({ "rows": rows })))
 }
 
 async fn post_query(

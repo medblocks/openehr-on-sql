@@ -450,6 +450,16 @@ def seed_postgres(dsn: str, ehrs: list[dict[str, Any]], visits: list[dict[str, A
     print(f"[postgres] done in {time.perf_counter() - t0:.2f}s")
 
 
+def _vacuum_analyze(label: str, dsn: str) -> None:
+    try:
+        t0 = time.perf_counter()
+        with psycopg.connect(dsn, autocommit=True, connect_timeout=5) as conn:
+            conn.execute("VACUUM ANALYZE;")
+        print(f"[{label}] VACUUM ANALYZE done in {time.perf_counter() - t0:.2f}s")
+    except Exception as exc:
+        print(f"[{label}] WARN: VACUUM ANALYZE skipped ({exc})")
+
+
 def seed_cdr(name: str, base_url: str, ehrs: list[dict[str, Any]], visits: list[dict[str, Any]], workers: int = 16) -> None:
     t0 = time.perf_counter()
     base_url = base_url.rstrip("/")
@@ -543,8 +553,10 @@ def main() -> None:
         seed_postgres(args.pg_dsn, ehrs, visits)
     if "ehrbase" in targets:
         seed_cdr("ehrbase", args.ehrbase_url, ehrs, visits, workers=args.workers)
+        _vacuum_analyze("ehrbase-db", os.environ.get("EHRBASE_PG_DSN", "postgresql://postgres:postgres@127.0.0.1:55433/ehrbase"))
     if "ferroehr" in targets:
         seed_cdr("ferroehr", args.ferroehr_url, ehrs, visits, workers=args.workers)
+        _vacuum_analyze("ferroehr-db", os.environ.get("FERROEHR_PG_DSN", "postgresql://ferroehr:ferroehr@127.0.0.1:55434/ferroehr"))
 
 
 if __name__ == "__main__":

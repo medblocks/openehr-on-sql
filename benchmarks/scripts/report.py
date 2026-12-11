@@ -53,6 +53,24 @@ def metric_vals(summary: dict[str, Any], name: str) -> dict[str, Any]:
     return m.get("values", m) if isinstance(m, dict) else {}
 
 
+def parse_duration_secs(s: str) -> float:
+    s = s.strip().lower()
+    if s.endswith("ms"):
+        return float(s[:-2]) / 1000.0
+    if s.endswith("s"):
+        return float(s[:-1])
+    if s.endswith("m"):
+        return float(s[:-1]) * 60.0
+    return float(s)
+
+
+def true_measure_rate(cnt: dict[str, Any], measure_secs: float) -> float | None:
+    """Compute true req/s during the measurement window (k6 Counter.rate divides by warmup + measure)."""
+    if cnt.get("count") is not None and measure_secs > 0:
+        return float(cnt["count"]) / measure_secs
+    return cnt.get("rate")
+
+
 def fmt_ms(v: Any) -> str:
     return f"{float(v):.2f}" if v is not None else "—"
 
@@ -527,6 +545,7 @@ def main() -> None:
         "storage": {},
     }
 
+    measure_secs = parse_duration_secs(os.environ.get("BENCH_DURATION", "30s"))
     for prefix, title, lat_m, cnt_m, ok_m in oltp_specs:
         rows = []
         for t in TARGETS:
@@ -538,15 +557,16 @@ def main() -> None:
             ok = metric_vals(s, ok_m)
             ok_rate = ok.get("value", ok.get("rate"))
             p99 = lat.get("p(99)", lat.get("max"))
+            rate = true_measure_rate(cnt, measure_secs)
             html_data["oltp"][prefix][t] = {
-                "rate": cnt.get("rate"),
+                "rate": rate,
                 "p50": lat.get("med"),
                 "p95": lat.get("p(95)"),
                 "p99": p99,
                 "ok": ok_rate,
             }
             rows.append(
-                f"| `{t}` | {fmt_rate(cnt.get('rate'))} | {fmt_ms(lat.get('med'))} | "
+                f"| `{t}` | {fmt_rate(rate)} | {fmt_ms(lat.get('med'))} | "
                 f"{fmt_ms(lat.get('p(95)'))} | {fmt_ms(p99)} | {fmt_pct(ok_rate)} |"
             )
         if rows:

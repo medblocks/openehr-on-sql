@@ -57,7 +57,19 @@ def metric_vals(summary: dict[str, Any], name: str) -> dict[str, Any]:
     return m.get("values", m) if isinstance(m, dict) else {}
 
 
+def parse_duration_secs(s: str) -> float:
+    s = s.strip().lower()
+    if s.endswith("ms"):
+        return float(s[:-2]) / 1000.0
+    if s.endswith("s"):
+        return float(s[:-1])
+    if s.endswith("m"):
+        return float(s[:-1]) * 60.0
+    return float(s)
+
+
 def collect_data() -> dict[str, Any]:
+    measure_secs = parse_duration_secs(os.environ.get("BENCH_DURATION", "30s"))
     scales_present = []
     out: dict[str, Any] = {
         "host": f"{platform.platform()} ({platform.machine()})",
@@ -94,8 +106,9 @@ def collect_data() -> dict[str, Any]:
                     continue
                 lat = metric_vals(s, lat_m)
                 cnt = metric_vals(s, cnt_m)
+                rate = (float(cnt["count"]) / measure_secs) if (cnt.get("count") is not None and measure_secs > 0) else cnt.get("rate")
                 out["oltp"][w][t][sc] = {
-                    "rate": cnt.get("rate"),
+                    "rate": rate,
                     "p50": lat.get("med"),
                     "p95": lat.get("p(95)"),
                     "p99": lat.get("p(99)", lat.get("max")),
