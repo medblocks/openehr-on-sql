@@ -2,12 +2,12 @@ name: openehr-on-sql-bench
 
 # Identical resource budgets across every app server and every database.
 x-app-limits: &app-limits
-  cpus: ${APP_CPUS:-2.0}
-  mem_limit: ${APP_MEM:-2g}
+  cpus: ${APP_CPUS:-4.0}
+  mem_limit: ${APP_MEM:-16g}
 
 x-db-limits: &db-limits
-  cpus: ${DB_CPUS:-2.0}
-  mem_limit: ${DB_MEM:-2g}
+  cpus: ${DB_CPUS:-4.0}
+  mem_limit: ${DB_MEM:-16g}
 
 services:
   # ---------------------------------------------------------------------------
@@ -64,7 +64,7 @@ services:
       DB_PASS_ADMIN: ehrbase
       DB_USER: ehrbase_restricted
       DB_PASS: ehrbase_restricted
-      JAVA_TOOL_OPTIONS: "-Xms512m -Xmx1536m"
+      JAVA_TOOL_OPTIONS: "-Xms1g -Xmx8g"
     ports:
       - "127.0.0.1:8081:8080"
 
@@ -129,7 +129,7 @@ services:
       DATABASE_URL: postgresql://bench:bench@sql-db:5432/bench
       PORT: "8000"
       DB_MAX_CONNS: ${DB_MAX_CONNS:-32}
-      WEB_CONCURRENCY: "2"
+      WEB_CONCURRENCY: "4"
       QUERIES_FILE: /app/queries.json
     volumes:
       - ./queries/queries.json:/app/queries.json:ro

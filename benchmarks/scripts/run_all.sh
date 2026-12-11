@@ -76,6 +76,9 @@ for workload in $WORKLOADS; do
     TARGET="$target" \
     EHR_IDS_FILE="$BENCH_RESULTS_DIR/ehr_ids.json" \
     QUERIES_FILE="$BENCH_DIR/queries/queries.json" \
+    K6_WEB_DASHBOARD=true \
+    K6_WEB_DASHBOARD_OPEN=false \
+    K6_WEB_DASHBOARD_EXPORT="$BENCH_RESULTS_DIR/k6_${workload}_${target}.html" \
     k6 run --quiet \
       --summary-trend-stats="min,med,avg,p(90),p(95),p(99),max" \
       --summary-export="$BENCH_RESULTS_DIR/${workload}_${target}.summary.json" \

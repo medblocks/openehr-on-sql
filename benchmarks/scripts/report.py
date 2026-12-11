@@ -75,6 +75,11 @@ def build_html(data: dict[str, Any]) -> str:
         if meta
         else "Dataset metadata not found"
     )
+    app_cpus = os.environ.get("APP_CPUS", "4.0")
+    app_mem = os.environ.get("APP_MEM", "16g")
+    db_cpus = os.environ.get("DB_CPUS", "4.0")
+    db_mem = os.environ.get("DB_MEM", "16g")
+    limits_line = f"App: {app_cpus} CPU / {app_mem} &middot; DB: {db_cpus} CPU / {db_mem}"
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -165,7 +170,7 @@ def build_html(data: dict[str, Any]) -> str:
     <p class="subtitle">
       <strong>Host:</strong> {data['host']} &nbsp;|&nbsp;
       <strong>Dataset:</strong> {dataset_line} &nbsp;|&nbsp;
-      <strong>Limits:</strong> 2.0 CPU / 2 GB RAM per app &amp; per DB
+      <strong>Limits:</strong> {limits_line}
     </p>
   </header>
 
@@ -189,7 +194,7 @@ def build_html(data: dict[str, Any]) -> str:
 
       <rect x="240" y="48" width="220" height="62" rx="8" fill="#fff" stroke="#f59e0b" />
       <text x="350" y="73" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="600">EHRbase (Java) / FerroEHR (Rust)</text>
-      <text x="350" y="92" text-anchor="middle" fill="#64748b" font-size="11">2.0 CPU · 2 GB RAM · OPT + RM validation</text>
+      <text x="350" y="92" text-anchor="middle" fill="#64748b" font-size="11">{app_cpus} CPU · {app_mem} RAM · OPT + RM validation</text>
 
       <rect x="520" y="48" width="220" height="62" rx="8" fill="#fff" stroke="#f59e0b" />
       <text x="630" y="73" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="600">AQL → SQL Engine</text>
@@ -197,7 +202,7 @@ def build_html(data: dict[str, Any]) -> str:
 
       <rect x="800" y="48" width="220" height="62" rx="8" fill="#fff" stroke="#f59e0b" />
       <text x="910" y="73" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="600">PostgreSQL (CDR DB)</text>
-      <text x="910" y="92" text-anchor="middle" fill="#64748b" font-size="11">2.0 CPU · 2 GB RAM · RM tables</text>
+      <text x="910" y="92" text-anchor="middle" fill="#64748b" font-size="11">{db_cpus} CPU · {db_mem} RAM · RM tables</text>
 
       <!-- Bottom path: openEHR on SQL -->
       <rect x="220" y="144" width="820" height="110" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" />
@@ -205,7 +210,7 @@ def build_html(data: dict[str, Any]) -> str:
 
       <rect x="240" y="178" width="220" height="62" rx="8" fill="#fff" stroke="#3b82f6" />
       <text x="350" y="202" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="600">Thin API (Rust / Go / Node / Py)</text>
-      <text x="350" y="221" text-anchor="middle" fill="#64748b" font-size="11">2.0 CPU · 2 GB RAM · pool=32</text>
+      <text x="350" y="221" text-anchor="middle" fill="#64748b" font-size="11">{app_cpus} CPU · {app_mem} RAM · pool=32</text>
 
       <rect x="520" y="178" width="220" height="62" rx="8" fill="#fff" stroke="#3b82f6" />
       <text x="630" y="202" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="600">Direct SQL Transactions</text>
@@ -213,7 +218,7 @@ def build_html(data: dict[str, Any]) -> str:
 
       <rect x="800" y="178" width="220" height="62" rx="8" fill="#fff" stroke="#3b82f6" />
       <text x="910" y="202" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="600">PostgreSQL 16.2 (Contract DB)</text>
-      <text x="910" y="221" text-anchor="middle" fill="#64748b" font-size="11">2.0 CPU · 2 GB RAM · FKs+CHECKs+Idx</text>
+      <text x="910" y="221" text-anchor="middle" fill="#64748b" font-size="11">{db_cpus} CPU · {db_mem} RAM · FKs+CHECKs+Idx</text>
 
       <!-- Arrows -->
       <defs>

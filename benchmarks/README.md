@@ -16,7 +16,7 @@ Both **transactional (OLTP)** clinical application workloads and **analytical / 
 
 ## Fairness & Reproducibility Guarantees
 
-1. **Identical hardware budgets:** Every application container (`ehrbase`, `ferroehr`, `api-rust`, `api-go`, `api-node`, `api-python`) and every PostgreSQL container (`sql-db`, `ehrbase-db`, `ferroehr-postgres`) is pinned to the same CPU and memory limits (`APP_CPUS=2.0`, `APP_MEM=2g`, `DB_CPUS=2.0`, `DB_MEM=2g`).
+1. **Identical hardware budgets:** Every application container (`ehrbase`, `ferroehr`, `api-rust`, `api-go`, `api-node`, `api-python`) and every PostgreSQL container (`sql-db`, `ehrbase-db`, `ferroehr-postgres`) is pinned to the same CPU and memory limits (`APP_CPUS=4.0`, `APP_MEM=16g`, `DB_CPUS=4.0`, `DB_MEM=16g`).
 2. **Validation parity on writes:** PostgreSQL is *not* tested as unconstrained flat tables. DDL is applied in three explicit layers:
    - `sql/01_schema.sql` — basic `CREATE TABLE` DDL compiled from `growth_chart.opt`
    - `sql/02_constraints.sql` — primary keys, foreign keys, `UNIQUE` rules (including `(subject_namespace, subject_id)`, `(body_weight_id, position)`, and partial unique indexes capping `Birth` events at `0..1`), and `CHECK` constraints for every ODCS value set, per-unit magnitude range, `set_together`, and regex rule
@@ -63,7 +63,7 @@ BENCH_WORKLOADS="oltp_write oltp_read olap_queries" \
 ./benchmarks/scripts/run_all.sh
 ```
 
-Results and `REPORT.md` are written to `benchmarks/results/`.
+Results, `REPORT.md`, the interactive comparison dashboard (`report.html`), and per-run official k6 web-dashboard exports (`k6_<workload>_<target>.html`) are written to `benchmarks/results/<scale>/`.
 
 To tear everything down and wipe volumes:
 

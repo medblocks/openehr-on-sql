@@ -8,13 +8,13 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "${APP_CPUS:-2.0}"
-          memory: "${APP_MEM:-2g}"
+          cpus: "${APP_CPUS:-4.0}"
+          memory: "${APP_MEM:-16g}"
   ferroehr-postgres:
     deploy:
       resources:
         limits:
-          cpus: "${DB_CPUS:-2.0}"
-          memory: "${DB_MEM:-2g}"
+          cpus: "${DB_CPUS:-4.0}"
+          memory: "${DB_MEM:-16g}"
     ports:
       - "127.0.0.1:55434:5432"
