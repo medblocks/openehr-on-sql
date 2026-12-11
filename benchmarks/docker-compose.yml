@@ -64,6 +64,7 @@ services:
       DB_PASS_ADMIN: ehrbase
       DB_USER: ehrbase_restricted
       DB_PASS: ehrbase_restricted
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "${DB_MAX_CONNS:-32}"
       JAVA_TOOL_OPTIONS: "-Xms1g -Xmx8g"
     ports:
       - "127.0.0.1:8081:8080"
