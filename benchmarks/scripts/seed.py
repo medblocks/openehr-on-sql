@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 BENCH_DIR = HERE.parent
 REPO_DIR = BENCH_DIR.parent
 SQL_DIR = BENCH_DIR / "sql"
-RESULTS_DIR = BENCH_DIR / "results"
+RESULTS_DIR = Path(os.environ.get("BENCH_RESULTS_DIR", str(BENCH_DIR / "results")))
 OPT_PATH = REPO_DIR / "tests" / "templates" / "growth_chart.opt"
 
 SCALES = {

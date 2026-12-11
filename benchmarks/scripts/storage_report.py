@@ -10,7 +10,7 @@ from pathlib import Path
 import psycopg
 
 HERE = Path(__file__).resolve().parent
-RESULTS_DIR = HERE.parent / "results"
+RESULTS_DIR = Path(os.environ.get("BENCH_RESULTS_DIR", str(HERE.parent / "results")))
 
 DBS = {
     "sql-db (openEHR on SQL)": os.environ.get("BENCH_PG_DSN", "postgresql://bench:bench@127.0.0.1:55432/bench"),

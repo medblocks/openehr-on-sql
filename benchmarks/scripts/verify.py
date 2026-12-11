@@ -19,7 +19,7 @@ import psycopg
 HERE = Path(__file__).resolve().parent
 BENCH_DIR = HERE.parent
 QUERIES = json.loads((BENCH_DIR / "queries" / "queries.json").read_text(encoding="utf-8"))
-RESULTS_DIR = BENCH_DIR / "results"
+RESULTS_DIR = Path(os.environ.get("BENCH_RESULTS_DIR", str(BENCH_DIR / "results")))
 
 OLAP_IDS = [
     "q1_high_bmi_cohort",

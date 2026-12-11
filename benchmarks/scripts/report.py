@@ -7,12 +7,13 @@
 from __future__ import annotations
 
 import json
+import os
 import platform
 from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
-RESULTS_DIR = HERE.parent / "results"
+RESULTS_DIR = Path(os.environ.get("BENCH_RESULTS_DIR", str(HERE.parent / "results")))
 
 TARGETS = ["ehrbase", "ferroehr", "api-rust", "api-go", "api-node", "api-python"]
 TARGET_LABELS = {
@@ -237,22 +238,30 @@ def build_html(data: dict[str, Any]) -> str:
     </div>
 
     <div class="card">
-      <h2>OLTP Median Latency p50 (ms — lower is better)</h2>
-      <p class="desc">Logarithmic scale by default so sub-5 ms SQL APIs and 10–300 ms CDRs can be read together.</p>
+      <h2>OLTP Latency (<span id="oltpPctTitle">p95</span> ms — lower is better)</h2>
+      <p class="desc">Switch between p50, p95, and p99 tail latency, and toggle logarithmic vs linear scale.</p>
       <div class="controls">
-        <button class="toggle active" id="oltpLogBtn" onclick="setOltpScale('logarithmic')">Log scale</button>
-        <button class="toggle" id="oltpLinBtn" onclick="setOltpScale('linear')">Linear scale</button>
+        <button class="toggle" id="oltpP50Btn" onclick="setOltpPct('p50')">p50</button>
+        <button class="toggle active" id="oltpP95Btn" onclick="setOltpPct('p95')">p95</button>
+        <button class="toggle" id="oltpP99Btn" onclick="setOltpPct('p99')">p99</button>
+        <span style="width:12px"></span>
+        <button class="toggle active" id="oltpLogBtn" onclick="setOltpScale('logarithmic')">Log</button>
+        <button class="toggle" id="oltpLinBtn" onclick="setOltpScale('linear')">Linear</button>
       </div>
       <div class="chart-box"><canvas id="oltpLatencyChart"></canvas></div>
     </div>
   </div>
 
   <div class="card">
-    <h2>OLAP / Longitudinal Queries Q1–Q5 (p50 ms — lower is better)</h2>
+    <h2>OLAP / Longitudinal Queries Q1–Q5 (<span id="olapPctTitle">p95</span> ms — lower is better)</h2>
     <p class="desc">Paired SQL vs AQL queries verified for identical row counts and aggregates before timing.</p>
     <div class="controls">
-      <button class="toggle active" id="olapLogBtn" onclick="setOlapScale('logarithmic')">Log scale</button>
-      <button class="toggle" id="olapLinBtn" onclick="setOlapScale('linear')">Linear scale</button>
+      <button class="toggle" id="olapP50Btn" onclick="setOlapPct('p50')">p50</button>
+      <button class="toggle active" id="olapP95Btn" onclick="setOlapPct('p95')">p95</button>
+      <button class="toggle" id="olapP99Btn" onclick="setOlapPct('p99')">p99</button>
+      <span style="width:12px"></span>
+      <button class="toggle active" id="olapLogBtn" onclick="setOlapScale('logarithmic')">Log</button>
+      <button class="toggle" id="olapLinBtn" onclick="setOlapScale('linear')">Linear</button>
     </div>
     <div class="chart-box tall"><canvas id="olapChart"></canvas></div>
   </div>
@@ -327,54 +336,102 @@ new Chart(document.getElementById('oltpThroughputChart'), {{
   }}
 }});
 
-// 2. OLTP Latency chart
+function logTickCallback(v) {{
+  const log = Math.log10(v);
+  if (Math.abs(log - Math.round(log)) < 1e-6) {{
+    return v >= 1000 ? (v / 1000) + 's' : v + ' ms';
+  }}
+  return '';
+}}
+
+// 2. OLTP Latency chart (default p95, switchable to p50/p95/p99)
+let oltpPct = 'p95';
+function oltpLatencyDatasets(pct) {{
+  return [
+    {{ label: `Writes ${{pct}} (ms)`, data: DATA.targets.map(t => DATA.oltp.oltp_write[t]?.[pct] || null), backgroundColor: '#2563eb' }},
+    {{ label: `Chart Reads ${{pct}} (ms)`, data: DATA.targets.map(t => DATA.oltp.oltp_read[t]?.[pct] || null), backgroundColor: '#16a34a' }},
+    {{ label: `Mixed 80/20 ${{pct}} (ms)`, data: DATA.targets.map(t => DATA.oltp.oltp_mixed[t]?.[pct] || null), backgroundColor: '#7c3aed' }},
+  ];
+}}
 const oltpLatencyChart = new Chart(document.getElementById('oltpLatencyChart'), {{
   type: 'bar',
-  data: {{
-    labels,
-    datasets: [
-      {{ label: 'Writes p50 (ms)', data: DATA.targets.map(t => DATA.oltp.oltp_write[t]?.p50 || null), backgroundColor: '#2563eb' }},
-      {{ label: 'Chart Reads p50 (ms)', data: DATA.targets.map(t => DATA.oltp.oltp_read[t]?.p50 || null), backgroundColor: '#16a34a' }},
-      {{ label: 'Mixed 80/20 p50 (ms)', data: DATA.targets.map(t => DATA.oltp.oltp_mixed[t]?.p50 || null), backgroundColor: '#7c3aed' }},
-    ]
-  }},
+  data: {{ labels, datasets: oltpLatencyDatasets(oltpPct) }},
   options: {{
     responsive: true,
     maintainAspectRatio: false,
     plugins: {{ legend: {{ position: 'bottom' }} }},
-    scales: {{ y: {{ type: 'logarithmic', title: {{ display: true, text: 'ms (lower is better)' }} }} }}
+    scales: {{
+      y: {{
+        type: 'logarithmic',
+        title: {{ display: true, text: 'latency (lower is better)' }},
+        ticks: {{ callback: logTickCallback, autoSkip: false }}
+      }}
+    }}
   }}
 }});
 
+function setOltpPct(pct) {{
+  oltpPct = pct;
+  oltpLatencyChart.data.datasets = oltpLatencyDatasets(pct);
+  oltpLatencyChart.update();
+  document.getElementById('oltpPctTitle').textContent = pct;
+  ['p50', 'p95', 'p99'].forEach(p => {{
+    document.getElementById('oltp' + p.toUpperCase() + 'Btn').classList.toggle('active', p === pct);
+  }});
+}}
+
 function setOltpScale(type) {{
   oltpLatencyChart.options.scales.y.type = type;
+  oltpLatencyChart.options.scales.y.ticks = type === 'logarithmic'
+    ? {{ callback: logTickCallback, autoSkip: false }}
+    : {{ callback: v => v + ' ms' }};
   oltpLatencyChart.update();
   document.getElementById('oltpLogBtn').classList.toggle('active', type === 'logarithmic');
   document.getElementById('oltpLinBtn').classList.toggle('active', type === 'linear');
 }}
 
-// 3. OLAP chart
+// 3. OLAP chart (default p95, switchable to p50/p95/p99)
 const olapLabels = DATA.olapQueries.map(q => q.label);
+let olapPct = 'p95';
+function olapDatasets(pct) {{
+  return DATA.targets.map((t, i) => ({{
+    label: labels[i],
+    data: DATA.olapQueries.map(q => DATA.olap[t]?.[q.key]?.[pct] || null),
+    backgroundColor: colors[i],
+  }}));
+}}
 const olapChart = new Chart(document.getElementById('olapChart'), {{
   type: 'bar',
-  data: {{
-    labels: olapLabels,
-    datasets: DATA.targets.map((t, i) => ({{
-      label: labels[i],
-      data: DATA.olapQueries.map(q => DATA.olap[t]?.[q.key]?.p50 || null),
-      backgroundColor: colors[i],
-    }}))
-  }},
+  data: {{ labels: olapLabels, datasets: olapDatasets(olapPct) }},
   options: {{
     responsive: true,
     maintainAspectRatio: false,
     plugins: {{ legend: {{ position: 'bottom' }} }},
-    scales: {{ y: {{ type: 'logarithmic', title: {{ display: true, text: 'p50 latency ms (lower is better)' }} }} }}
+    scales: {{
+      y: {{
+        type: 'logarithmic',
+        title: {{ display: true, text: 'latency (lower is better)' }},
+        ticks: {{ callback: logTickCallback, autoSkip: false }}
+      }}
+    }}
   }}
 }});
 
+function setOlapPct(pct) {{
+  olapPct = pct;
+  olapChart.data.datasets = olapDatasets(pct);
+  olapChart.update();
+  document.getElementById('olapPctTitle').textContent = pct;
+  ['p50', 'p95', 'p99'].forEach(p => {{
+    document.getElementById('olap' + p.toUpperCase() + 'Btn').classList.toggle('active', p === pct);
+  }});
+}}
+
 function setOlapScale(type) {{
   olapChart.options.scales.y.type = type;
+  olapChart.options.scales.y.ticks = type === 'logarithmic'
+    ? {{ callback: logTickCallback, autoSkip: false }}
+    : {{ callback: v => v + ' ms' }};
   olapChart.update();
   document.getElementById('olapLogBtn').classList.toggle('active', type === 'logarithmic');
   document.getElementById('olapLinBtn').classList.toggle('active', type === 'linear');
@@ -404,6 +461,9 @@ new Chart(document.getElementById('storageChart'), {{
 
 // 5. Compact raw table
 (function renderRawTables() {{
+  const fmtTriple = o => o.p50 != null
+    ? `${{o.rate ? o.rate.toFixed(0) + ' rps' : ''}}<br><span style="color:#64748b;font-size:11px">${{o.p50.toFixed(1)}} / ${{o.p95 ? o.p95.toFixed(1) : '—'}} / ${{o.p99 ? o.p99.toFixed(1) : '—'}} ms</span>`
+    : '—';
   const rows = DATA.targets.map(t => {{
     const w = DATA.oltp.oltp_write[t] || {{}};
     const r = DATA.oltp.oltp_read[t] || {{}};
@@ -412,14 +472,14 @@ new Chart(document.getElementById('storageChart'), {{
     const kind = t.startsWith('api-') ? 'SQL' : 'CDR';
     return `<tr>
       <td><span class="badge ${{cls}}">${{kind}}</span> ${{DATA.targetLabels[t]}}</td>
-      <td>${{w.rate ? w.rate.toFixed(0) : '—'}} / ${{w.p50 ? w.p50.toFixed(1) : '—'}}ms</td>
-      <td>${{r.rate ? r.rate.toFixed(0) : '—'}} / ${{r.p50 ? r.p50.toFixed(1) : '—'}}ms</td>
-      <td>${{m.rate ? m.rate.toFixed(0) : '—'}} / ${{m.p50 ? m.p50.toFixed(1) : '—'}}ms</td>
+      <td>${{fmtTriple(w)}}</td>
+      <td>${{fmtTriple(r)}}</td>
+      <td>${{fmtTriple(m)}}</td>
     </tr>`;
   }}).join('');
   document.getElementById('rawTables').innerHTML = `
     <table>
-      <thead><tr><th>Target</th><th>Writes (rps / p50)</th><th>Reads (rps / p50)</th><th>Mixed (rps / p50)</th></tr></thead>
+      <thead><tr><th>Target</th><th>Writes<br><span style="font-weight:400">rps · p50/p95/p99</span></th><th>Reads<br><span style="font-weight:400">rps · p50/p95/p99</span></th><th>Mixed<br><span style="font-weight:400">rps · p50/p95/p99</span></th></tr></thead>
       <tbody>${{rows}}</tbody>
     </table>`;
 }})();
@@ -501,12 +561,13 @@ def main() -> None:
         cells = []
         for m_name, _ in OLAP_QUERIES:
             v = metric_vals(s, m_name)
-            html_data["olap"][t][m_name] = {"p50": v.get("med"), "p95": v.get("p(95)")}
-            cells.append(f"{fmt_ms(v.get('med'))} / {fmt_ms(v.get('p(95)'))}")
+            p99 = v.get("p(99)", v.get("max"))
+            html_data["olap"][t][m_name] = {"p50": v.get("med"), "p95": v.get("p(95)"), "p99": p99}
+            cells.append(f"{fmt_ms(v.get('med'))} / {fmt_ms(v.get('p(95)'))} / {fmt_ms(p99)}")
         olap_rows.append(f"| `{t}` | " + " | ".join(cells) + " |")
 
     if olap_rows:
-        lines.append("## OLAP / Longitudinal Queries (p50 / p95 ms)")
+        lines.append("## OLAP / Longitudinal Queries (p50 / p95 / p99 ms)")
         lines.append("")
         header = "| Target | " + " | ".join(lbl for _, lbl in OLAP_QUERIES) + " |"
         sep = "|---|" + "|".join("---:" for _ in OLAP_QUERIES) + "|"
