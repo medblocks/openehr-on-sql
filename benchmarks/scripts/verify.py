@@ -88,7 +88,12 @@ def main() -> None:
         for cdr in ("ehrbase", "ferroehr"):
             if cdr not in targets:
                 continue
-            rows = run_aql(cdr_urls[cdr], QUERIES[qid]["aql"])
+            try:
+                rows = run_aql(cdr_urls[cdr], QUERIES[qid]["aql"])
+            except Exception as exc:
+                print(f" | {cdr}=ERROR({exc})", end="")
+                failures += 1
+                continue
             print(f" | {cdr}={len(rows)} rows", end="")
             if len(rows) != len(sql_rows):
                 print(f" [ROW COUNT MISMATCH]", end="")

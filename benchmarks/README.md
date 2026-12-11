@@ -23,7 +23,7 @@ Both **transactional (OLTP)** clinical application workloads and **analytical / 
    - `sql/03_indexes.sql` — standard B-tree indexes for patient timelines, foreign keys, and time-series filters
 3. **Identical connection pool sizing:** All thin API wrappers share the same `DB_MAX_CONNS=32` ceiling.
 4. **Identical dataset & verified query parity:** `scripts/seed.py` seeds the exact same patients, timestamps, and measurements (RNG `seed=42`) into PostgreSQL, EHRbase, and FerroEHR. `scripts/verify.py` runs all benchmark queries across all targets and fails if row counts or aggregate values disagree before any timing starts.
-5. **Warm-up before measurement:** Every k6 script runs a dedicated warm-up scenario (`K6_WARMUP=10s`) before recording latency metrics (`bench_*_ms`), preventing JVM cold-start bias against EHRbase.
+5. **Warm-up before measurement:** Every k6 script runs a dedicated warm-up scenario (`BENCH_WARMUP=10s`) before recording latency metrics (`bench_*_ms`), preventing JVM cold-start bias against EHRbase.
 6. **Sequential execution:** Targets are benchmarked one at a time so no two systems compete for host CPU or disk I/O.
 7. **Transparent trade-offs:** CDRs validate arbitrary templates dynamically without DDL migrations and maintain full RM versioning/audit (`VERSIONED_OBJECT`, `CONTRIBUTION`, `AUDIT_DETAILS`). Thin SQL wrappers trade that generality for relational simplicity and speed.
 
@@ -55,7 +55,7 @@ Prerequisites: **Docker**, **k6**, and **uv** (`uv sync` at repo root).
 ./benchmarks/scripts/run_all.sh
 
 # 2. Larger reproducible run (e.g., 1,000 patients x 10 visits = 10,000 compositions, 50 VUs)
-BENCH_SCALE=small K6_VUS=50 K6_DURATION=60s ./benchmarks/scripts/run_all.sh
+BENCH_SCALE=small BENCH_VUS=50 BENCH_DURATION=60s ./benchmarks/scripts/run_all.sh
 
 # 3. Run only specific targets or workloads
 BENCH_TARGETS="ehrbase ferroehr api-rust api-go" \

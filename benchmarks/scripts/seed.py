@@ -72,7 +72,7 @@ def generate_dataset(patients: int, visits_per_patient: int, seed: int = 42) -> 
         ehrs.append({
             "ehr_id": ehr_id,
             "subject_id": f"patient-{p:07d}",
-            "subject_namespace": "bench.hospital.org",
+            "subject_namespace": "bench_hospital",
         })
         # Individual patient baseline for realistic longitudinal trajectories
         base_weight = rng.uniform(52.0, 112.0)
@@ -458,7 +458,7 @@ def seed_cdr(name: str, base_url: str, ehrs: list[dict[str, Any]], visits: list[
         r = client.post(
             "/definition/template/adl1.4",
             content=opt_bytes,
-            headers={"Content-Type": "application/xml", "Accept": "application/json"},
+            headers={"Content-Type": "application/xml"},
         )
         if r.status_code not in (200, 201, 204, 409):
             raise RuntimeError(f"[{name}] failed to upload template: {r.status_code} {r.text[:300]}")
@@ -476,8 +476,11 @@ def seed_cdr(name: str, base_url: str, ehrs: list[dict[str, Any]], visits: list[
             if resp.status_code not in (200, 201, 204, 409):
                 raise RuntimeError(f"[{name}] PUT /ehr/{e['ehr_id']} failed: {resp.status_code} {resp.text[:300]}")
 
+        # Create first EHR sequentially to initialize any lazy server-side user/cache state (e.g., EHRbase ehr.users).
+        if ehrs:
+            put_ehr(ehrs[0])
         with ThreadPoolExecutor(max_workers=workers) as ex:
-            futs = [ex.submit(put_ehr, e) for e in ehrs]
+            futs = [ex.submit(put_ehr, e) for e in ehrs[1:]]
             for fut in as_completed(futs):
                 fut.result()
 

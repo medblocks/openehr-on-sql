@@ -3,9 +3,9 @@ import { check } from 'k6';
 import { Counter, Rate, Trend } from 'k6/metrics';
 import { resolveTarget } from './lib/payloads.js';
 
-const OLAP_VUS = Number(__ENV.K6_OLAP_VUS || 4);
-const OLAP_ITERS = Number(__ENV.K6_OLAP_ITERS || 20);
-const WARMUP_ITERS = Number(__ENV.K6_OLAP_WARMUP_ITERS || 4);
+const OLAP_VUS = Number(__ENV.BENCH_OLAP_VUS || 4);
+const OLAP_ITERS = Number(__ENV.BENCH_OLAP_ITERS || 20);
+const WARMUP_ITERS = Number(__ENV.BENCH_OLAP_WARMUP_ITERS || 4);
 const QUERIES_FILE = __ENV.QUERIES_FILE || '../queries/queries.json';
 
 const queries = JSON.parse(open(QUERIES_FILE));
@@ -58,7 +58,7 @@ function runQuery(qid) {
       tags: { target: target.name, query: qid },
     });
   }
-  return http.post(`${target.baseUrl}/query/${qid}`, null, {
+  return http.post(`${target.baseUrl}/query/${qid}`, '{}', {
     headers: target.headers,
     timeout: '120s',
     tags: { target: target.name, query: qid },

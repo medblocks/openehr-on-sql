@@ -55,10 +55,10 @@ def inspect_db(dsn: str) -> dict:
             )
             tbl_sum, idx_sum, tot_sum = cur.fetchone()
     return {
-        "database_bytes": db_bytes,
-        "user_tables_bytes": tbl_sum,
-        "user_indexes_bytes": idx_sum,
-        "user_total_bytes": tot_sum,
+        "database_bytes": int(db_bytes),
+        "user_tables_bytes": int(tbl_sum),
+        "user_indexes_bytes": int(idx_sum),
+        "user_total_bytes": int(tot_sum),
         "top_relations": top,
     }
 

@@ -2,10 +2,19 @@
 # identical CPU and memory budgets as EHRbase and the thin SQL API wrappers.
 services:
   ferroehr:
-    cpus: ${APP_CPUS:-2.0}
-    mem_limit: ${APP_MEM:-2g}
+    environment:
+      FERROEHR__SERVER__CALLER_RATE__REQUESTS_PER_SECOND: "100000"
+      FERROEHR__SERVER__CALLER_RATE__BURST: "200000"
+    deploy:
+      resources:
+        limits:
+          cpus: "${APP_CPUS:-2.0}"
+          memory: "${APP_MEM:-2g}"
   ferroehr-postgres:
-    cpus: ${DB_CPUS:-2.0}
-    mem_limit: ${DB_MEM:-2g}
+    deploy:
+      resources:
+        limits:
+          cpus: "${DB_CPUS:-2.0}"
+          memory: "${DB_MEM:-2g}"
     ports:
       - "127.0.0.1:55434:5432"

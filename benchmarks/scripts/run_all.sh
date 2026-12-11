@@ -10,16 +10,16 @@ RESULTS_DIR="$BENCH_DIR/results"
 mkdir -p "$RESULTS_DIR"
 
 export BENCH_SCALE="${BENCH_SCALE:-smoke}"
-export K6_VUS="${K6_VUS:-20}"
-export K6_DURATION="${K6_DURATION:-30s}"
-export K6_WARMUP="${K6_WARMUP:-10s}"
-export K6_OLAP_VUS="${K6_OLAP_VUS:-4}"
-export K6_OLAP_ITERS="${K6_OLAP_ITERS:-10}"
+export BENCH_VUS="${BENCH_VUS:-20}"
+export BENCH_DURATION="${BENCH_DURATION:-30s}"
+export BENCH_WARMUP="${BENCH_WARMUP:-10s}"
+export BENCH_OLAP_VUS="${BENCH_OLAP_VUS:-4}"
+export BENCH_OLAP_ITERS="${BENCH_OLAP_ITERS:-10}"
 
 TARGETS="${BENCH_TARGETS:-ehrbase ferroehr api-rust api-go api-node api-python}"
-WORKLOADS="${BENCH_WORKLOADS:-oltp_read oltp_write oltp_mixed olap_queries}"
+WORKLOADS="${BENCH_WORKLOADS:-oltp_read olap_queries oltp_write oltp_mixed}"
 
-echo "==> Starting benchmark stack (scale=$BENCH_SCALE, VUs=$K6_VUS, duration=$K6_DURATION)"
+echo "==> Starting benchmark stack (scale=$BENCH_SCALE, VUs=$BENCH_VUS, duration=$BENCH_DURATION)"
 docker compose -f "$BENCH_DIR/docker-compose.yml" up -d --build
 if [[ " $TARGETS " == *" ferroehr "* ]]; then
   "$BENCH_DIR/ferroehr.sh" up
@@ -60,6 +60,7 @@ for workload in $WORKLOADS; do
     EHR_IDS_FILE="$RESULTS_DIR/ehr_ids.json" \
     QUERIES_FILE="$BENCH_DIR/queries/queries.json" \
     k6 run \
+      --summary-trend-stats="min,med,avg,p(90),p(95),p(99),max" \
       --summary-export="$RESULTS_DIR/${workload}_${target}.summary.json" \
       "$BENCH_DIR/k6/${workload}.js" || true
   done

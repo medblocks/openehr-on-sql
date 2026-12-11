@@ -28,7 +28,8 @@ def load_json(path: Path) -> dict[str, Any] | None:
 
 
 def metric_vals(summary: dict[str, Any], name: str) -> dict[str, Any]:
-    return summary.get("metrics", {}).get(name, {}).get("values", {})
+    m = summary.get("metrics", {}).get(name, {})
+    return m.get("values", m) if isinstance(m, dict) else {}
 
 
 def fmt_ms(v: Any) -> str:
@@ -73,9 +74,11 @@ def main() -> None:
             lat = metric_vals(s, lat_m)
             cnt = metric_vals(s, cnt_m)
             ok = metric_vals(s, ok_m)
+            ok_rate = ok.get("value", ok.get("rate"))
+            p99 = lat.get("p(99)", lat.get("max"))
             rows.append(
                 f"| `{t}` | {fmt_rate(cnt.get('rate'))} | {fmt_ms(lat.get('med'))} | "
-                f"{fmt_ms(lat.get('p(95)'))} | {fmt_ms(lat.get('p(99)'))} | {fmt_pct(ok.get('rate'))} |"
+                f"{fmt_ms(lat.get('p(95)'))} | {fmt_ms(p99)} | {fmt_pct(ok_rate)} |"
             )
         if rows:
             lines.append(f"## {title}")

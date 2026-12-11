@@ -4,9 +4,9 @@ import { SharedArray } from 'k6/data';
 import { Counter, Rate, Trend } from 'k6/metrics';
 import { buildCdrPayload, buildSqlPayload, makeSample, resolveTarget } from './lib/payloads.js';
 
-const VUS = Number(__ENV.K6_VUS || 20);
-const WARMUP = __ENV.K6_WARMUP || '10s';
-const DURATION = __ENV.K6_DURATION || '30s';
+const VUS = Number(__ENV.BENCH_VUS || 20);
+const WARMUP = __ENV.BENCH_WARMUP || '10s';
+const DURATION = __ENV.BENCH_DURATION || '30s';
 const EHR_IDS_FILE = __ENV.EHR_IDS_FILE || '../results/ehr_ids.json';
 const QUERIES_FILE = __ENV.QUERIES_FILE || '../queries/queries.json';
 
