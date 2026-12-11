@@ -1,0 +1,22 @@
+value_set,system,code,display
+http://hl7.org/fhir/ValueSet/condition-severity,http://snomed.info/sct,255604002,Mild
+http://hl7.org/fhir/ValueSet/condition-severity,http://snomed.info/sct,6736007,Moderate
+http://hl7.org/fhir/ValueSet/condition-severity,http://snomed.info/sct,24484000,Severe
+http://terminology.hl7.org/ValueSet/condition-clinical,http://terminology.hl7.org/CodeSystem/condition-clinical,active,Active
+http://terminology.hl7.org/ValueSet/condition-clinical,http://terminology.hl7.org/CodeSystem/condition-clinical,recurrence,Recurrence
+http://terminology.hl7.org/ValueSet/condition-clinical,http://terminology.hl7.org/CodeSystem/condition-clinical,relapse,Relapse
+http://terminology.hl7.org/ValueSet/condition-clinical,http://terminology.hl7.org/CodeSystem/condition-clinical,inactive,Inactive
+http://terminology.hl7.org/ValueSet/condition-clinical,http://terminology.hl7.org/CodeSystem/condition-clinical,remission,Remission
+http://terminology.hl7.org/ValueSet/condition-clinical,http://terminology.hl7.org/CodeSystem/condition-clinical,resolved,Resolved
+http://hl7.org/fhir/ValueSet/body-site,http://snomed.info/sct,39607008,Lung structure
+http://hl7.org/fhir/ValueSet/body-site,http://snomed.info/sct,71341001,Bone structure of femur
+https://fhir.kbv.de/ValueSet/KBV_VS_SFHIR_ICD_SEITENLOKALISATION,https://fhir.kbv.de/CodeSystem/KBV_CS_SFHIR_ICD_SEITENLOKALISATION,L,Links
+https://fhir.kbv.de/ValueSet/KBV_VS_SFHIR_ICD_SEITENLOKALISATION,https://fhir.kbv.de/CodeSystem/KBV_CS_SFHIR_ICD_SEITENLOKALISATION,R,Rechts
+https://fhir.kbv.de/ValueSet/KBV_VS_SFHIR_ICD_SEITENLOKALISATION,https://fhir.kbv.de/CodeSystem/KBV_CS_SFHIR_ICD_SEITENLOKALISATION,B,Beiderseits
+https://fhir.kbv.de/ValueSet/KBV_VS_SFHIR_ICD_DIAGNOSESICHERHEIT,https://fhir.kbv.de/CodeSystem/KBV_CS_SFHIR_ICD_DIAGNOSESICHERHEIT,G,Gesicherte Diagnose
+https://fhir.kbv.de/ValueSet/KBV_VS_SFHIR_ICD_DIAGNOSESICHERHEIT,https://fhir.kbv.de/CodeSystem/KBV_CS_SFHIR_ICD_DIAGNOSESICHERHEIT,V,Verdacht auf
+https://fhir.kbv.de/ValueSet/KBV_VS_SFHIR_ICD_DIAGNOSESICHERHEIT,https://fhir.kbv.de/CodeSystem/KBV_CS_SFHIR_ICD_DIAGNOSESICHERHEIT,A,Ausgeschlossene Diagnose
+https://fhir.kbv.de/ValueSet/KBV_VS_SFHIR_ICD_DIAGNOSESICHERHEIT,https://fhir.kbv.de/CodeSystem/KBV_CS_SFHIR_ICD_DIAGNOSESICHERHEIT,Z,Zustand nach
+http://fhir.de/ValueSet/lebensphase-de,http://snomed.info/sct,41847000,Adulthood
+http://fhir.de/ValueSet/lebensphase-de,http://snomed.info/sct,263659003,Adolescence
+http://fhir.de/ValueSet/lebensphase-de,http://snomed.info/sct,255398004,Childhood

@@ -180,6 +180,7 @@ Each example is a folder of its own, with its README, and runs on your machine w
 | [A new application on PostgreSQL](examples/1-new-app-postgres/) | You are building a child growth app. The contract's tables are the app's own tables, so its data is openEHR from the start. |
 | [An existing application on SQL Server](examples/2-existing-app-sqlserver/) | A clinic's application keeps its own tables and codes. Views map them to the contract, and nothing in the application changes. |
 | [A lakehouse](examples/3-lakehouse-duckdb/) | Monitors, admissions and nursing notes land in bronze. Silver holds the contract's tables for NEWS2, tested on every build. |
+| [External terminology with FHIR value sets](examples/4-external-terminology-duckdb/) | The German KDS Diagnose template binds six external FHIR value sets (SNOMED CT, HL7, KBV). Codes are loaded into `value_set_member` and validated in SQL inside DuckDB. |
 
 ## Learn more
 

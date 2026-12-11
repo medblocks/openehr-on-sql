@@ -1,0 +1,5 @@
+servers:
+  - server: local
+    type: duckdb
+    database: diagnose.duckdb
+    schema: main
