@@ -1,0 +1,11 @@
+# Overlay applied on top of FerroEHR's release docker-compose.yml to enforce
+# identical CPU and memory budgets as EHRbase and the thin SQL API wrappers.
+services:
+  ferroehr:
+    cpus: ${APP_CPUS:-2.0}
+    mem_limit: ${APP_MEM:-2g}
+  ferroehr-postgres:
+    cpus: ${DB_CPUS:-2.0}
+    mem_limit: ${DB_MEM:-2g}
+    ports:
+      - "127.0.0.1:55434:5432"

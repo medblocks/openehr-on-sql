@@ -1,0 +1,9 @@
+{
+  "name": "bench-node-fastify",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "fastify": "^5.2.1",
+    "pg": "^8.13.3"
+  }
+}

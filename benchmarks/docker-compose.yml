@@ -1,0 +1,136 @@
+name: openehr-on-sql-bench
+
+# Identical resource budgets across every app server and every database.
+x-app-limits: &app-limits
+  cpus: ${APP_CPUS:-2.0}
+  mem_limit: ${APP_MEM:-2g}
+
+x-db-limits: &db-limits
+  cpus: ${DB_CPUS:-2.0}
+  mem_limit: ${DB_MEM:-2g}
+
+services:
+  # ---------------------------------------------------------------------------
+  # 1. PostgreSQL for openEHR on SQL contract tables
+  # ---------------------------------------------------------------------------
+  sql-db:
+    image: postgres:16.2
+    <<: *db-limits
+    environment:
+      POSTGRES_USER: bench
+      POSTGRES_PASSWORD: bench
+      POSTGRES_DB: bench
+    ports:
+      - "127.0.0.1:55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bench -d bench"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # ---------------------------------------------------------------------------
+  # 2. EHRbase (Java CDR) + its dedicated PostgreSQL 16.2
+  # ---------------------------------------------------------------------------
+  ehrbase-db:
+    image: ehrbase/ehrbase-v2-postgres:16.2
+    <<: *db-limits
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      EHRBASE_USER_ADMIN: ehrbase
+      EHRBASE_PASSWORD_ADMIN: ehrbase
+      EHRBASE_USER: ehrbase_restricted
+      EHRBASE_PASSWORD_ADMIN_CHECK: ehrbase
+      EHRBASE_PASSWORD: ehrbase_restricted
+    ports:
+      - "127.0.0.1:55433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ehrbase"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  ehrbase:
+    image: ehrbase/ehrbase:2.11.0
+    <<: *app-limits
+    depends_on:
+      ehrbase-db:
+        condition: service_healthy
+    restart: on-failure
+    environment:
+      DB_URL: jdbc:postgresql://ehrbase-db:5432/ehrbase
+      DB_USER_ADMIN: ehrbase
+      DB_PASS_ADMIN: ehrbase
+      DB_USER: ehrbase_restricted
+      DB_PASS: ehrbase_restricted
+      JAVA_TOOL_OPTIONS: "-Xms512m -Xmx1536m"
+    ports:
+      - "127.0.0.1:8081:8080"
+
+  # ---------------------------------------------------------------------------
+  # 3. Thin API wrappers over openEHR on SQL PostgreSQL (same HTTP API & pool)
+  # ---------------------------------------------------------------------------
+  api-rust:
+    build: ./apis/rust-axum
+    <<: *app-limits
+    depends_on:
+      sql-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://bench:bench@sql-db:5432/bench
+      PORT: "8000"
+      DB_MAX_CONNS: ${DB_MAX_CONNS:-32}
+      QUERIES_FILE: /app/queries.json
+    volumes:
+      - ./queries/queries.json:/app/queries.json:ro
+    ports:
+      - "127.0.0.1:8101:8000"
+
+  api-go:
+    build: ./apis/go-pgx
+    <<: *app-limits
+    depends_on:
+      sql-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://bench:bench@sql-db:5432/bench
+      PORT: "8000"
+      DB_MAX_CONNS: ${DB_MAX_CONNS:-32}
+      QUERIES_FILE: /app/queries.json
+    volumes:
+      - ./queries/queries.json:/app/queries.json:ro
+    ports:
+      - "127.0.0.1:8102:8000"
+
+  api-node:
+    build: ./apis/node-fastify
+    <<: *app-limits
+    depends_on:
+      sql-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://bench:bench@sql-db:5432/bench
+      PORT: "8000"
+      DB_MAX_CONNS: ${DB_MAX_CONNS:-32}
+      QUERIES_FILE: /app/queries.json
+    volumes:
+      - ./queries/queries.json:/app/queries.json:ro
+    ports:
+      - "127.0.0.1:8103:8000"
+
+  api-python:
+    build: ./apis/python-fastapi
+    <<: *app-limits
+    depends_on:
+      sql-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://bench:bench@sql-db:5432/bench
+      PORT: "8000"
+      DB_MAX_CONNS: ${DB_MAX_CONNS:-32}
+      WEB_CONCURRENCY: "2"
+      QUERIES_FILE: /app/queries.json
+    volumes:
+      - ./queries/queries.json:/app/queries.json:ro
+    ports:
+      - "127.0.0.1:8104:8000"
