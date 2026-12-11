@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>openEHR on SQL vs CDR — Multi-Scale Scaling Benchmark</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+  :root { --bg:#f8fafc; --card:#fff; --text:#0f172a; --muted:#475569; --border:#e2e8f0; --accent:#2563eb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+  .wrap { max-width:1240px; margin:0 auto; padding:32px 24px 64px; }
+  h1 { margin:0 0 8px; font-size:28px; letter-spacing:-0.02em; }
+  .sub { color:var(--muted); font-size:14px; margin:0 0 22px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin-bottom:22px; }
+  .kpi { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px 18px; }
+  .kpi .lbl { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
+  .kpi .val { font-size:28px; font-weight:800; color:var(--accent); margin:4px 0 2px; }
+  .kpi .note { font-size:12px; color:var(--muted); }
+  .scale-links { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:24px; }
+  a.scale-link { display:block; background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px 16px; text-decoration:none; color:var(--text); transition:border-color .15s; }
+  a.scale-link:hover { border-color:var(--accent); }
+  a.scale-link span { font-size:13px; color:var(--muted); }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px 22px; margin-bottom:22px; }
+  .card h2 { margin:0 0 6px; font-size:18px; }
+  .card p.desc { margin:0 0 14px; color:var(--muted); font-size:13.5px; }
+  .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(500px,1fr)); gap:20px; }
+  .chart-box { position:relative; height:320px; }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:center; }
+  button.toggle { border:1px solid var(--border); background:#f1f5f9; color:var(--text); border-radius:6px; padding:5px 11px; font-size:12px; cursor:pointer; }
+  button.toggle.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  /* Heatmap styles */
+  table.heatmap { width:100%; border-collapse:separate; border-spacing:4px; font-size:13px; }
+  table.heatmap th { font-size:12px; font-weight:600; color:var(--muted); padding:6px 8px; text-align:center; }
+  table.heatmap th:first-child { text-align:left; }
+  table.heatmap td { padding:10px 8px; text-align:center; border-radius:6px; font-weight:600; font-variant-numeric:tabular-nums; }
+  table.heatmap td.row-lbl { text-align:left; background:#f8fafc; font-weight:600; color:var(--text); white-space:nowrap; }
+  .hm-instant { background:#dcfce7; color:#166534; }
+  .hm-lag     { background:#fef9c3; color:#854d0e; }
+  .hm-slow    { background:#ffedd5; color:#9a3412; }
+  .hm-bad     { background:#fee2e2; color:#991b1b; }
+  .hm-legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; margin-bottom:12px; color:var(--muted); }
+  .hm-dot { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:5px; }
+  .k6-list { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .k6-list a { font-size:12px; padding:4px 9px; background:#f1f5f9; border:1px solid var(--border); border-radius:6px; text-decoration:none; color:var(--text); }
+  .k6-list a:hover { border-color:var(--accent); color:var(--accent); }
+  footer { color:var(--muted); font-size:12px; margin-top:24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>openEHR on SQL vs CDR — Multi-Scale Benchmark (10k → 250k)</h1>
+  <p class="sub">
+    <strong>Host:</strong> GCP n2-standard-16 (16 vCPU, 64 GB RAM, pd-ssd, Linux x86_64) &nbsp;|&nbsp;
+    <strong>Budgets:</strong> 4.0 CPU / 16 GB RAM per app &amp; per DB (native arm64) &nbsp;|&nbsp;
+    <strong>OLTP:</strong> 50 VUs, 10s warmup + 30s measure
+  </p>
+
+  <div class="kpis" id="kpis"></div>
+  <div class="scale-links"><a class="scale-link" href="small/report.html"><strong>SMALL</strong><br><span>10,000 compositions</span></a><a class="scale-link" href="medium/report.html"><strong>MEDIUM</strong><br><span>50,000 compositions</span></a><a class="scale-link" href="large/report.html"><strong>LARGE</strong><br><span>100,000 compositions</span></a><a class="scale-link" href="xlarge/report.html"><strong>XLARGE</strong><br><span>250,000 compositions</span></a></div>
+
+  <!-- 1. UX-Threshold Latency Heatmap (no log scale needed!) -->
+  <div class="card">
+    <h2>Human UX Latency Heatmap (<span id="hmScaleLbl">XLARGE · 250k</span> · <span id="hmPctLbl">p95</span>)</h2>
+    <p class="desc">Exact latency colored by human perception thresholds — no log axis distortion. Switch scales to watch CDR cells turn orange/red while SQL stays green.</p>
+    <div class="controls" id="hmScaleBtns"></div>
+    <div class="controls">
+      <button class="toggle" id="hmP50" onclick="setHmPct('p50')">p50</button>
+      <button class="toggle active" id="hmP95" onclick="setHmPct('p95')">p95</button>
+      <button class="toggle" id="hmP99" onclick="setHmPct('p99')">p99</button>
+    </div>
+    <div class="hm-legend">
+      <span><span class="hm-dot hm-instant"></span>&lt; 100 ms (Instant)</span>
+      <span><span class="hm-dot hm-lag"></span>100 ms – 1 s (Noticeable pause)</span>
+      <span><span class="hm-dot hm-slow"></span>1 s – 10 s (Spinner / slow)</span>
+      <span><span class="hm-dot hm-bad"></span>&gt; 10 s or TIMEOUT (Unusable interactively)</span>
+    </div>
+    <div id="heatmapContainer"></div>
+  </div>
+
+  <!-- 2. Linear OLAP Chart with All / SQL-only Toggle -->
+  <div class="card">
+    <h2>OLAP / Longitudinal Queries (<span id="splitQueryTitle">Q3 Multi-Entry Join</span> · <span id="splitPctTitle">p95</span>)</h2>
+    <p class="desc">100% linear scale. Toggle <strong>SQL APIs Only</strong> to zoom into the millisecond scale, or click any legend item to hide/show individual targets.</p>
+    <div class="controls" id="splitQueryBtns"></div>
+    <div class="controls">
+      <button class="toggle" id="spP50" onclick="setSplitPct('p50')">p50</button>
+      <button class="toggle active" id="spP95" onclick="setSplitPct('p95')">p95</button>
+      <button class="toggle" id="spP99" onclick="setSplitPct('p99')">p99</button>
+      <span style="width:12px"></span>
+      <button class="toggle active" id="spAll" onclick="setSplitScope('all')">All 6 Targets</button>
+      <button class="toggle" id="spSql" onclick="setSplitScope('sql')">SQL APIs Only</button>
+    </div>
+    <div class="chart-box" style="height:370px"><canvas id="olapZoomChart"></canvas></div>
+  </div>
+
+  <!-- 3. Linear Throughput & Disk Scaling -->
+  <div class="grid-2">
+    <div class="card">
+      <h2>OLTP Chart Reads Scaling (req/s — linear, higher is better)</h2>
+      <p class="desc">True sustained req/s during the 30s measure window at 50 VUs (10k → 250k compositions).</p>
+      <div class="chart-box"><canvas id="readsScaling"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2>OLTP Writes Scaling (req/s — linear, higher is better)</h2>
+      <p class="desc">Multi-table commits at 50 VUs with full Postgres PK/FK/UNIQUE/CHECK constraints active.</p>
+      <div class="chart-box"><canvas id="writesScaling"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>OLTP Mixed 80/20 Scaling (req/s — linear, higher is better)</h2>
+      <p class="desc">80% single-patient chart reads / 20% composition writes at 50 VUs.</p>
+      <div class="chart-box"><canvas id="mixedScaling"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2>PostgreSQL Disk Footprint Scaling (MB — linear, lower is better)</h2>
+      <p class="desc">Total DB size from 10k to 250k compositions (openEHR on SQL stays 7×–8× smaller).</p>
+      <div class="chart-box"><canvas id="storageScaling"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Official k6 Built-In Dashboards (xlarge · 250k compositions)</h2>
+    <p class="desc">Time-series throughput, latency, HTTP breakdown, and checks exported directly by k6 v1.1.0.</p>
+    <div class="k6-list" id="k6Links"></div>
+  </div>
+
+  <footer>
+    Generated by <code>benchmarks/scripts/report_scaling.py</code>. Click any scale card above to open its full per-scale dashboard.
+  </footer>
+</div>
+
+<script>
+const DATA = {"host": "GCP n2-standard-16 (16 vCPU, 64 GB RAM, pd-ssd, Linux x86_64)", "scales": ["small", "medium", "large", "xlarge"], "compositions": {"small": 10000, "medium": 50000, "large": 100000, "xlarge": 250000}, "targets": ["ehrbase", "ferroehr", "api-rust", "api-go", "api-node", "api-python", "api-java", "api-dotnet"], "targetLabels": {"ehrbase": "EHRbase (Java CDR)", "ferroehr": "FerroEHR (Rust CDR)", "api-rust": "Rust (Axum + sqlx)", "api-go": "Go (net/http + pgx)", "api-node": "Node (Fastify + pg)", "api-python": "Python (FastAPI + asyncpg)", "api-java": "Java (Spring Boot + JDBC)", "api-dotnet": ".NET 8 (ASP.NET Core + Dapper)"}, "targetColors": {"ehrbase": "#d97706", "ferroehr": "#dc2626", "api-rust": "#2563eb", "api-go": "#0891b2", "api-node": "#16a34a", "api-python": "#7c3aed", "api-java": "#db2777", "api-dotnet": "#4f46e5"}, "olapQueries": [{"key": "q1_high_bmi_cohort_ms", "label": "Q1 High BMI Cohort"}, {"key": "q2_weight_threshold_cohort_ms", "label": "Q2 Weight > 90kg"}, {"key": "q3_multi_entry_join_ms", "label": "Q3 Multi-Entry Join"}, {"key": "q4_population_agg_ms", "label": "Q4 Population Agg"}, {"key": "q5_longitudinal_patient_summary_ms", "label": "Q5 Longitudinal Timeline"}], "oltp": {"oltp_read": {"ehrbase": {"small": {"rate": 83.53333333333333, "p50": 596.7593675, "p95": 901.6182327500001, "p99": 1073.2953521499899}, "medium": {"rate": 67.0, "p50": 713.246227, "p95": 1119.96854715, "p99": 1319.6037786300003}, "large": {"rate": 74.7, "p50": 680.246903, "p95": 1013.410706, "p99": 1198.7007664}, "xlarge": {"rate": 21.233333333333334, "p50": 2394.089791, "p95": 3703.1130563999986, "p99": 4364.1674694799985}}, "ferroehr": {"small": {"rate": 197.86666666666667, "p50": 222.4575955, "p95": 381.639636, "p99": 401.47922399999993}, "medium": {"rate": 197.33333333333334, "p50": 223.70486849999998, "p95": 383.28800900000005, "p99": 403.52771369000004}, "large": {"rate": 191.4, "p50": 281.661643, "p95": 389.26043669999996, "p99": 459.82444581000544}, "xlarge": {"rate": 192.33333333333334, "p50": 281.1312325, "p95": 388.58543375, "p99": 405.94786546000023}}, "api-rust": {"small": {"rate": 10762.833333333334, "p50": 4.412787, "p95": 5.9878548, "p99": 7.627173319999988}, "medium": {"rate": 10647.533333333333, "p50": 4.432029, "p95": 6.144321, "p99": 8.194981}, "large": {"rate": 10530.666666666666, "p50": 4.500847, "p95": 6.10105135, "p99": 8.143760529999998}, "xlarge": {"rate": 10471.233333333334, "p50": 4.500417, "p95": 6.1590446000000005, "p99": 8.571835560000013}}, "api-go": {"small": {"rate": 14382.9, "p50": 2.565649, "p95": 7.6206474999999925, "p99": 19.702496600000014}, "medium": {"rate": 12966.866666666667, "p50": 2.6173685, "p95": 8.248011, "p99": 28.311229450000006}, "large": {"rate": 12203.033333333333, "p50": 2.740033, "p95": 9.144067, "p99": 29.828996299999954}, "xlarge": {"rate": 11347.0, "p50": 2.8761675, "p95": 10.188710249999998, "p99": 32.520996009999955}}, "api-node": {"small": {"rate": 3852.4666666666667, "p50": 12.913766500000001, "p95": 17.242350449999996, "p99": 19.412170400000004}, "medium": {"rate": 3845.233333333333, "p50": 12.957258, "p95": 17.0750154, "p99": 19.260950200000003}, "large": {"rate": 3803.1, "p50": 13.114762, "p95": 17.2806306, "p99": 19.4151128}, "xlarge": {"rate": 3752.5333333333333, "p50": 13.055919, "p95": 18.118686, "p99": 25.145181}}, "api-python": {"small": {"rate": 5597.666666666667, "p50": 8.5874545, "p95": 11.2899579, "p99": 12.931103689999999}, "medium": {"rate": 5440.633333333333, "p50": 8.90438, "p95": 12.1489384, "p99": 14.010111800000002}, "large": {"rate": 5627.9, "p50": 8.823109, "p95": 12.654069199999995, "p99": 14.65896956}, "xlarge": {"rate": 5703.266666666666, "p50": 8.0637765, "p95": 13.138760499999998, "p99": 16.657915069999998}}, "api-java": {}, "api-dotnet": {}}, "oltp_write": {"ehrbase": {"small": {"rate": 499.7, "p50": 96.815058, "p95": 180.777885, "p99": 202.48910740000002}, "medium": {"rate": 488.3, "p50": 97.544412, "p95": 184.750443, "p99": 205.82897940000007}, "large": {"rate": 492.8333333333333, "p50": 97.545919, "p95": 180.249444, "p99": 200.07900368}, "xlarge": {"rate": 480.6666666666667, "p50": 98.8396385, "p95": 183.43476205, "p99": 201.10495042}}, "ferroehr": {"small": {"rate": 991.8, "p50": 44.563271, "p95": 78.35588569999999, "p99": 101.65975695000003}, "medium": {"rate": 951.4666666666667, "p50": 50.557952, "p95": 75.9892383, "p99": 161.85182399}, "large": {"rate": 853.1, "p50": 65.132598, "p95": 82.6581408, "p99": 175.50658387999812}, "xlarge": {"rate": 815.4, "p50": 69.68487300000001, "p95": 84.12711945000001, "p99": 100.12131651999985}}, "api-rust": {"small": {"rate": 3642.3, "p50": 7.15427, "p95": 53.951238599999996, "p99": 58.49275555999996}, "medium": {"rate": 3533.0666666666666, "p50": 7.5893345, "p95": 54.005783099999995, "p99": 57.72702654999999}, "large": {"rate": 3298.2, "p50": 7.888095, "p95": 55.29769825, "p99": 60.367955100000074}, "xlarge": {"rate": 3101.6666666666665, "p50": 7.9375405, "p95": 58.12420310000001, "p99": 63.05840000999994}}, "api-go": {"small": {"rate": 3708.0666666666666, "p50": 7.147866499999999, "p95": 53.46218445, "p99": 58.23801641999999}, "medium": {"rate": 3616.5666666666666, "p50": 7.331999, "p95": 53.97158219999999, "p99": 58.07091063999997}, "large": {"rate": 3260.6666666666665, "p50": 7.9685749999999995, "p95": 55.41975845, "p99": 59.94801499}, "xlarge": {"rate": 3093.2, "p50": 7.9637645, "p95": 57.326115, "p99": 79.63364730000006}}, "api-node": {"small": {"rate": 1771.8, "p50": 27.650641, "p95": 33.7979761, "p99": 37.91190140000001}, "medium": {"rate": 1775.2666666666667, "p50": 27.5261375, "p95": 33.53830649999999, "p99": 37.305570190000005}, "large": {"rate": 1716.5, "p50": 28.463156, "p95": 34.4379321, "p99": 39.11259149999993}, "xlarge": {"rate": 1715.7, "p50": 27.746223, "p95": 34.7521075, "p99": 66.89232910000065}}, "api-python": {"small": {"rate": 3271.2, "p50": 12.896719000000001, "p95": 28.884715, "p99": 36.950559599999956}, "medium": {"rate": 3197.2, "p50": 13.025672, "p95": 30.46813675, "p99": 42.18239585000004}, "large": {"rate": 3030.133333333333, "p50": 13.3078825, "p95": 33.63339329999999, "p99": 43.59442126}, "xlarge": {"rate": 2786.766666666667, "p50": 11.949118, "p95": 39.4948461, "p99": 81.7350146799999}}, "api-java": {}, "api-dotnet": {}}, "oltp_mixed": {"ehrbase": {"small": {"rate": 101.83333333333333, "p50": 491.554647, "p95": 803.0355115, "p99": 988.4368167000001}, "medium": {"rate": 80.26666666666667, "p50": 600.739382, "p95": 1084.4486877, "p99": 1213.4012142799993}, "large": {"rate": 90.43333333333334, "p50": 512.26457, "p95": 912.4260224000001, "p99": 1107.92083044}, "xlarge": {"rate": 26.466666666666665, "p50": 1911.204082, "p95": 3387.4389919999994, "p99": 4193.5254896900005}}, "ferroehr": {"small": {"rate": 227.03333333333333, "p50": 204.463632, "p95": 316.5675915, "p99": 400.38639399999994}, "medium": {"rate": 251.96666666666667, "p50": 197.432412, "p95": 299.71870889999997, "p99": 382.50772448}, "large": {"rate": 274.8666666666667, "p50": 192.195086, "p95": 288.15090025, "p99": 304.04495985000005}, "xlarge": {"rate": 226.53333333333333, "p50": 204.585461, "p95": 312.854585, "p99": 393.5934009}}, "api-rust": {"small": {"rate": 7488.966666666666, "p50": 4.026705, "p95": 26.152374199999862, "p99": 36.140849920000036}, "medium": {"rate": 6775.466666666666, "p50": 4.136305, "p95": 32.26201329999999, "p99": 42.007698379999994}, "large": {"rate": 6814.433333333333, "p50": 4.382373, "p95": 28.037646799999997, "p99": 38.32314015999999}, "xlarge": {"rate": 6724.8, "p50": 3.876126, "p95": 36.48121339999997, "p99": 44.528261380000004}}, "api-go": {"small": {"rate": 7702.133333333333, "p50": 2.960703, "p95": 34.72736854999997, "p99": 47.09595306999999}, "medium": {"rate": 7018.1, "p50": 3.180308, "p95": 39.84431659999999, "p99": 50.29614347999996}, "large": {"rate": 7419.666666666667, "p50": 2.9661324999999996, "p95": 38.30158934999996, "p99": 48.90542895999993}, "xlarge": {"rate": 6683.6, "p50": 3.2086235, "p95": 41.716146599999995, "p99": 52.12924955999998}}, "api-node": {"small": {"rate": 2971.3333333333335, "p50": 12.425759, "p95": 37.699285100000004, "p99": 42.75429448}, "medium": {"rate": 2964.5333333333333, "p50": 12.502202, "p95": 37.7207145, "p99": 41.70275049999999}, "large": {"rate": 2963.1, "p50": 12.496405, "p95": 38.00845639999999, "p99": 42.32463804000001}, "xlarge": {"rate": 2963.9, "p50": 12.455756, "p95": 37.9912094, "p99": 42.724042479999994}}, "api-python": {"small": {"rate": 4794.266666666666, "p50": 8.526259, "p95": 19.391795149999993, "p99": 23.344193220000044}, "medium": {"rate": 4777.0, "p50": 8.56236, "p95": 19.524067699999993, "p99": 23.360606550000004}, "large": {"rate": 4858.466666666666, "p50": 8.7017875, "p95": 19.628369550000002, "p99": 24.1010729}, "xlarge": {"rate": 4723.466666666666, "p50": 8.6972655, "p95": 19.916372050000007, "p99": 24.62996743}}, "api-java": {}, "api-dotnet": {}}}, "olap": {"q1_high_bmi_cohort_ms": {"ehrbase": {"small": {"p50": 138.48535049999998, "p95": 146.3853155, "p99": 147.09071749999998, "timeout": false}, "medium": {"p50": 1277.6233375000002, "p95": 1490.48274215, "p99": 1504.82529803, "timeout": false}, "large": {"p50": 2055.839108, "p95": 2416.658697499999, "p99": 2580.8794115, "timeout": false}, "xlarge": {"p50": 2256.177378, "p95": 6041.64689355, "p99": 6194.65179711, "timeout": false}}, "ferroehr": {"small": {"p50": 481.99999449999996, "p95": 494.79690315, "p99": 496.63480863, "timeout": false}, "medium": {"p50": 2400.156587, "p95": 2714.47041055, "p99": 2714.66372371, "timeout": false}, "large": {"p50": 4740.839613, "p95": 4860.624450349999, "p99": 4887.5140804699995, "timeout": false}, "xlarge": {"p50": 15991.766589500001, "p95": 17330.8191295, "p99": 17561.5819787, "timeout": false}}, "api-rust": {"small": {"p50": 2.7283735, "p95": 3.3618724, "p99": 3.39778168, "timeout": false}, "medium": {"p50": 1.9657795, "p95": 2.3012261499999997, "p99": 2.3322772300000003, "timeout": false}, "large": {"p50": 2.8727855, "p95": 3.5431057, "p99": 3.55905874, "timeout": false}, "xlarge": {"p50": 1.817825, "p95": 2.8845711, "p99": 2.92467582, "timeout": false}}, "api-go": {"small": {"p50": 1.359657, "p95": 2.3478841999999993, "p99": 2.53177364, "timeout": false}, "medium": {"p50": 1.3116295, "p95": 2.2185351999999994, "p99": 2.48629024, "timeout": false}, "large": {"p50": 1.3093785, "p95": 2.0378858499999994, "p99": 2.2312515700000004, "timeout": false}, "xlarge": {"p50": 1.4153145, "p95": 9.964678949999987, "p99": 14.607429390000004, "timeout": false}}, "api-node": {"small": {"p50": 2.367661, "p95": 3.1739736999999995, "p99": 3.35933554, "timeout": false}, "medium": {"p50": 2.5639955, "p95": 3.153237, "p99": 3.2413506, "timeout": false}, "large": {"p50": 2.50779, "p95": 3.1626440999999996, "p99": 3.31402482, "timeout": false}, "xlarge": {"p50": 2.8617565000000003, "p95": 3.9161018499999996, "p99": 4.14481237, "timeout": false}}, "api-python": {"small": {"p50": 2.543095, "p95": 3.90523365, "p99": 3.91423473, "timeout": false}, "medium": {"p50": 3.058089, "p95": 35.605709250000004, "p99": 35.63740185, "timeout": false}, "large": {"p50": 2.5497414999999997, "p95": 33.763513350000004, "p99": 33.80313387, "timeout": false}, "xlarge": {"p50": 2.7311734999999997, "p95": 20.026486449999965, "p99": 30.931987690000007, "timeout": false}}, "api-java": {}, "api-dotnet": {}}, "q2_weight_threshold_cohort_ms": {"ehrbase": {"small": {"p50": 153.39693499999998, "p95": 169.6994959, "p99": 169.70060398, "timeout": false}, "medium": {"p50": 1301.373964, "p95": 1552.29078055, "p99": 1579.9154961099998, "timeout": false}, "large": {"p50": 2087.2604174999997, "p95": 2597.5198918, "p99": 2657.93349196, "timeout": false}, "xlarge": {"p50": 3159.4810245, "p95": 6269.83593685, "p99": 6395.12865457, "timeout": false}}, "ferroehr": {"small": {"p50": 528.6169809999999, "p95": 551.3445037, "p99": 553.71531034, "timeout": false}, "medium": {"p50": 2716.4414699999998, "p95": 2877.0481508499997, "p99": 2897.52268537, "timeout": false}, "large": {"p50": 5206.06439, "p95": 5693.89875725, "p99": 5702.5093434499995, "timeout": false}, "xlarge": {"p50": 17837.3040515, "p95": 26195.2314825, "p99": 27105.6597997, "timeout": false}}, "api-rust": {"small": {"p50": 4.269558, "p95": 4.9933255999999995, "p99": 4.99871552, "timeout": false}, "medium": {"p50": 8.492925, "p95": 8.83948115, "p99": 8.905776229999999, "timeout": false}, "large": {"p50": 13.718781, "p95": 14.2756513, "p99": 14.28167986, "timeout": false}, "xlarge": {"p50": 20.4898065, "p95": 37.371409199999995, "p99": 38.61243864, "timeout": false}}, "api-go": {"small": {"p50": 3.7997585000000003, "p95": 6.93730845, "p99": 7.01758089, "timeout": false}, "medium": {"p50": 8.108076, "p95": 9.319111299999998, "p99": 9.653647059999999, "timeout": false}, "large": {"p50": 11.940487999999998, "p95": 12.926996849999998, "p99": 13.14101217, "timeout": false}, "xlarge": {"p50": 18.8429885, "p95": 21.4002248, "p99": 21.51326336, "timeout": false}}, "api-node": {"small": {"p50": 6.889183, "p95": 7.3487243499999995, "p99": 7.35538327, "timeout": false}, "medium": {"p50": 8.6760475, "p95": 9.55432635, "p99": 9.55707567, "timeout": false}, "large": {"p50": 12.6458205, "p95": 13.247001599999999, "p99": 13.39655712, "timeout": false}, "xlarge": {"p50": 20.764735, "p95": 24.3004124, "p99": 24.55379768, "timeout": false}}, "api-python": {"small": {"p50": 4.7712485000000004, "p95": 5.5768931, "p99": 5.57925542, "timeout": false}, "medium": {"p50": 10.4647225, "p95": 12.241844200000001, "p99": 12.24972964, "timeout": false}, "large": {"p50": 13.183613000000001, "p95": 14.856995549999999, "p99": 14.866449509999999, "timeout": false}, "xlarge": {"p50": 20.801065, "p95": 30.553335249999996, "p99": 32.264154250000004, "timeout": false}}, "api-java": {}, "api-dotnet": {}}, "q3_multi_entry_join_ms": {"ehrbase": {"small": {"p50": 305.1142695, "p95": 324.31162305000004, "p99": 324.81101901000005, "timeout": false}, "medium": {"p50": 2064.66289, "p95": 2608.7650382999996, "p99": 2680.4913972599998, "timeout": false}, "large": {"p50": 7002.459283, "p95": 7847.143699599999, "p99": 8046.322271919999, "timeout": false}, "xlarge": {"p50": 4350.3785615, "p95": 13763.1024647, "p99": 13856.15550014, "timeout": false}}, "ferroehr": {"small": {"p50": 1081.336301, "p95": 1118.5853042, "p99": 1120.5096064400002, "timeout": false}, "medium": {"p50": 4861.8384745, "p95": 5113.8642057, "p99": 5125.36045074, "timeout": false}, "large": {"p50": 55790.696948, "p95": 58067.16299985, "p99": 58628.06466717, "timeout": false}, "xlarge": {"p50": 120000.8144615, "p95": 120001.03350925, "p99": 120001.04271305, "timeout": true}}, "api-rust": {"small": {"p50": 11.656013, "p95": 12.79073515, "p99": 12.89272783, "timeout": false}, "medium": {"p50": 30.711413999999998, "p95": 31.5898589, "p99": 31.63495898, "timeout": false}, "large": {"p50": 43.8950175, "p95": 52.45608705, "p99": 52.49582781, "timeout": false}, "xlarge": {"p50": 61.886120000000005, "p95": 69.7800583, "p99": 70.80194206, "timeout": false}}, "api-go": {"small": {"p50": 18.917143, "p95": 20.03904045, "p99": 20.21531769, "timeout": false}, "medium": {"p50": 30.3058945, "p95": 31.31717375, "p99": 31.34234675, "timeout": false}, "large": {"p50": 41.5569615, "p95": 42.383428949999995, "p99": 42.46060899, "timeout": false}, "xlarge": {"p50": 63.284119000000004, "p95": 76.07857215, "p99": 76.10510163, "timeout": false}}, "api-node": {"small": {"p50": 21.287447, "p95": 22.70080305, "p99": 22.74075981, "timeout": false}, "medium": {"p50": 33.190053500000005, "p95": 34.6159683, "p99": 34.76395926, "timeout": false}, "large": {"p50": 42.6998825, "p95": 43.2909958, "p99": 43.35085516, "timeout": false}, "xlarge": {"p50": 71.41074449999999, "p95": 80.79797895, "p99": 81.05055819, "timeout": false}}, "api-python": {"small": {"p50": 11.9681285, "p95": 13.465593649999999, "p99": 13.47630113, "timeout": false}, "medium": {"p50": 37.296583, "p95": 38.343290700000004, "p99": 38.354779740000005, "timeout": false}, "large": {"p50": 42.8223555, "p95": 44.86785765, "p99": 44.89696833, "timeout": false}, "xlarge": {"p50": 58.4508795, "p95": 71.06544899999999, "p99": 74.4767442, "timeout": false}}, "api-java": {}, "api-dotnet": {}}, "q4_population_agg_ms": {"ehrbase": {"small": {"p50": 2899.3712265000004, "p95": 2936.55666295, "p99": 2942.50931659, "timeout": false}, "medium": {"p50": 19287.403087, "p95": 21134.8454116, "p99": 21419.98346632, "timeout": false}, "large": {"p50": 71756.30625600001, "p95": 76592.14122315, "p99": 77803.47019983, "timeout": false}, "xlarge": {"p50": 1663.8341340000002, "p95": 120000.75261695, "p99": 120000.85648739, "timeout": true}}, "ferroehr": {"small": {"p50": 8310.4307725, "p95": 8426.75259705, "p99": 8432.86650981, "timeout": false}, "medium": {"p50": 120000.83973800001, "p95": 120001.12852635, "p99": 120001.13846047, "timeout": true}, "large": {"p50": 16122.0742695, "p95": 16227.5350362, "p99": 16246.865871240001, "timeout": false}, "xlarge": {"p50": 46572.9375405, "p95": 48289.2837516, "p99": 48525.94046472, "timeout": false}}, "api-rust": {"small": {"p50": 2.0939984999999997, "p95": 2.28176715, "p99": 2.28983583, "timeout": false}, "medium": {"p50": 6.7778725, "p95": 7.0431982, "p99": 7.14339484, "timeout": false}, "large": {"p50": 13.9018355, "p95": 14.04099485, "p99": 14.08209497, "timeout": false}, "xlarge": {"p50": 20.1453985, "p95": 43.07536855, "p99": 43.19667451, "timeout": false}}, "api-go": {"small": {"p50": 2.663913, "p95": 3.3491896, "p99": 3.3761867199999998, "timeout": false}, "medium": {"p50": 6.905567, "p95": 7.24466545, "p99": 7.26343549, "timeout": false}, "large": {"p50": 13.331269500000001, "p95": 14.1769664, "p99": 14.353923680000001, "timeout": false}, "xlarge": {"p50": 18.456326500000003, "p95": 37.129084399999996, "p99": 37.17737768, "timeout": false}}, "api-node": {"small": {"p50": 3.0958040000000002, "p95": 3.9481478500000002, "p99": 4.017961570000001, "timeout": false}, "medium": {"p50": 7.2554675, "p95": 7.84609165, "p99": 7.846330330000001, "timeout": false}, "large": {"p50": 13.821393, "p95": 14.2122875, "p99": 14.231435900000001, "timeout": false}, "xlarge": {"p50": 20.796967000000002, "p95": 36.311569399999996, "p99": 36.49065068, "timeout": false}}, "api-python": {"small": {"p50": 2.548368, "p95": 2.9793848, "p99": 2.9822849600000003, "timeout": false}, "medium": {"p50": 8.618123, "p95": 8.8404205, "p99": 8.8501657, "timeout": false}, "large": {"p50": 14.187861999999999, "p95": 14.669327149999999, "p99": 14.68607183, "timeout": false}, "xlarge": {"p50": 19.3922615, "p95": 35.45335444999999, "p99": 39.516242090000006, "timeout": false}}, "api-java": {}, "api-dotnet": {}}, "q5_longitudinal_patient_summary_ms": {"ehrbase": {"small": {"p50": 51.9207765, "p95": 53.6552767, "p99": 53.71651774, "timeout": false}, "medium": {"p50": 2561.135154, "p95": 3239.293526, "p99": 3280.4121932, "timeout": false}, "large": {"p50": 3027.546829, "p95": 4966.723753249999, "p99": 5077.2525138500005, "timeout": false}, "xlarge": {"p50": 2947.7982810000003, "p95": 7561.464898549993, "p99": 9837.020103710001, "timeout": false}}, "ferroehr": {"small": {"p50": 1001.1204745, "p95": 1021.0793663, "p99": 1028.7534020599999, "timeout": false}, "medium": {"p50": 3785.574075, "p95": 3852.5213407, "p99": 3860.93812334, "timeout": false}, "large": {"p50": 7226.6093995, "p95": 7660.0299889, "p99": 7693.06814578, "timeout": false}, "xlarge": {"p50": 27090.8956555, "p95": 28754.62215485, "p99": 28757.436584569998, "timeout": false}}, "api-rust": {"small": {"p50": 3.973649, "p95": 5.190728649999999, "p99": 5.59505293, "timeout": false}, "medium": {"p50": 5.2467095, "p95": 5.5243847, "p99": 5.5797937399999995, "timeout": false}, "large": {"p50": 6.3482075, "p95": 6.54740175, "p99": 6.58935075, "timeout": false}, "xlarge": {"p50": 5.844529, "p95": 6.149807249999999, "p99": 6.16713585, "timeout": false}}, "api-go": {"small": {"p50": 3.2962145, "p95": 4.23331415, "p99": 4.244018029999999, "timeout": false}, "medium": {"p50": 3.624283, "p95": 4.1137774, "p99": 4.18991308, "timeout": false}, "large": {"p50": 3.7374739999999997, "p95": 3.8526987499999996, "p99": 3.88053575, "timeout": false}, "xlarge": {"p50": 4.0144795, "p95": 14.03294829999998, "p99": 20.30859286, "timeout": false}}, "api-node": {"small": {"p50": 4.718278, "p95": 6.534681249999999, "p99": 6.63791305, "timeout": false}, "medium": {"p50": 5.280024, "p95": 5.9444994, "p99": 5.99038788, "timeout": false}, "large": {"p50": 5.2187895, "p95": 5.76144235, "p99": 5.80176127, "timeout": false}, "xlarge": {"p50": 6.1551659999999995, "p95": 24.944973249999997, "p99": 25.32246025, "timeout": false}}, "api-python": {"small": {"p50": 5.516663, "p95": 6.06849795, "p99": 6.07155399, "timeout": false}, "medium": {"p50": 7.0273785, "p95": 8.9189036, "p99": 8.954051119999999, "timeout": false}, "large": {"p50": 6.1726054999999995, "p95": 7.514975099999999, "p99": 7.78131822, "timeout": false}, "xlarge": {"p50": 6.429005500000001, "p95": 7.286907099999999, "p99": 7.61714302, "timeout": false}}, "api-java": {}, "api-dotnet": {}}}, "storage": {"small": {"sql-db (openEHR on SQL)": 27.64, "ehrbase-db (EHRbase)": 165.78, "ferroehr-db (FerroEHR)": 152.74}, "medium": {"sql-db (openEHR on SQL)": 107.53, "ehrbase-db (EHRbase)": 788.13, "ferroehr-db (FerroEHR)": 698.69}, "large": {"sql-db (openEHR on SQL)": 205.47, "ehrbase-db (EHRbase)": 1567.65, "ferroehr-db (FerroEHR)": 1380.22}, "xlarge": {"sql-db (openEHR on SQL)": 488.8, "ehrbase-db (EHRbase)": 3899.75, "ferroehr-db (FerroEHR)": 3429.78}}, "k6Links": {"small": [], "medium": [], "large": [], "xlarge": ["k6_olap_queries_ehrbase.html", "k6_olap_queries_ferroehr.html", "k6_oltp_mixed_api-go.html", "k6_oltp_mixed_api-node.html", "k6_oltp_mixed_api-python.html", "k6_oltp_mixed_api-rust.html", "k6_oltp_mixed_ehrbase.html", "k6_oltp_mixed_ferroehr.html", "k6_oltp_read_api-go.html", "k6_oltp_read_api-node.html", "k6_oltp_read_api-python.html", "k6_oltp_read_api-rust.html", "k6_oltp_read_ehrbase.html", "k6_oltp_read_ferroehr.html", "k6_oltp_write_api-go.html", "k6_oltp_write_api-node.html", "k6_oltp_write_api-python.html", "k6_oltp_write_api-rust.html", "k6_oltp_write_ehrbase.html", "k6_oltp_write_ferroehr.html"]}};
+const SQL_TARGETS = DATA.targets.filter(t => t.startsWith('api-'));
+const xAxisCfg = {
+  type: 'linear',
+  min: 0,
+  max: Math.max(...DATA.scales.map(s => DATA.compositions[s])) * 1.04,
+  title: { display: true, text: 'Compositions' },
+  ticks: { callback: v => v === 0 ? '0' : (v / 1000) + 'k' }
+};
+
+function fmtLat(ms, timeout) {
+  if (timeout) return 'TIMEOUT';
+  if (ms == null) return '—';
+  if (ms >= 1000) return (ms / 1000).toFixed(2) + ' s';
+  if (ms >= 10) return ms.toFixed(0) + ' ms';
+  return ms.toFixed(1) + ' ms';
+}
+
+function hmClass(ms, timeout) {
+  if (timeout || ms >= 10000) return 'hm-bad';
+  if (ms >= 1000) return 'hm-slow';
+  if (ms >= 100) return 'hm-lag';
+  return 'hm-instant';
+}
+
+// Speedup KPI cards at largest scale
+(function renderKpis() {
+  const top = DATA.scales[DATA.scales.length - 1];
+  const bestReadSql = Math.max(...SQL_TARGETS.map(t => DATA.oltp.oltp_read[t]?.[top]?.rate || 0));
+  const ehrRead = DATA.oltp.oltp_read.ehrbase?.[top]?.rate || 1;
+  const ferroRead = DATA.oltp.oltp_read.ferroehr?.[top]?.rate || 1;
+
+  const bestWriteSql = Math.max(...SQL_TARGETS.map(t => DATA.oltp.oltp_write[t]?.[top]?.rate || 0));
+  const bestWriteCdr = Math.max(DATA.oltp.oltp_write.ehrbase?.[top]?.rate || 1, DATA.oltp.oltp_write.ferroehr?.[top]?.rate || 1);
+
+  const sqlDb = DATA.storage[top]?.['sql-db (openEHR on SQL)'] || 1;
+  const ehrDb = DATA.storage[top]?.['ehrbase-db (EHRbase)'] || 0;
+  const ferroDb = DATA.storage[top]?.['ferroehr-db (FerroEHR)'] || 0;
+
+  const bestQ3Sql = Math.min(...SQL_TARGETS.map(t => DATA.olap.q3_multi_entry_join_ms[t]?.[top]?.p95 || 1e9));
+  const ehrQ3 = DATA.olap.q3_multi_entry_join_ms.ehrbase?.[top]?.p95 || 1;
+
+  const cards = [
+    { lbl: `Chart Reads (${top})`, val: `${(bestReadSql/ferroRead).toFixed(0)}× / ${(bestReadSql/ehrRead).toFixed(0)}×`, note: `Faster than FerroEHR / EHRbase (${bestReadSql.toFixed(0)} req/s)` },
+    { lbl: `OLAP Join Q3 p95 (${top})`, val: `${(ehrQ3/bestQ3Sql).toFixed(0)}×`, note: `${fmtLat(bestQ3Sql)} SQL vs ${fmtLat(ehrQ3)} EHRbase` },
+    { lbl: `Composition Writes (${top})`, val: `${(bestWriteSql/bestWriteCdr).toFixed(1)}×`, note: `${bestWriteSql.toFixed(0)} vs ${bestWriteCdr.toFixed(0)} req/s (full PG constraints)` },
+    { lbl: `Disk Footprint (${top})`, val: `${(ferroDb/sqlDb).toFixed(1)}× – ${(ehrDb/sqlDb).toFixed(1)}×`, note: `Smaller DB (${sqlDb.toFixed(0)} MB vs ${(ferroDb/1024).toFixed(1)}–${(ehrDb/1024).toFixed(1)} GB)` },
+  ];
+  document.getElementById('kpis').innerHTML = cards.map(c =>
+    `<div class="kpi"><div class="lbl">${c.lbl}</div><div class="val">${c.val}</div><div class="note">${c.note}</div></div>`
+  ).join('');
+})();
+
+// 1. Heatmap Matrix
+let hmScale = DATA.scales[DATA.scales.length - 1];
+let hmPct = 'p95';
+
+const hmScaleBtns = document.getElementById('hmScaleBtns');
+DATA.scales.forEach(sc => {
+  const b = document.createElement('button');
+  b.className = 'toggle' + (sc === hmScale ? ' active' : '');
+  b.textContent = `${sc.toUpperCase()} (${(DATA.compositions[sc]/1000).toFixed(0)}k)`;
+  b.onclick = () => {
+    hmScale = sc;
+    Array.from(hmScaleBtns.children).forEach(el => el.classList.toggle('active', el === b));
+    renderHeatmap();
+  };
+  hmScaleBtns.appendChild(b);
+});
+
+function setHmPct(p) {
+  hmPct = p;
+  ['p50', 'p95', 'p99'].forEach(k => document.getElementById('hm' + k.toUpperCase()).classList.toggle('active', k === p));
+  renderHeatmap();
+}
+
+function renderHeatmap() {
+  document.getElementById('hmScaleLbl').textContent = `${hmScale.toUpperCase()} · ${(DATA.compositions[hmScale]/1000).toFixed(0)}k`;
+  document.getElementById('hmPctLbl').textContent = hmPct;
+
+  const cols = [
+    { label: 'Chart Read', get: t => ({ ms: DATA.oltp.oltp_read[t]?.[hmScale]?.[hmPct], timeout: false }) },
+    { label: 'Write',      get: t => ({ ms: DATA.oltp.oltp_write[t]?.[hmScale]?.[hmPct], timeout: false }) },
+    ...DATA.olapQueries.map(q => ({
+      label: q.label.replace(' Cohort', '').replace(' Longitudinal', ''),
+      get: t => ({
+        ms: DATA.olap[q.key]?.[t]?.[hmScale]?.[hmPct],
+        timeout: !!DATA.olap[q.key]?.[t]?.[hmScale]?.timeout,
+      })
+    }))
+  ];
+
+  const head = '<tr><th>Target</th>' + cols.map(c => `<th>${c.label}</th>`).join('') + '</tr>';
+  const body = DATA.targets.map(t => {
+    const cells = cols.map(c => {
+      const { ms, timeout } = c.get(t);
+      return `<td class="${hmClass(ms, timeout)}">${fmtLat(ms, timeout)}</td>`;
+    }).join('');
+    return `<tr><td class="row-lbl">${DATA.targetLabels[t]}</td>${cells}</tr>`;
+  }).join('');
+  document.getElementById('heatmapContainer').innerHTML = `<table class="heatmap"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+}
+renderHeatmap();
+
+// 2. Linear OLAP Chart with All / SQL-only toggle
+let splitQuery = 'q3_multi_entry_join_ms';
+let splitPct = 'p95';
+let splitScope = 'all';
+
+const splitQueryBtns = document.getElementById('splitQueryBtns');
+DATA.olapQueries.forEach(q => {
+  const b = document.createElement('button');
+  b.className = 'toggle' + (q.key === splitQuery ? ' active' : '');
+  b.textContent = q.label;
+  b.onclick = () => {
+    splitQuery = q.key;
+    document.getElementById('splitQueryTitle').textContent = q.label;
+    Array.from(splitQueryBtns.children).forEach(el => el.classList.toggle('active', el === b));
+    updateOlap();
+  };
+  splitQueryBtns.appendChild(b);
+});
+
+function olapDatasets() {
+  const list = splitScope === 'sql' ? SQL_TARGETS : DATA.targets;
+  return list.map(t => ({
+    label: DATA.targetLabels[t],
+    data: DATA.scales.map(s => {
+      const v = DATA.olap[splitQuery]?.[t]?.[s]?.[splitPct];
+      return { x: DATA.compositions[s], y: v != null ? +v.toFixed(2) : null };
+    }),
+    borderColor: DATA.targetColors[t],
+    backgroundColor: DATA.targetColors[t],
+    tension: 0,
+    borderWidth: 2.5,
+    pointRadius: 4,
+  }));
+}
+
+const olapChart = new Chart(document.getElementById('olapZoomChart'), {
+  type: 'line',
+  data: { datasets: olapDatasets() },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom' },
+      tooltip: {
+        callbacks: {
+          title: items => `${(items[0].parsed.x / 1000).toFixed(0)}k compositions`,
+          label: ctx => `${ctx.dataset.label}: ${fmtLat(ctx.parsed.y, false)}`
+        }
+      }
+    },
+    scales: {
+      x: xAxisCfg,
+      y: {
+        beginAtZero: true,
+        title: { display: true, text: 'latency (lower is better)' },
+        ticks: { callback: v => v >= 1000 ? (v / 1000).toFixed(1) + ' s' : v + ' ms' }
+      }
+    }
+  }
+});
+
+function updateOlap() {
+  olapChart.data.datasets = olapDatasets();
+  olapChart.update();
+}
+
+function setSplitPct(p) {
+  splitPct = p;
+  document.getElementById('splitPctTitle').textContent = p;
+  ['p50', 'p95', 'p99'].forEach(k => document.getElementById('sp' + k.toUpperCase()).classList.toggle('active', k === p));
+  updateOlap();
+}
+
+function setSplitScope(sc) {
+  splitScope = sc;
+  document.getElementById('spAll').classList.toggle('active', sc === 'all');
+  document.getElementById('spSql').classList.toggle('active', sc === 'sql');
+  updateOlap();
+}
+
+// 3. Linear Throughput & Storage Charts
+function lineDatasets(seriesByTarget, field) {
+  return DATA.targets.map(t => ({
+    label: DATA.targetLabels[t],
+    data: DATA.scales.map(s => ({ x: DATA.compositions[s], y: seriesByTarget[t]?.[s]?.[field] ?? null })),
+    borderColor: DATA.targetColors[t],
+    backgroundColor: DATA.targetColors[t],
+    tension: 0,
+    borderWidth: 2.5,
+    pointRadius: 4,
+  }));
+}
+
+['readsScaling', 'writesScaling', 'mixedScaling'].forEach((id, idx) => {
+  const wk = ['oltp_read', 'oltp_write', 'oltp_mixed'][idx];
+  new Chart(document.getElementById(id), {
+    type: 'line',
+    data: { datasets: lineDatasets(DATA.oltp[wk], 'rate') },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom' } },
+      scales: { x: xAxisCfg, y: { beginAtZero: true, title: { display: true, text: 'req/s' } } }
+    }
+  });
+});
+
+const dbKeys = Object.keys(DATA.storage[DATA.scales[0]] || {});
+const dbColors = {
+  'sql-db (openEHR on SQL)': '#2563eb',
+  'ehrbase-db (EHRbase)': '#d97706',
+  'ferroehr-db (FerroEHR)': '#dc2626',
+};
+new Chart(document.getElementById('storageScaling'), {
+  type: 'line',
+  data: {
+    datasets: dbKeys.map(k => ({
+      label: k,
+      data: DATA.scales.map(s => ({ x: DATA.compositions[s], y: DATA.storage[s]?.[k] ?? null })),
+      borderColor: dbColors[k] || '#64748b',
+      backgroundColor: dbColors[k] || '#64748b',
+      tension: 0,
+      borderWidth: 2.5,
+      pointRadius: 4,
+    }))
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: xAxisCfg, y: { beginAtZero: true, title: { display: true, text: 'Total DB Size (MB)' } } } }
+});
+
+const xLinks = DATA.k6Links.xlarge || [];
+document.getElementById('k6Links').innerHTML = xLinks.map(f =>
+  `<a href="xlarge/${f}" target="_blank">${f.replace('k6_', '').replace('.html', '')}</a>`
+).join('') || '<span>No k6 dashboards exported.</span>';
+</script>
+</body>
+</html>

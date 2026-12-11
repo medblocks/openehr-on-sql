@@ -1,0 +1,7 @@
+{
+  "scale": "xlarge",
+  "patients": 25000,
+  "visits_per_patient": 10,
+  "compositions": 250000,
+  "seed": 42
+}

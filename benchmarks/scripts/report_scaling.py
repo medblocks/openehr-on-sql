@@ -22,7 +22,7 @@ SRC_DIR = Path(os.environ.get("BENCH_REPORTS_SRC", str(BENCH_DIR / "reports")))
 OUT_DIR = Path(os.environ.get("BENCH_REPORTS_OUT", str(BENCH_DIR / "reports")))
 
 SCALES = ["small", "medium", "large", "xlarge"]
-TARGETS = ["ehrbase", "ferroehr", "api-rust", "api-go", "api-node", "api-python"]
+TARGETS = ["ehrbase", "ferroehr", "api-rust", "api-go", "api-node", "api-python", "api-java", "api-dotnet"]
 TARGET_LABELS = {
     "ehrbase": "EHRbase (Java CDR)",
     "ferroehr": "FerroEHR (Rust CDR)",
@@ -30,6 +30,8 @@ TARGET_LABELS = {
     "api-go": "Go (net/http + pgx)",
     "api-node": "Node (Fastify + pg)",
     "api-python": "Python (FastAPI + asyncpg)",
+    "api-java": "Java (Spring Boot + JDBC)",
+    "api-dotnet": ".NET 8 (ASP.NET Core + Dapper)",
 }
 TARGET_COLORS = {
     "ehrbase": "#d97706",
@@ -38,6 +40,8 @@ TARGET_COLORS = {
     "api-go": "#0891b2",
     "api-node": "#16a34a",
     "api-python": "#7c3aed",
+    "api-java": "#db2777",
+    "api-dotnet": "#4f46e5",
 }
 OLAP_QUERIES = [
     ("q1_high_bmi_cohort_ms", "Q1 High BMI Cohort"),
@@ -74,7 +78,7 @@ def collect_data() -> dict[str, Any]:
     measure_secs = parse_duration_secs(os.environ.get("BENCH_DURATION", "30s"))
     scales_present = []
     out: dict[str, Any] = {
-        "host": f"{platform.platform()} ({platform.machine()})",
+        "host": os.environ.get("BENCH_HOST", f"{platform.platform()} ({platform.machine()})"),
         "scales": [],
         "compositions": {},
         "targets": TARGETS,
