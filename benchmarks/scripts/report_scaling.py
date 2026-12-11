@@ -241,7 +241,7 @@ def build_html(data: dict[str, Any]) -> str:
   <!-- 2. Interactive Zoomable Linear Chart for OLAP Queries -->
   <div class="card">
     <h2>OLAP / Longitudinal Queries — Interactive Zoomable Chart (<span id="splitQueryTitle">Q3 Multi-Entry Join</span> · <span id="splitPctTitle">p95</span>)</h2>
-    <p class="desc">100% linear scale. <strong>Drag any box</strong> or <strong>scroll</strong> to zoom in, click legend items to toggle series, or use <strong>SQL APIs Only</strong> to snap straight to the millisecond scale.</p>
+    <p class="desc">100% linear scale. <strong>Scroll / pinch</strong> to zoom, <strong>click-and-drag</strong> to pan, <strong>Shift + drag</strong> to box-zoom, <strong>double-click</strong> to reset, or toggle <strong>SQL APIs Only</strong>.</p>
     <div class="controls" id="splitQueryBtns"></div>
     <div class="controls">
       <button class="toggle" id="spP50" onclick="setSplitPct('p50')">p50</button>
@@ -403,10 +403,11 @@ let splitScope = 'all';
 const zoomPluginOpts = {{
   zoom: {{
     wheel: {{ enabled: true }},
-    drag: {{ enabled: true, backgroundColor: 'rgba(37, 99, 235, 0.12)', borderColor: '#2563eb', borderWidth: 1 }},
+    pinch: {{ enabled: true }},
+    drag: {{ enabled: true, modifierKey: 'shift', backgroundColor: 'rgba(37, 99, 235, 0.12)', borderColor: '#2563eb', borderWidth: 1 }},
     mode: 'y',
   }},
-  pan: {{ enabled: true, modifierKey: 'shift', mode: 'y' }},
+  pan: {{ enabled: true, mode: 'y' }},
 }};
 
 const splitQueryBtns = document.getElementById('splitQueryBtns');
@@ -439,7 +440,8 @@ function olapDatasets() {{
   }}));
 }}
 
-const olapChart = new Chart(document.getElementById('olapZoomChart'), {{
+const olapCanvas = document.getElementById('olapZoomChart');
+const olapChart = new Chart(olapCanvas, {{
   type: 'line',
   data: {{ labels: xLabels, datasets: olapDatasets() }},
   options: {{
@@ -462,6 +464,7 @@ const olapChart = new Chart(document.getElementById('olapZoomChart'), {{
     }}
   }}
 }});
+olapCanvas.addEventListener('dblclick', () => olapChart.resetZoom());
 
 function updateOlap() {{
   olapChart.resetZoom('none');
@@ -498,7 +501,8 @@ function lineDatasets(seriesByTarget, field) {{
 
 ['readsScaling', 'writesScaling', 'mixedScaling'].forEach((id, idx) => {{
   const wk = ['oltp_read', 'oltp_write', 'oltp_mixed'][idx];
-  new Chart(document.getElementById(id), {{
+  const el = document.getElementById(id);
+  const ch = new Chart(el, {{
     type: 'line',
     data: {{ labels: xLabels, datasets: lineDatasets(DATA.oltp[wk], 'rate') }},
     options: {{
@@ -507,6 +511,7 @@ function lineDatasets(seriesByTarget, field) {{
       scales: {{ y: {{ beginAtZero: true, title: {{ display: true, text: 'req/s' }} }} }}
     }}
   }});
+  el.addEventListener('dblclick', () => ch.resetZoom());
 }});
 
 const dbKeys = Object.keys(DATA.storage[DATA.scales[0]] || {{}});
