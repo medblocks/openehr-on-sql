@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Generate a unified multi-scale scaling comparison dashboard across small, medium, large, and xlarge.
 
-Reads benchmarks/reports/{small,medium,large,xlarge}/ (or benchmarks/results/) and writes:
-  - benchmarks/reports/SCALING.md
-  - benchmarks/reports/index.html
+Uses intuitive, non-log visualizations:
+  - Speedup multiplier KPI cards
+  - UX-threshold color-coded latency heatmap (Target x Workload/Query)
+  - Two-panel linear split (All 6 targets linear + Zoomed 4 SQL APIs linear)
+  - Linear throughput & disk footprint scaling curves
 """
 
 from __future__ import annotations
@@ -106,7 +108,11 @@ def collect_data() -> dict[str, Any]:
                     continue
                 lat = metric_vals(s, lat_m)
                 cnt = metric_vals(s, cnt_m)
-                rate = (float(cnt["count"]) / measure_secs) if (cnt.get("count") is not None and measure_secs > 0) else cnt.get("rate")
+                rate = (
+                    (float(cnt["count"]) / measure_secs)
+                    if (cnt.get("count") is not None and measure_secs > 0)
+                    else cnt.get("rate")
+                )
                 out["oltp"][w][t][sc] = {
                     "rate": rate,
                     "p50": lat.get("med"),
@@ -137,8 +143,7 @@ def collect_data() -> dict[str, Any]:
                 k: round(v["database_bytes"] / (1024 * 1024), 2) for k, v in st.items()
             }
 
-        k6_files = sorted(p.name for p in d.glob("k6_*.html"))
-        out["k6Links"][sc] = k6_files
+        out["k6Links"][sc] = sorted(p.name for p in d.glob("k6_*.html"))
 
     out["scales"] = scales_present
     return out
@@ -162,22 +167,38 @@ def build_html(data: dict[str, Any]) -> str:
   :root {{ --bg:#f8fafc; --card:#fff; --text:#0f172a; --muted:#475569; --border:#e2e8f0; --accent:#2563eb; }}
   * {{ box-sizing:border-box; }}
   body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }}
-  .wrap {{ max-width:1200px; margin:0 auto; padding:32px 24px 64px; }}
+  .wrap {{ max-width:1240px; margin:0 auto; padding:32px 24px 64px; }}
   h1 {{ margin:0 0 8px; font-size:28px; letter-spacing:-0.02em; }}
   .sub {{ color:var(--muted); font-size:14px; margin:0 0 22px; }}
+  .kpis {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin-bottom:22px; }}
+  .kpi {{ background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px 18px; }}
+  .kpi .lbl {{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; font-weight:600; }}
+  .kpi .val {{ font-size:28px; font-weight:800; color:var(--accent); margin:4px 0 2px; }}
+  .kpi .note {{ font-size:12px; color:var(--muted); }}
   .scale-links {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:24px; }}
-  a.scale-link {{ display:block; background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px 16px; text-decoration:none; color:var(--text); transition:border-color .15s; }}
+  a.scale-link {{ display:block; background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px 16px; text-decoration:none; color:var(--text); transition:border-color .15s; }}
   a.scale-link:hover {{ border-color:var(--accent); }}
   a.scale-link span {{ font-size:13px; color:var(--muted); }}
   .card {{ background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px 22px; margin-bottom:22px; }}
   .card h2 {{ margin:0 0 6px; font-size:18px; }}
   .card p.desc {{ margin:0 0 14px; color:var(--muted); font-size:13.5px; }}
   .grid-2 {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(500px,1fr)); gap:20px; }}
-  .chart-box {{ position:relative; height:330px; }}
-  .chart-box.tall {{ height:380px; }}
+  .chart-box {{ position:relative; height:320px; }}
   .controls {{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:center; }}
   button.toggle {{ border:1px solid var(--border); background:#f1f5f9; color:var(--text); border-radius:6px; padding:5px 11px; font-size:12px; cursor:pointer; }}
   button.toggle.active {{ background:var(--accent); color:#fff; border-color:var(--accent); }}
+  /* Heatmap styles */
+  table.heatmap {{ width:100%; border-collapse:separate; border-spacing:4px; font-size:13px; }}
+  table.heatmap th {{ font-size:12px; font-weight:600; color:var(--muted); padding:6px 8px; text-align:center; }}
+  table.heatmap th:first-child {{ text-align:left; }}
+  table.heatmap td {{ padding:10px 8px; text-align:center; border-radius:6px; font-weight:600; font-variant-numeric:tabular-nums; }}
+  table.heatmap td.row-lbl {{ text-align:left; background:#f8fafc; font-weight:600; color:var(--text); white-space:nowrap; }}
+  .hm-instant {{ background:#dcfce7; color:#166534; }}
+  .hm-lag     {{ background:#fef9c3; color:#854d0e; }}
+  .hm-slow    {{ background:#ffedd5; color:#9a3412; }}
+  .hm-bad     {{ background:#fee2e2; color:#991b1b; }}
+  .hm-legend {{ display:flex; gap:14px; flex-wrap:wrap; font-size:12px; margin-bottom:12px; color:var(--muted); }}
+  .hm-dot {{ display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:5px; }}
   .k6-list {{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }}
   .k6-list a {{ font-size:12px; padding:4px 9px; background:#f1f5f9; border:1px solid var(--border); border-radius:6px; text-decoration:none; color:var(--text); }}
   .k6-list a:hover {{ border-color:var(--accent); color:var(--accent); }}
@@ -193,47 +214,75 @@ def build_html(data: dict[str, Any]) -> str:
     <strong>OLTP:</strong> 50 VUs, 10s warmup + 30s measure
   </p>
 
+  <div class="kpis" id="kpis"></div>
   <div class="scale-links">{scale_cards}</div>
 
+  <!-- 1. UX-Threshold Latency Heatmap (no log scale needed!) -->
+  <div class="card">
+    <h2>Human UX Latency Heatmap (<span id="hmScaleLbl">XLARGE · 250k</span> · <span id="hmPctLbl">p95</span>)</h2>
+    <p class="desc">Exact latency colored by human perception thresholds — no log axis distortion. Switch scales to watch CDR cells turn orange/red while SQL stays green.</p>
+    <div class="controls" id="hmScaleBtns"></div>
+    <div class="controls">
+      <button class="toggle" id="hmP50" onclick="setHmPct('p50')">p50</button>
+      <button class="toggle active" id="hmP95" onclick="setHmPct('p95')">p95</button>
+      <button class="toggle" id="hmP99" onclick="setHmPct('p99')">p99</button>
+    </div>
+    <div class="hm-legend">
+      <span><span class="hm-dot hm-instant"></span>&lt; 100 ms (Instant)</span>
+      <span><span class="hm-dot hm-lag"></span>100 ms – 1 s (Noticeable pause)</span>
+      <span><span class="hm-dot hm-slow"></span>1 s – 10 s (Spinner / slow)</span>
+      <span><span class="hm-dot hm-bad"></span>&gt; 10 s or TIMEOUT (Unusable interactively)</span>
+    </div>
+    <div id="heatmapContainer"></div>
+  </div>
+
+  <!-- 2. Two-panel Linear Split for OLAP Queries -->
+  <div class="card">
+    <h2>OLAP / Longitudinal Queries — Two-Panel Linear View (<span id="splitQueryTitle">Q3 Multi-Entry Join</span> · <span id="splitPctTitle">p95</span>)</h2>
+    <p class="desc">100% linear axes: the left panel shows the true physical scale across all 6 targets; the right panel zooms into the 4 SQL APIs so you can compare Rust, Go, Node, and Python clearly.</p>
+    <div class="controls" id="splitQueryBtns"></div>
+    <div class="controls">
+      <button class="toggle" id="spP50" onclick="setSplitPct('p50')">p50</button>
+      <button class="toggle active" id="spP95" onclick="setSplitPct('p95')">p95</button>
+      <button class="toggle" id="spP99" onclick="setSplitPct('p99')">p99</button>
+    </div>
+    <div class="grid-2">
+      <div>
+        <div style="font-size:13px;font-weight:600;color:#475569;margin-bottom:6px">All 6 Targets — Linear Scale (seconds)</div>
+        <div class="chart-box"><canvas id="splitAllChart"></canvas></div>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:600;color:#475569;margin-bottom:6px">Zoomed: 4 SQL APIs Only — Linear Scale (milliseconds)</div>
+        <div class="chart-box"><canvas id="splitSqlChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Linear Throughput & Disk Scaling -->
   <div class="grid-2">
     <div class="card">
-      <h2>OLTP Chart Reads Scaling (req/s — higher is better)</h2>
-      <p class="desc">Single-patient last-10-visits chart load at 50 VUs from 10,000 to 250,000 compositions.</p>
+      <h2>OLTP Chart Reads Scaling (req/s — linear, higher is better)</h2>
+      <p class="desc">True sustained req/s during the 30s measure window at 50 VUs (10k → 250k compositions).</p>
       <div class="chart-box"><canvas id="readsScaling"></canvas></div>
     </div>
 
     <div class="card">
-      <h2>OLTP Writes Scaling (req/s — higher is better)</h2>
-      <p class="desc">Multi-table Growth Chart commits at 50 VUs with full Postgres PK/FK/UNIQUE/CHECK constraints active.</p>
+      <h2>OLTP Writes Scaling (req/s — linear, higher is better)</h2>
+      <p class="desc">Multi-table commits at 50 VUs with full Postgres PK/FK/UNIQUE/CHECK constraints active.</p>
       <div class="chart-box"><canvas id="writesScaling"></canvas></div>
     </div>
   </div>
 
-  <div class="card">
-    <h2>OLAP / Longitudinal Query Scaling (<span id="olapQueryTitle">Q3 Multi-Entry Join</span> · <span id="olapPctTitle">p95</span> ms — lower is better)</h2>
-    <p class="desc">Select any query (Q1–Q5) and percentile (p50 / p95 / p99). At 50k–250k rows, CDR AQL queries climb into multi-second and 30s–120s timeout territory while indexed SQL stays under ~55 ms.</p>
-    <div class="controls" id="olapQueryBtns"></div>
-    <div class="controls">
-      <button class="toggle" id="olapP50" onclick="setOlapPct('p50')">p50</button>
-      <button class="toggle active" id="olapP95" onclick="setOlapPct('p95')">p95</button>
-      <button class="toggle" id="olapP99" onclick="setOlapPct('p99')">p99</button>
-      <span style="width:12px"></span>
-      <button class="toggle active" id="olapLog" onclick="setOlapScale('logarithmic')">Log</button>
-      <button class="toggle" id="olapLin" onclick="setOlapScale('linear')">Linear</button>
-    </div>
-    <div class="chart-box tall"><canvas id="olapScaling"></canvas></div>
-  </div>
-
   <div class="grid-2">
     <div class="card">
-      <h2>OLTP Mixed 80/20 Scaling (req/s — higher is better)</h2>
+      <h2>OLTP Mixed 80/20 Scaling (req/s — linear, higher is better)</h2>
       <p class="desc">80% single-patient chart reads / 20% composition writes at 50 VUs.</p>
       <div class="chart-box"><canvas id="mixedScaling"></canvas></div>
     </div>
 
     <div class="card">
-      <h2>PostgreSQL Disk Footprint Scaling (MB — lower is better)</h2>
-      <p class="desc">Total PostgreSQL database size from 10k to 250k compositions (sql-db stays 7x–8x smaller).</p>
+      <h2>PostgreSQL Disk Footprint Scaling (MB — linear, lower is better)</h2>
+      <p class="desc">Total DB size from 10k to 250k compositions (openEHR on SQL stays 7×–8× smaller).</p>
       <div class="chart-box"><canvas id="storageScaling"></canvas></div>
     </div>
   </div>
@@ -252,13 +301,170 @@ def build_html(data: dict[str, Any]) -> str:
 <script>
 const DATA = {payload};
 const xLabels = DATA.scales.map(s => `${{s}} (${{(DATA.compositions[s]/1000).toFixed(0)}}k)`);
+const SQL_TARGETS = DATA.targets.filter(t => t.startsWith('api-'));
 
-function logTick(v) {{
-  const l = Math.log10(v);
-  if (Math.abs(l - Math.round(l)) < 1e-6) return v >= 1000 ? (v/1000) + 's' : v + ' ms';
-  return '';
+function fmtLat(ms, timeout) {{
+  if (timeout) return 'TIMEOUT';
+  if (ms == null) return '—';
+  if (ms >= 1000) return (ms / 1000).toFixed(2) + ' s';
+  if (ms >= 10) return ms.toFixed(0) + ' ms';
+  return ms.toFixed(1) + ' ms';
 }}
 
+function hmClass(ms, timeout) {{
+  if (timeout || ms >= 10000) return 'hm-bad';
+  if (ms >= 1000) return 'hm-slow';
+  if (ms >= 100) return 'hm-lag';
+  return 'hm-instant';
+}}
+
+// Speedup KPI cards at largest scale
+(function renderKpis() {{
+  const top = DATA.scales[DATA.scales.length - 1];
+  const bestReadSql = Math.max(...SQL_TARGETS.map(t => DATA.oltp.oltp_read[t]?.[top]?.rate || 0));
+  const ehrRead = DATA.oltp.oltp_read.ehrbase?.[top]?.rate || 1;
+  const ferroRead = DATA.oltp.oltp_read.ferroehr?.[top]?.rate || 1;
+
+  const bestWriteSql = Math.max(...SQL_TARGETS.map(t => DATA.oltp.oltp_write[t]?.[top]?.rate || 0));
+  const bestWriteCdr = Math.max(DATA.oltp.oltp_write.ehrbase?.[top]?.rate || 1, DATA.oltp.oltp_write.ferroehr?.[top]?.rate || 1);
+
+  const sqlDb = DATA.storage[top]?.['sql-db (openEHR on SQL)'] || 1;
+  const ehrDb = DATA.storage[top]?.['ehrbase-db (EHRbase)'] || 0;
+  const ferroDb = DATA.storage[top]?.['ferroehr-db (FerroEHR)'] || 0;
+
+  const bestQ3Sql = Math.min(...SQL_TARGETS.map(t => DATA.olap.q3_multi_entry_join_ms[t]?.[top]?.p95 || 1e9));
+  const ehrQ3 = DATA.olap.q3_multi_entry_join_ms.ehrbase?.[top]?.p95 || 1;
+
+  const cards = [
+    {{ lbl: `Chart Reads (${{top}})`, val: `${{(bestReadSql/ferroRead).toFixed(0)}}× / ${{(bestReadSql/ehrRead).toFixed(0)}}×`, note: `Faster than FerroEHR / EHRbase (${{bestReadSql.toFixed(0)}} req/s)` }},
+    {{ lbl: `OLAP Join Q3 p95 (${{top}})`, val: `${{(ehrQ3/bestQ3Sql).toFixed(0)}}×`, note: `${{fmtLat(bestQ3Sql)}} SQL vs ${{fmtLat(ehrQ3)}} EHRbase` }},
+    {{ lbl: `Composition Writes (${{top}})`, val: `${{(bestWriteSql/bestWriteCdr).toFixed(1)}}×`, note: `${{bestWriteSql.toFixed(0)}} vs ${{bestWriteCdr.toFixed(0)}} req/s (full PG constraints)` }},
+    {{ lbl: `Disk Footprint (${{top}})`, val: `${{(ferroDb/sqlDb).toFixed(1)}}× – ${{(ehrDb/sqlDb).toFixed(1)}}×`, note: `Smaller DB (${{sqlDb.toFixed(0)}} MB vs ${{(ferroDb/1024).toFixed(1)}}–${{(ehrDb/1024).toFixed(1)}} GB)` }},
+  ];
+  document.getElementById('kpis').innerHTML = cards.map(c =>
+    `<div class="kpi"><div class="lbl">${{c.lbl}}</div><div class="val">${{c.val}}</div><div class="note">${{c.note}}</div></div>`
+  ).join('');
+}})();
+
+// 1. Heatmap Matrix
+let hmScale = DATA.scales[DATA.scales.length - 1];
+let hmPct = 'p95';
+
+const hmScaleBtns = document.getElementById('hmScaleBtns');
+DATA.scales.forEach(sc => {{
+  const b = document.createElement('button');
+  b.className = 'toggle' + (sc === hmScale ? ' active' : '');
+  b.textContent = `${{sc.toUpperCase()}} (${{(DATA.compositions[sc]/1000).toFixed(0)}}k)`;
+  b.onclick = () => {{
+    hmScale = sc;
+    Array.from(hmScaleBtns.children).forEach(el => el.classList.toggle('active', el === b));
+    renderHeatmap();
+  }};
+  hmScaleBtns.appendChild(b);
+}});
+
+function setHmPct(p) {{
+  hmPct = p;
+  ['p50', 'p95', 'p99'].forEach(k => document.getElementById('hm' + k.toUpperCase()).classList.toggle('active', k === p));
+  renderHeatmap();
+}}
+
+function renderHeatmap() {{
+  document.getElementById('hmScaleLbl').textContent = `${{hmScale.toUpperCase()}} · ${{(DATA.compositions[hmScale]/1000).toFixed(0)}}k`;
+  document.getElementById('hmPctLbl').textContent = hmPct;
+
+  const cols = [
+    {{ label: 'Chart Read', get: t => ({{ ms: DATA.oltp.oltp_read[t]?.[hmScale]?.[hmPct], timeout: false }}) }},
+    {{ label: 'Write',      get: t => ({{ ms: DATA.oltp.oltp_write[t]?.[hmScale]?.[hmPct], timeout: false }}) }},
+    ...DATA.olapQueries.map(q => ({{
+      label: q.label.replace(' Cohort', '').replace(' Longitudinal', ''),
+      get: t => ({{
+        ms: DATA.olap[q.key]?.[t]?.[hmScale]?.[hmPct],
+        timeout: !!DATA.olap[q.key]?.[t]?.[hmScale]?.timeout,
+      }})
+    }}))
+  ];
+
+  const head = '<tr><th>Target</th>' + cols.map(c => `<th>${{c.label}}</th>`).join('') + '</tr>';
+  const body = DATA.targets.map(t => {{
+    const cells = cols.map(c => {{
+      const {{ ms, timeout }} = c.get(t);
+      return `<td class="${{hmClass(ms, timeout)}}">${{fmtLat(ms, timeout)}}</td>`;
+    }}).join('');
+    return `<tr><td class="row-lbl">${{DATA.targetLabels[t]}}</td>${{cells}}</tr>`;
+  }}).join('');
+  document.getElementById('heatmapContainer').innerHTML = `<table class="heatmap"><thead>${{head}}</thead><tbody>${{body}}</tbody></table>`;
+}}
+renderHeatmap();
+
+// 2. Two-panel Linear Split for OLAP
+let splitQuery = 'q3_multi_entry_join_ms';
+let splitPct = 'p95';
+
+const splitQueryBtns = document.getElementById('splitQueryBtns');
+DATA.olapQueries.forEach(q => {{
+  const b = document.createElement('button');
+  b.className = 'toggle' + (q.key === splitQuery ? ' active' : '');
+  b.textContent = q.label;
+  b.onclick = () => {{
+    splitQuery = q.key;
+    document.getElementById('splitQueryTitle').textContent = q.label;
+    Array.from(splitQueryBtns.children).forEach(el => el.classList.toggle('active', el === b));
+    updateSplit();
+  }};
+  splitQueryBtns.appendChild(b);
+}});
+
+function splitDatasets(targetList, divideBy) {{
+  return targetList.map(t => ({{
+    label: DATA.targetLabels[t],
+    data: DATA.scales.map(s => {{
+      const v = DATA.olap[splitQuery]?.[t]?.[s]?.[splitPct];
+      return v != null ? +(v / divideBy).toFixed(2) : null;
+    }}),
+    borderColor: DATA.targetColors[t],
+    backgroundColor: DATA.targetColors[t],
+    tension: 0.2,
+    borderWidth: 2.5,
+    pointRadius: 4,
+  }}));
+}}
+
+const splitAllChart = new Chart(document.getElementById('splitAllChart'), {{
+  type: 'line',
+  data: {{ labels: xLabels, datasets: splitDatasets(DATA.targets, 1000) }},
+  options: {{
+    responsive: true, maintainAspectRatio: false,
+    plugins: {{ legend: {{ position: 'bottom' }} }},
+    scales: {{ y: {{ beginAtZero: true, title: {{ display: true, text: 'seconds (lower is better)' }} }} }}
+  }}
+}});
+
+const splitSqlChart = new Chart(document.getElementById('splitSqlChart'), {{
+  type: 'line',
+  data: {{ labels: xLabels, datasets: splitDatasets(SQL_TARGETS, 1) }},
+  options: {{
+    responsive: true, maintainAspectRatio: false,
+    plugins: {{ legend: {{ position: 'bottom' }} }},
+    scales: {{ y: {{ beginAtZero: true, title: {{ display: true, text: 'milliseconds (lower is better)' }} }} }}
+  }}
+}});
+
+function updateSplit() {{
+  splitAllChart.data.datasets = splitDatasets(DATA.targets, 1000);
+  splitSqlChart.data.datasets = splitDatasets(SQL_TARGETS, 1);
+  splitAllChart.update();
+  splitSqlChart.update();
+}}
+
+function setSplitPct(p) {{
+  splitPct = p;
+  document.getElementById('splitPctTitle').textContent = p;
+  ['p50', 'p95', 'p99'].forEach(k => document.getElementById('sp' + k.toUpperCase()).classList.toggle('active', k === p));
+  updateSplit();
+}}
+
+// 3. Linear Throughput & Storage Charts
 function lineDatasets(seriesByTarget, field) {{
   return DATA.targets.map(t => ({{
     label: DATA.targetLabels[t],
@@ -271,71 +477,15 @@ function lineDatasets(seriesByTarget, field) {{
   }}));
 }}
 
-new Chart(document.getElementById('readsScaling'), {{
-  type: 'line',
-  data: {{ labels: xLabels, datasets: lineDatasets(DATA.oltp.oltp_read, 'rate') }},
-  options: {{ responsive: true, maintainAspectRatio: false, plugins: {{ legend: {{ position: 'bottom' }} }}, scales: {{ y: {{ beginAtZero: true, title: {{ display: true, text: 'req/s' }} }} }} }}
+['readsScaling', 'writesScaling', 'mixedScaling'].forEach((id, idx) => {{
+  const wk = ['oltp_read', 'oltp_write', 'oltp_mixed'][idx];
+  new Chart(document.getElementById(id), {{
+    type: 'line',
+    data: {{ labels: xLabels, datasets: lineDatasets(DATA.oltp[wk], 'rate') }},
+    options: {{ responsive: true, maintainAspectRatio: false, plugins: {{ legend: {{ position: 'bottom' }} }}, scales: {{ y: {{ beginAtZero: true, title: {{ display: true, text: 'req/s' }} }} }} }}
+  }});
 }});
 
-new Chart(document.getElementById('writesScaling'), {{
-  type: 'line',
-  data: {{ labels: xLabels, datasets: lineDatasets(DATA.oltp.oltp_write, 'rate') }},
-  options: {{ responsive: true, maintainAspectRatio: false, plugins: {{ legend: {{ position: 'bottom' }} }}, scales: {{ y: {{ beginAtZero: true, title: {{ display: true, text: 'req/s' }} }} }} }}
-}});
-
-new Chart(document.getElementById('mixedScaling'), {{
-  type: 'line',
-  data: {{ labels: xLabels, datasets: lineDatasets(DATA.oltp.oltp_mixed, 'rate') }},
-  options: {{ responsive: true, maintainAspectRatio: false, plugins: {{ legend: {{ position: 'bottom' }} }}, scales: {{ y: {{ beginAtZero: true, title: {{ display: true, text: 'req/s' }} }} }} }}
-}});
-
-// OLAP interactive scaling chart
-let curQuery = 'q3_multi_entry_join_ms';
-let curPct = 'p95';
-const qBtns = document.getElementById('olapQueryBtns');
-DATA.olapQueries.forEach(q => {{
-  const b = document.createElement('button');
-  b.className = 'toggle' + (q.key === curQuery ? ' active' : '');
-  b.textContent = q.label;
-  b.onclick = () => {{
-    curQuery = q.key;
-    document.getElementById('olapQueryTitle').textContent = q.label;
-    Array.from(qBtns.children).forEach(el => el.classList.toggle('active', el === b));
-    updateOlap();
-  }};
-  qBtns.appendChild(b);
-}});
-
-const olapChart = new Chart(document.getElementById('olapScaling'), {{
-  type: 'line',
-  data: {{ labels: xLabels, datasets: lineDatasets(DATA.olap[curQuery], curPct) }},
-  options: {{
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {{ legend: {{ position: 'bottom' }} }},
-    scales: {{ y: {{ type: 'logarithmic', title: {{ display: true, text: 'latency (lower is better)' }}, ticks: {{ callback: logTick, autoSkip: false }} }} }}
-  }}
-}});
-
-function updateOlap() {{
-  olapChart.data.datasets = lineDatasets(DATA.olap[curQuery], curPct);
-  olapChart.update();
-}}
-function setOlapPct(p) {{
-  curPct = p;
-  document.getElementById('olapPctTitle').textContent = p;
-  ['p50', 'p95', 'p99'].forEach(k => document.getElementById('olap' + k.toUpperCase()).classList.toggle('active', k === p));
-  updateOlap();
-}}
-function setOlapScale(t) {{
-  olapChart.options.scales.y.type = t;
-  olapChart.options.scales.y.ticks = t === 'logarithmic' ? {{ callback: logTick, autoSkip: false }} : {{ callback: v => v + ' ms' }};
-  olapChart.update();
-  document.getElementById('olapLog').classList.toggle('active', t === 'logarithmic');
-  document.getElementById('olapLin').classList.toggle('active', t === 'linear');
-}}
-
-// Storage scaling chart
 const dbKeys = Object.keys(DATA.storage[DATA.scales[0]] || {{}});
 const dbColors = {{
   'sql-db (openEHR on SQL)': '#2563eb',
@@ -359,7 +509,6 @@ new Chart(document.getElementById('storageScaling'), {{
   options: {{ responsive: true, maintainAspectRatio: false, plugins: {{ legend: {{ position: 'bottom' }} }}, scales: {{ y: {{ beginAtZero: true, title: {{ display: true, text: 'Total DB Size (MB)' }} }} }} }}
 }});
 
-// k6 links for xlarge
 const xLinks = DATA.k6Links.xlarge || [];
 document.getElementById('k6Links').innerHTML = xLinks.map(f =>
   `<a href="xlarge/${{f}}" target="_blank">${{f.replace('k6_', '').replace('.html', '')}}</a>`
