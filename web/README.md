@@ -34,9 +34,14 @@ docker run -p 8080:8080 openehr-on-sql-web
 
 ## Where it runs
 
-The page is served at <https://medblocks.com/openehr-on-sql/>. The website (the `medblocks/medblocks.com` repository, `src/middleware.ts`) proxies that path to the Cloud Run service `openehr-on-sql` in `us-central1`, project `our-velocity-330707`. It scales to zero when nobody uses it, and to at most 3 instances. It uses instance-based billing (`--no-cpu-throttling`): with request-based billing an instance has almost no CPU once a response is sent, and the thread that keeps uploaded templates (below) would stall. An idle instance is shut down after about 15 minutes.
+The page is served at <https://medblocks.com/openehr-on-sql/>. The website (the `medblocks/medblocks.com` repository, `src/pages/openehr-on-sql/[...path].ts`, running on Cloudflare Workers) splits requests between two origins:
 
-Every push to `main` that changes `src/`, `web/`, the specification (`docs/`), the example templates or the dependencies runs [`.github/workflows/deploy-web.yml`](../.github/workflows/deploy-web.yml): the web tests, then a new image and a new revision. GitHub signs in to Google Cloud through workload identity federation (the `openehr-on-sql` provider of the `github-actions` pool, which accepts only this repository's `main` branch) as `github-openehr-on-sql@`, which can only push images and deploy this one service. The service runs as `openehr-on-sql-run@`, which has no permissions.
+- **Static UI, `/spec/`, `/api/meta`, and `/api/examples/*`** are pre-rendered by [`scripts/prerender_web.py`](../scripts/prerender_web.py) into `gs://medblocks-openehr-on-sql-static` and served through Cloudflare's edge cache (`caches.default`, 60s TTL + stale-while-revalidate). Reading the specification or exploring the example templates never wakes Cloud Run.
+- **Dynamic endpoints (`/api/compile`, `/api/export`, `/api/bundle`, `/api/health`)** are proxied to the Cloud Run service `openehr-on-sql` in `us-central1`, project `our-velocity-330707`. When a visitor opens the page, `app.js` fires a low-priority background `GET api/health` so Cloud Run wakes up while they explore.
+
+The Cloud Run service scales to zero when nobody uses it, and to at most 3 instances. It uses instance-based billing (`--no-cpu-throttling`): with request-based billing an instance has almost no CPU once a response is sent, and the thread that keeps uploaded templates (below) would stall. An idle instance is shut down after about 15 minutes.
+
+Every push to `main` that changes `src/`, `web/`, the specification (`docs/`), the example templates or the dependencies runs [`.github/workflows/deploy-web.yml`](../.github/workflows/deploy-web.yml): the web tests, syncing the pre-rendered static site to `gs://medblocks-openehr-on-sql-static`, then a new slim Docker image and a new Cloud Run revision. GitHub signs in to Google Cloud through workload identity federation (the `openehr-on-sql` provider of the `github-actions` pool, which accepts only this repository's `main` branch) as `github-openehr-on-sql@`, which can only sync the static bucket, push images, and deploy this one service. The service runs as `openehr-on-sql-run@`, which has no permissions.
 
 ## Uploaded templates
 

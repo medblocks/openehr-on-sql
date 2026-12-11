@@ -20,6 +20,9 @@ const state = { meta: null, contract: null, schema: [], table: null, view: "cont
 
 async function main() {
   $("year").textContent = new Date().getFullYear();
+  // Wake the Cloud Run backend in the background while the visitor explores the pre-rendered page,
+  // so format exports and template uploads do not wait on a cold start.
+  fetch(api("health"), { priority: "low" }).catch(() => {});
   const meta = await (await fetch(api("meta"))).json();
   state.meta = meta;
   $("version").textContent = `ehrsql ${meta.version}`;

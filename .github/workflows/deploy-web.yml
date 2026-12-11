@@ -1,8 +1,9 @@
 name: deploy-web
 
-# The web page at medblocks.com/openehr-on-sql (the website proxies that path to this Cloud Run service).
-# Every push to main that changes the page, the compiler or the specification (served at /spec) deploys a new revision;
-# the service scales to zero.
+# The web page at medblocks.com/openehr-on-sql (the website serves pre-rendered static files and /spec
+# from GCS with Cloudflare edge caching, and proxies /api/{compile,export,bundle,health} to Cloud Run).
+# Every push to main that changes the page, the compiler or the specification deploys both the static
+# bucket and a new Cloud Run revision; the Cloud Run service scales to zero.
 
 on:
   push:
@@ -10,6 +11,7 @@ on:
     paths:
       - "src/**"
       - "web/**"
+      - "scripts/prerender_web.py"
       - "tests/templates/**"
       - "tests/test_web.py"
       - "docs/**"
@@ -30,6 +32,7 @@ env:
   REGION: us-central1
   SERVICE: openehr-on-sql
   IMAGE: us-central1-docker.pkg.dev/our-velocity-330707/openehr-on-sql/web
+  STATIC_BUCKET: gs://medblocks-openehr-on-sql-static
 
 jobs:
   test:
@@ -48,11 +51,28 @@ jobs:
       id-token: write # to sign in to Google Cloud as the deploy account, with no stored key
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Antora reads docs from git
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
       - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: projects/380329120285/locations/global/workloadIdentityPools/github-actions/providers/openehr-on-sql
           service_account: github-openehr-on-sql@our-velocity-330707.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v2
+      - name: Pre-render static UI, examples and specification
+        run: |
+          npx -y -p @antora/cli@3.1 -p @antora/site-generator@3.1 -p asciidoctor-kroki@0.18 antora antora-playbook.yml
+          uv sync --locked --only-group web
+          uv run --no-sync python scripts/prerender_web.py
+      - name: Sync pre-rendered static site to Cloud Storage
+        run: |
+          gcloud storage rsync build/static-site "$STATIC_BUCKET" \
+            --recursive \
+            --delete-unmatched-destination-objects \
+            --cache-control="public, max-age=60"
       - run: gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
       - name: Build and push the image
         run: |
@@ -63,6 +83,9 @@ jobs:
         run: gcloud run deploy "$SERVICE" --image "$IMAGE:$GITHUB_SHA" --region "$REGION" --project "$PROJECT_ID" --quiet
       - name: Check that it answers
         run: |
+          curl -fsS -o /dev/null "https://storage.googleapis.com/medblocks-openehr-on-sql-static/index.html"
+          curl -fsS -o /dev/null "https://storage.googleapis.com/medblocks-openehr-on-sql-static/spec/ITS-SQL/openehr_on_sql/index.html"
+          curl -fsS -o /dev/null "https://storage.googleapis.com/medblocks-openehr-on-sql-static/api/meta.json"
           url=$(gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT_ID" --format 'value(status.url)')
           curl -fsS --retry 5 --retry-all-errors "$url/api/health"
           curl -fsS -o /dev/null "$url/spec/ITS-SQL/openehr_on_sql/index.html"
