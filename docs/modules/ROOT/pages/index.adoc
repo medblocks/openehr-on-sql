@@ -3,8 +3,17 @@
 [.spec-meta-line]
 Status: [.spec-status.spec-status-development]#DEVELOPMENT#  Release: [.release-tag]#{page-component-version}#
 
-openEHR on SQL: openEHR operational templates expressed as data contracts, sets of tables with typed columns, keys, value sets and rules that any SQL engine can hold, and exported from those tables as canonical COMPOSITIONs into any openEHR CDR.
+*openEHR on SQL* projects openEHR operational templates (OPTs) into standard relational tables and vendor-neutral data contracts. Any SQL database or analytical engine can store, validate, and export this clinical data as canonical openEHR `COMPOSITION` instances.
+
+== How it works
+* *Compile*: Deterministically turn an operational template into an Open Data Contract Standard (ODCS) YAML file with typed columns, keys, value sets, and quality rules.
+* *Validate*: Test SQL tables or views in any supported database engine against the contract to verify structural and clinical conformance.
+* *Export*: Map conforming SQL rows into canonical `COMPOSITION` payloads and commit them to any openEHR Clinical Data Repository (CDR) via the REST API.
 
 == Specifications
 
-* xref:openehr_on_sql:index.adoc[openEHR on SQL] [.spec-status.spec-status-development]#DEVELOPMENT# — operational templates as data contracts, how data is tested against them, and how it becomes openEHR compositions
+* xref:openehr_on_sql:index.adoc[openEHR on SQL] [.spec-status.spec-status-development]#DEVELOPMENT# — Defines how operational templates compile into data contracts, how SQL data is validated against them, and how conforming rows export as openEHR compositions.
+
+== Quick links
+* https://medblocks.com/openehr-on-sql[Interactive Demo] — Compile operational templates into ODCS data contracts in your browser.
+* https://github.com/medblocks/openehr-on-sql[GitHub Repository & CLI (`ehrsql`)] — Reference implementation, examples, and issue tracker.
