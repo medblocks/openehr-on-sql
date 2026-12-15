@@ -2,9 +2,9 @@ include::partial$module_vars.adoc[]
 
 = {spec_title} [.spec-status.spec-status-development]#{spec_status}#
 
-*openEHR on SQL* defines a standard relational projection of openEHR operational templates. Just as the openEHR link:https://specifications.openehr.org/releases/ITS-REST/latest/simplified_formats.html[Simplified Formats] project an operational template into developer-friendly JSON, this specification projects an operational template into ordinary SQL tables: typed columns, keys, value sets, and validation rules that any relational database or analytical SQL engine can hold.
+*openEHR on SQL* defines a standard relational projection of openEHR operational templates (OPTs). Just as the openEHR link:https://specifications.openehr.org/releases/ITS-REST/latest/simplified_formats.html[Simplified Formats] project an operational template into developer-friendly JSON, this specification projects an operational template into ordinary SQL tables: typed columns, keys, value sets, and validation rules that any relational database or analytical SQL engine can hold.
 
-Data that conforms to those tables can be exported, without loss of anything the tables hold, as valid canonical `COMPOSITION` instances into any openEHR CDR holding the same template.
+Data that conforms to those tables can be exported without data loss as valid canonical `COMPOSITION` instances into any openEHR Clinical Data Repository (CDR) using the same template.
 
 == How it works
 
@@ -35,13 +35,13 @@ _Figure 1. End-to-end flow from an operational template to SQL tables and back t
 == Reference implementation
 
 * *Live demo:* link:https://medblocks.com/openehr-on-sql/[medblocks.com/openehr-on-sql] (compile operational templates into ODCS data contracts in the browser)
-* *CLI (`ehrsql`) and source code:* link:https://github.com/medblocks/openehr-on-sql[github.com/medblocks/openehr-on-sql]
+* *CLI (`ehrsql`) and source code:* link:https://github.com/medblocks/openehr-on-sql[github.com/medblocks/openehr-on-sql] (reference compiler, validator, exporter, and worked examples)
 
 == Contents
 
 *Overview*
 
-* xref:introduction.adoc[Introduction]
+* xref:introduction.adoc[Introduction]: purpose, target audience, deployment architectures, and an overview of data contracts (ODCS).
 ** xref:introduction.adoc#_preface[Preface]
 ** xref:introduction.adoc#_background[Background]
 * xref:design.adoc[Design]
@@ -52,19 +52,22 @@ _Figure 1. End-to-end flow from an operational template to SQL tables and back t
 
 *Specification*
 
-* xref:contract_lifecycle.adoc[Contract lifecycle]
-* xref:types.adoc[Types]
+* xref:contract_lifecycle.adoc[Contract lifecycle]: how `Compile`, `Validate`, and `Export` work, plus a walkthrough example ("Weight check").
+** xref:contract_lifecycle.adoc#_compile[Compile]
+** xref:contract_lifecycle.adoc#_validate[Validate]
+** xref:contract_lifecycle.adoc#_export[Export]
+* xref:types.adoc[Types]: how openEHR foundation types, identifiers, and data types map to SQL columns.
 ** xref:types.adoc#_foundation_types[Foundation types]
 ** xref:types.adoc#_identifiers[Identifiers]
 ** xref:types.adoc#_data_types[Data types]
-* xref:table_mapping.adoc[Tables and columns]
-* xref:ehr_and_composition.adoc[EHR and COMPOSITION]
+* xref:table_mapping.adoc[Tables and columns]: rules for table splitting, flattening, keys, and naming conventions.
+* xref:ehr_and_composition.adoc[EHR and COMPOSITION]: schemas for the two fixed top-level tables (`ehr` and `composition`).
 ** xref:ehr_and_composition.adoc#_ehr[EHR]
 ** xref:ehr_and_composition.adoc#_composition[COMPOSITION]
-* xref:validation_and_export.adoc[Validation and export]
+* xref:validation_and_export.adoc[Validation and export]: ODCS validation rules and canonical JSON composition conversion.
 ** xref:validation_and_export.adoc#_constraints_and_validation[Constraints and validation]
 ** xref:validation_and_export.adoc#_conversion_to_openehr[Conversion to openEHR]
 
 *Reference*
 
-* xref:rm_mapping.adoc[Reference Model mapping]
+* xref:rm_mapping.adoc[Reference Model mapping]: attribute-by-attribute treatment table generated from BMM.
