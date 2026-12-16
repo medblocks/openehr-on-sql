@@ -51,13 +51,13 @@ The export reads the conforming tables and the template, and commits one composi
 === Steps
 
 . *Template.* `POST /definition/template/adl1.4` with the template. A response of 201 (created) or 409 (already there) is success.
-. *EHR.* For each row of `ehr` that a composition row refers to: `+PUT /ehr/{ehr_id}+` with the EHR_STATUS of <<_the_ehr_status,The EHR_STATUS>>. If the EHR exists already, `+GET /ehr/{ehr_id}+` and check that its subject is the row's subject; a different subject is a failure of every composition of that EHR.
-. *Composition.* For each row of `composition`: build the COMPOSITION (<<_the_composition,The COMPOSITION>>) and `+POST /ehr/{ehr_id}/composition+`.
+. *EHR.* For each row of `ehr` that a composition row refers to: `+PUT /ehr/{ehr_id}+` with the `EHR_STATUS` of <<_the_ehr_status,The EHR_STATUS>>. If the EHR exists already, `+GET /ehr/{ehr_id}+` and check that its subject is the row's subject; a different subject is a failure of every composition of that EHR.
+. *Composition.* For each row of `composition`: build the `COMPOSITION` (<<_the_composition,The COMPOSITION>>) and `+POST /ehr/{ehr_id}/composition+`.
 . *Ledger.* Record `composition.id`, with the uid that the CDR returned. A later export skips the rows that the ledger has.
 
 === The EHR_STATUS
 
-The export builds the EHR_STATUS of an `ehr` row from the row and from the treatments of xref:ehr_and_composition.adoc#_ehr_status[EHR_STATUS]:
+The export builds the `EHR_STATUS` of an `ehr` row from the row and from the treatments of xref:ehr_and_composition.adoc#_ehr_status[EHR_STATUS]:
 
 [source,json]
 ----
@@ -85,7 +85,7 @@ The export builds the EHR_STATUS of an `ehr` row from the row and from the treat
 
 === The COMPOSITION
 
-The export builds the header of a COMPOSITION from its row, the template and the settings of the export, as xref:ehr_and_composition.adoc#_composition[COMPOSITION] say:
+The export builds the header of a `COMPOSITION` from its row, the template and the settings of the export, as xref:ehr_and_composition.adoc#_composition[COMPOSITION] says:
 
 [source,json]
 ----
