@@ -17,7 +17,7 @@ This gives teams four practical properties:
 
 === Contexts of use, producers and consumers
 
-The contract defines what conforming data is, not where it lives or who writes it. Building on the deployment architectures in xref:introduction.adoc#_deployment_architectures[Deployment architectures], the contract works in three contexts: inside an application's own database, at the edge of an existing application (a lighter vendor-side option when no data lake sits in between), or in a data lake. Each context adds its own operational concerns, while the contract, validation, and export stay the same.
+The contract defines what conforming data is (through schema and rules), irrespective of where it lives or who writes it. Building on the deployment architectures in xref:introduction.adoc#_deployment_architectures[Deployment architectures], the contract works in three contexts: inside an application's own database, at the edge of an existing application (a lighter vendor-side option when no data lake sits in between), or in a data lake. Each context adds its own operational concerns, while the contract, validation, and export stay the same.
 
 [mermaid]
 ....
@@ -58,15 +58,15 @@ _Figure 5. The three contexts of use sharing the same contract, validation, and 
 
 *In a data lake:* Data from many source systems is copied into a data lake and transformed with SQL into contract tables. This is the two-step conversion of the link:https://specifications.openehr.org/releases/BASE/Release-1.2.0/architecture_overview.html[Architecture Overview] (§14.3) in a modern form. Bronze holds raw source copies, the role of integration archetypes. Silver holds the contract tables, the designed archetypes constrained by templates. Gold holds use-case tables derived from silver. Record linkage, terminology mapping and source lineage stay with the data lake.
 
-Producer and consumer have their ODCS meaning. The producer publishes conforming data and is accountable for it. A consumer reads that data and relies on the contract. These are roles, not kinds of organisation: a vendor is a producer only when it publishes conforming data, and a data lake consumes from its sources while producing for its own users.
+Producer and consumer have their ODCS meaning. The producer publishes conforming data and is accountable for it. A consumer reads that data and relies on the contract. These terms describe functional roles rather than organization types. A vendor acts as a producer when it publishes conforming data. A data lake acts as a consumer of its upstream sources and as a producer for downstream users.
 
 On export, the CDR is the consumer and the producer's system becomes its feeder system in the sense of link:https://specifications.openehr.org/releases/RM/Release-1.1.0/common.html[Common IM] §3.1.3 (an originating system when inside or at the edge of an application, or an intermediate system when in a data lake). The export does not fill `FEEDER_AUDIT` yet (xref:rm_mapping.adoc[Reference Model mapping]).
 
 === Reflecting the modeller's intent
 
-The Reference Model is generic by design. It holds only the invariant concepts of a care record, so that one repository can store content defined by any archetype or template without a schema change (Architecture Overview §3.1, §4.1). The cost of that generality is a layer of generic containers (HISTORY, EVENT, ITEM_TREE, CLUSTER, ELEMENT), node identifiers and paths around every value.
+The Reference Model is generic by design. It holds only the invariant concepts of a care record, so that one repository can store content defined by any archetype or template without a schema change (Architecture Overview §3.1, §4.1). The cost of that generality is a layer of generic containers (`HISTORY`, `EVENT`, `ITEM_TREE`, `CLUSTER`, `ELEMENT`), node identifiers and paths around every value.
 
-A CDR needs that generality because it accepts models it has never seen. A data contract does not: its model is fixed before any data exists. Turning a generic Reference Model tree into clean, idiomatic SQL tables requires deliberate, opinionated design choices. This specification makes those choices explicit by separating *the clinical modeller's intent* from *the RM structures that carry it*:
+While a CDR needs that generality to accept arbitrary models at runtime, a data contract fixes its model before any data exists. Turning a generic Reference Model tree into idiomatic SQL tables requires explicit design choices. This specification makes those choices clear by separating *the clinical modeller's intent* from *the RM structures that wrap it*.
 
 * *Kept:* elements, data types, units, cardinalities, required elements, value sets and terminology bindings, term texts, descriptions, and archetype identity. These are what clinicians defined and reviewed.
 * *Projected:* generic containers (`HISTORY`, `EVENT`, `ITEM_TREE`, `CLUSTER`, `ELEMENT`) become rows and columns, and node identifiers become readable names. Paths stay in the template, where the export reads them.
@@ -97,7 +97,7 @@ flowchart TD
 
 _Figure 6. Blood pressure RM tree (dashed carriers projected away) mapped to columns of the `blood_pressure` table._
 
-Every conforming row set must export as a valid canonical COMPOSITION. Nothing the contract holds is lost, and everything it does not hold has a stated rule. That is what makes the simplification a projection of openEHR rather than a departure from it.
+Every conforming row set must export as a valid canonical `COMPOSITION`. No data in the contract tables is lost, and every omitted RM attribute has a stated rule. That is what makes the simplification a deterministic projection of openEHR rather than an incompatible subset.
 
 The export works in one direction only. A composition that uses Reference Model attributes the contract leaves out cannot be held in the contract's tables without losing those attributes. This specification accepts that trade-off on purpose. A contract that is simple enough to implement directly is worth more than one that can hold every composition the full Reference Model allows. The attributes left out are listed in xref:rm_mapping.adoc[Reference Model mapping], and a later version can add any that prove necessary in practice.
 
@@ -120,7 +120,7 @@ The contract states, for every table and column:
 * the shape: tables, columns, keys and the links between tables;
 * the logical type of each column, and its physical type for the engine the contract is written for (PostgreSQL, DuckDB, Databricks, Snowflake or BigQuery);
 * the rules: required columns, allowed values and value sets, minimum and maximum, unique and foreign keys, and checks;
-* the meaning: the term text and description of each node, the documentation that openEHR gives each attribute of the Reference Model, and the codes and value sets the template binds;
+* the meaning: the term text and description of each node, the documentation that openEHR gives each attribute of the Reference Model, and the codes and value sets the template binds.
 
 The contract is written as one ODCS data contract, which carries it as agreed between producer and consumer: tables, columns, types, keys and quality rules. Data catalogues and data quality tools read it.
 
@@ -143,14 +143,14 @@ The exporter moves conforming data into an openEHR CDR. It reads the conforming 
 
 For each composition row, the exporter:
 
-. finds or creates the EHR of the subject
-. builds one canonical COMPOSITION
-. commits it through the REST API
+. finds or creates the EHR of the subject;
+. builds one canonical `COMPOSITION`;
+. commits it through the REST API;
 . records the row and the composition it became, so a later run does not commit it twice.
 
-The normative part of the export is how rows become a composition (xref:validation_and_export.adoc#_conversion_to_openehr[Conversion to openEHR]). The transport is the standard REST API, so any conforming CDR can be a target. The CDR validates every composition against the template, which closes the loop: the same template defines the contract, checks the data, and checks the composition.
+The normative part of the export is how rows become a composition (xref:validation_and_export.adoc#_conversion_to_openehr[Conversion to openEHR]). The transport is the standard REST API, so any conforming CDR can be a target. The CDR validates every composition against the same template that defined the contract and checked the data.
 
-The export bridges the openEHR on SQL specification to the openEHR REST API. Data held in contract tables, in any of the three contexts, can join a shared openEHR record when it needs to.
+Data held in contract tables, in any of the three contexts, can be sent to a shared openEHR record whenever needed.
 
 [mermaid]
 ....
@@ -177,7 +177,7 @@ _Figure 7. Export sequence from conforming tables to an openEHR CDR._
 
 In common openEHR practice, operational templates are small and numerous: they "usually correspond closely to screen forms, printed reports, and in general, complete application-level lumps of information to be captured or sent" (Architecture Overview §10.1). A CDR often holds many of them, each capturing one slice of the record.
 
-This specification currently compiles *one* operational template into *one* data contract. How an organisation or application should work with multiple contracts side by side (for example, placing each contract in its own database schema, or layering multiple contracts onto shared tables in the same schema) is not yet prescribed and is left for future versions.
+This specification currently compiles *one* operational template into *one* data contract. How an organization or application should work with multiple contracts side by side (for example, placing each contract in its own database schema, or layering multiple contracts onto shared tables in the same schema) is not yet prescribed and is left for future versions.
 
 In the meantime, a *contract template* is a practical way to cover a whole use case with a single contract:
 
@@ -207,8 +207,8 @@ In scope:
 
 * Compiling a template into a contract: tables, columns, logical and physical types, keys, rules and value sets.
 * Writing the contract as an ODCS data contract.
-* The definition of conforming data, validation of a target against a contract.
-* Export of conforming data to an openEHR CDR that holds the same template.
+* Defining conforming data and validating a target against a contract.
+* Exporting conforming data to an openEHR CDR that holds the same template.
 * Checking codes against the FHIR value sets that the template binds, with the codes of each value set expanded from a FHIR terminology server (xref:types.adoc#_codes_from_a_fhir_value_set[Codes from a FHIR value set]).
 
 Out of scope:
