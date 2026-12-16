@@ -105,7 +105,7 @@ In ODCS, after the `ehr` table:
     properties:
     - name: id
       logicalType: string
-      description: The key of the row (openEHR on SQL, section 9.5). The CDR gives the composition its own uid.
+      description: The key of the row (openEHR on SQL, Tables and columns, Keys). The CDR gives the composition its own uid.
       required: true
       primaryKey: true
       primaryKeyPosition: 1
