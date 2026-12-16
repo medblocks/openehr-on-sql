@@ -13,7 +13,7 @@ Compilation MUST be a pure function of the template: the same template gives the
 
 The contract has the `ehr` table (xref:ehr_and_composition.adoc#_ehr[EHR]), the `composition` table (xref:ehr_and_composition.adoc#_composition[COMPOSITION]), and the tables of the template's content. The contract holds no openEHR paths or custom properties. Which template node each column holds follows from the rules of xref:table_mapping.adoc[Tables and columns] and xref:types.adoc[Types], and the export reads the template to rebuild the compositions (<<_export,Export>>).
 
-Each table of the contract is an ODCS schema object with `logicalType: object`. The contract does not give it a `physicalType`. Whether a producer stores it as a table or defines it as a view is a choice of the place that holds the data, not of the template, so the same contract serves both (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use, producers and consumers]). Nothing in validation or export needs a stored table: both only read. When an ODCS tool needs a `physicalType`, the producer adds it to its own copy of the contract.
+Each table of the contract is an ODCS schema object with `logicalType: object`. The contract does not give it a `physicalType`. Whether a producer stores it as a table or defines it as a view is decided by the target environment, not the template, so the same contract serves both (xref:design.adoc#_contexts_of_use_producers_and_consumers[Contexts of use, producers and consumers]). Nothing in validation or export needs a stored table: both only read. When an ODCS tool needs a `physicalType`, the producer adds it to its own copy of the contract.
 
 Every table and column has a `description`, and every description has a source. The description is never written for the occasion:
 
@@ -26,7 +26,7 @@ The first paragraph of the documentation is quoted, without Markdown marks. An a
 *A template that a contract cannot hold is refused.* The compiler MUST refuse a template that has any of these, and give no contract:
 
 * an element that allows any data type (xref:types.adoc#_column_groups[Column groups]);
-* a data type that xref:types.adoc#_column_groups[Column groups] does not list, or DV_PARAGRAPH;
+* a data type that xref:types.adoc#_column_groups[Column groups] does not list, or `DV_PARAGRAPH`;
 * an interval whose template does not say the type of its bounds (xref:types.adoc#_intervals[Intervals]);
 * a `referenceSetUri` that is not a FHIR value set in the form of xref:types.adoc#_codes_from_a_fhir_value_set[Codes from a FHIR value set];
 * an entry, or a node in content or in a structure, of a type that xref:table_mapping.adoc[Tables and columns] and xref:types.adoc[Types] do not cover;
@@ -215,7 +215,7 @@ Each archetype and template constraint becomes an ODCS property attribute or `qu
       mustBe: 0
 ----
 
-The table below summarises how each constraint in the "Weight check" template translates into ODCS:
+The table below summarizes how each constraint in the "Weight check" template translates into ODCS:
 
 [%header%autowidth.stretch]
 |===
