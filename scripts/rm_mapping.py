@@ -201,7 +201,7 @@ def mapping(classes: dict[str, Class], decisions: dict[str, Any]) -> tuple[list[
             lines += [
                 "No attributes of its own."
                 if every is None
-                else f"No attributes. Treatment is {every['treatment']}: {link_sections(cell(every.get('reason')), targets)}",
+                else f"No attributes. {every['treatment']}: {link_sections(cell(every.get('reason')), targets)}",
                 "",
             ]
             continue
